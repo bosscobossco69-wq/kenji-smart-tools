@@ -37,7 +37,7 @@
   }[locale];
   const suffix=locale==="en"?"":"."+locale;
   const el=(tag,value)=>{const node=document.createElement(tag);if(value!==undefined)node.textContent=value;return node;};
-  const entry=el("button");const avatar=el("img");avatar.src="/assets/ai-kj-mascot.svg";avatar.alt="";avatar.width=48;avatar.height=48;const entryText=el("span");entryText.append(el("strong","AI & KJ"),el("small",copy[0]));entry.append(avatar,entryText);entry.setAttribute("aria-label","AI & KJ — "+copy[0]);entry.id="kenji-help-entry";entry.type="button";entry.setAttribute("aria-haspopup","dialog");entry.setAttribute("aria-controls","kenji-help-dialog");
+  const entry=el("button");const avatar=el("img");avatar.src="/assets/ai-kj-mascot.svg";avatar.alt="";avatar.width=48;avatar.height=48;const entryText=el("span");entryText.append(el("strong","AI & KJ"),el("small",copy[0]));const chevron=el("span","›");chevron.className="kj-chevron";chevron.setAttribute("aria-hidden","true");entry.append(avatar,entryText,chevron);entry.setAttribute("aria-label","AI & KJ — "+copy[0]);entry.id="kenji-help-entry";entry.type="button";entry.setAttribute("aria-haspopup","dialog");entry.setAttribute("aria-controls","kenji-help-dialog");
   const dialog=el("dialog");dialog.id="kenji-help-dialog";dialog.setAttribute("aria-labelledby","kenji-help-title");dialog.lang=document.documentElement.lang||locale;
   const title=el("h2","AI & KJ · "+copy[1]);title.id="kenji-help-title";dialog.append(title,el("p",copy[2]));
   const actions=[["/workspace/forgot-password"+suffix+".html",copy[11]],["/workspace/login"+suffix+".html",copy[12]],["/workspace/account.html",copy[13]],["/workspace/billing.html",copy[14]]];
