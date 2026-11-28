@@ -19,7 +19,7 @@ function paint(ok,message){unlocked=ok;for(const el of locked){el.hidden=!ok;el.
 paint(false,text[4]);
 (async()=>{try{const f=await import("/workspace/firebase-auth.js");await f.authReady;f.onAuthStateChanged(f.auth,async user=>{const v=++epoch;const uid=user?.uid||null;if(lastUid&&lastUid!==uid&&unlocked){paint(false,text[6]);location.reload();return;}lastUid=uid;paint(false,user?text[5]:text[6]);if(!user?.emailVerified)return;
  try{const token=await user.getIdToken();const r=await fetch("/api/member-feedback",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({action:"eligibility"}),cache:"no-store"});if(!r.ok)throw Error("Access unavailable");if(v!==epoch||f.auth.currentUser?.uid!==uid)return;
- if(location.pathname==="/workspace/account.html"){let dest=null;try{dest=sessionStorage.getItem(key);sessionStorage.removeItem(key);}catch{}if(typeof dest==="string"&&paths.has(dest.split("#")[0])&&(!dest.includes("#")||dest.endsWith("#tools"))){location.replace(dest);return;}}
+ if(location.pathname==="/workspace/account.html"){let dest=null;try{dest=sessionStorage.getItem(key);sessionStorage.removeItem(key);}catch{}if(typeof dest==="string"&&(paths.has(dest)||dest==="/#tools"||dest==="/index.html#tools")){location.replace(dest);return;}}
  paint(true);
  }catch{if(v===epoch)paint(false,text[7]);}
  });}catch{paint(false,text[7]);}})();

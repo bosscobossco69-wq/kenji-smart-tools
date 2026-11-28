@@ -15,7 +15,7 @@ const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}
 const err=(status,message)=>Object.assign(Error(message),{status});
 function services(){const a=JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON||"null");if(!a||a.project_id!==process.env.FIREBASE_PROJECT_ID||!a.private_key)throw Error("configuration");const app=getApps()[0]||initializeApp({credential:cert(a),projectId:a.project_id});return {auth:getAuth(app),db:billingDb(getFirestore(app)),secret:a.private_key};}
 function origin(req){const h=req.headers.host;return typeof h==="string"&&req.headers.origin==="https://"+h&&(["kenjismarttools.com","www.kenjismarttools.com","kenji-smart-tools.vercel.app"].includes(h)||(process.env.VERCEL_ENV!=="production"&&[process.env.VERCEL_URL,process.env.VERCEL_BRANCH_URL].includes(h)));}
-async function identify(req,auth){const h=req.headers.authorization;if(typeof h!=="string"||!h.startsWith("Bearer ")||h.length>8500)throw err(401,"Sign in first.");try{const t=await auth.verifyIdToken(h.slice(7),true),u=await auth.getUser(t.uid);if(u.disabled||!u.emailVerified||!t.email_verified||!u.email||typeof t.email!=="string"||t.email.toLowerCase()!==u.email.toLowerCase())throw Error("unverified");return {uid:u.uid,email:u.email};}catch{throw err(403,"Verified account required.");}}
+async function identify(req,auth){const h=req.headers.authorization;if(typeof h!=="string"||!h.startsWith("Bearer ")||h.length>8500)throw err(401,"Sign in first.");try{const t=await auth.verifyIdToken(h.slice(7),true),u=await auth.getUser(t.uid);if(u.disabled||!u.emailVerified||!t.email_verified||!u.email||typeof t.email!=="string"||t.email.toLowerCase()!==u.email.toLowerCase())throw Error("unverified");return {uid:u.uid,email:u.email,createdAt:Date.parse(u.metadata?.creationTime||"")};}catch{throw err(403,"Verified account required.");}}
 function admin(u){const email=(process.env.WEBSITE_ADMIN_EMAIL||"").trim().toLowerCase();if(!email||u.email.toLowerCase()!==email)throw err(403,"Administrator required.");}
 function clean(v,max){if(typeof v!=="string"||v.length>max)throw err(400,"Invalid feedback text.");const s=v.trim();if(/(?:sk_(?:live|test)_|rk_(?:live|test)_|whsec_|-----BEGIN .*PRIVATE KEY-----|Bearer\s+[A-Za-z0-9._-]+|\b(?:\d[ -]?){13,19}\b|[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,})/i.test(s))throw err(400,"Remove credentials, email addresses and card numbers.");return s;}
 const dateKey=t=>new Date(t).toISOString().slice(0,10);
@@ -31,17 +31,22 @@ export default async function handler(req,res){
  try{
   const {auth,db,secret}=services(),now=Date.now(),day=dateKey(now),daily=db.collection("feedbackDaily").doc(day);
   // Anonymous click estimates: one counted click per network/day/placement; no Facebook API or pixel.
-  if(b.action==="click"){
-   if(!placements.includes(b.placement))throw err(400,"Invalid placement.");
+  if(b.action==="click"||b.action==="visit"){
+   const visit=b.action==="visit",placement=visit?"visit":b.placement;
+   if(!visit&&!placements.includes(placement))throw err(400,"Invalid placement.");
    const ip=String(req.headers["x-vercel-forwarded-for"]||"").trim();if(!isIP(ip))throw err(503,"Click count unavailable.");
-   const key=createHmac("sha256",secret).update("feedback-click:"+day+":"+ip+":"+b.placement).digest("hex");
+   const key=createHmac("sha256",secret).update("feedback-click:"+day+":"+ip+":"+placement).digest("hex");
    const marker=db.collection("feedbackClickDays").doc(day+"_"+key);
    let recorded=false;
-   await db.runTransaction(async tx=>{recorded=false;const [m,d]=await Promise.all([tx.get(marker),tx.get(daily)]);if(m.exists)return;const data=d.data()||{};if(count(data.clickTotal)>=1000)return;const clicks={...(data.clicks||{})};add(clicks,b.placement);tx.set(marker,{expiresAt:new Date(now+3*DAY)});tx.set(daily,{clicks,clickTotal:count(data.clickTotal)+1},{merge:true});recorded=true;});
+   await db.runTransaction(async tx=>{recorded=false;const [m,d]=await Promise.all([tx.get(marker),tx.get(daily)]);if(m.exists)return;const data=d.data()||{};if(count(visit?data.visits:data.clickTotal)>=1000)return;tx.set(marker,{expiresAt:new Date(now+3*DAY)});if(visit){tx.set(daily,{visits:count(data.visits)+1},{merge:true});}else{const clicks={...(data.clicks||{})};add(clicks,placement);tx.set(daily,{clicks,clickTotal:count(data.clickTotal)+1},{merge:true});}recorded=true;});
    return res.status(200).json({recorded});
   }
   const u=await identify(req,auth);
   const state=db.collection("feedbackState").doc(u.uid);
+  if(b.action==="member_seen"||b.action==="member_active"){
+   const active=b.action==="member_active",member=db.collection("feedbackMembers").doc(u.uid),marker=db.collection("feedbackMemberDays").doc(day+"_"+u.uid+"_"+(active?"active":"seen"));
+   let recorded=false;await db.runTransaction(async tx=>{recorded=false;const [m,s,d]=await Promise.all([tx.get(marker),tx.get(member),tx.get(daily)]);if(m.exists)return;const data=d.data()||{};if(count(active?data.activeMembers:data.verifiedMembers)>=1000)return;const update={};if(active)update.activeMembers=count(data.activeMembers)+1;else {update.verifiedMembers=count(data.verifiedMembers)+1;if(!s.exists){update.firstVerifiedMembers=count(data.firstVerifiedMembers)+1;if(Number.isFinite(u.createdAt)&&dateKey(u.createdAt)===day)update.newAccountsSeen=count(data.newAccountsSeen)+1;tx.create(member,{firstSeenAt:FieldValue.serverTimestamp()});}}tx.create(marker,{expiresAt:new Date(now+3*DAY)});tx.set(daily,update,{merge:true});recorded=true;});return res.status(200).json({recorded});
+  }
   if(b.action==="eligibility"){const s=(await state.get()).data()||{};return res.status(200).json({eligible:count(s.nextAt)<=now,nextAt:count(s.nextAt)});}
   if(b.action==="dismiss"){let nextAt=now+7*DAY;await db.runTransaction(async tx=>{const s=(await tx.get(state)).data()||{};nextAt=Math.max(count(s.nextAt),now+7*DAY);tx.set(state,{nextAt},{merge:true});});return res.status(200).json({nextAt});}
   if(b.action==="submit"){
@@ -66,8 +71,8 @@ export default async function handler(req,res){
   if(b.action==="summary"){
    const days=[7,30,90].includes(b.days)?b.days:30;
    const keys=Array.from({length:days},(_,i)=>dateKey(now-i*DAY));
-   const docs=await Promise.all(keys.map(k=>db.collection("feedbackDaily").doc(k).get()));
-   return res.status(200).json({environment:billingMode(),days,series:docs.map((d,i)=>({date:keys[i],...(d.data()||{})}))});
+   const [docs,funnel]=await Promise.all([Promise.all(keys.map(k=>db.collection("feedbackDaily").doc(k).get())),Promise.all(keys.map(k=>db.collection("conversionDaily").doc(k).get()))]);
+   return res.status(200).json({environment:billingMode(),days,series:docs.map((d,i)=>({date:keys[i],...(d.data()||{}),signupAttempts:count(funnel[i].data()?.signup_submit)}))});
   }
   if(b.action==="list"){
    const days=[7,30,90].includes(b.days)?b.days:30;

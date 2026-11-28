@@ -22,7 +22,9 @@ const source=path==="/"||path==="/index.html"?"home":path.includes("account.html
 const footer=document.querySelector("footer,.foot")||document.body;const bar=e("div");bar.className="kf-links";social(bar,source);footer.append(bar);
 const support=()=>{const d=document.getElementById("kenji-help-dialog");if(d&&!d.querySelector(".kf-links")){const b=e("div");b.className="kf-links";social(b,"support");d.append(b);}};
 support();document.addEventListener("click",ev=>{if(ev.target.closest?.("#kenji-help-entry"))support();});
-let firebase=null,user=null,epoch=0,busy=false,eligible=false,checking=false,queued=null,feature="workspace",rating=0,nextAt=0,mode="rate";
+let firebase=null,user=null,epoch=0,busy=false,eligible=false,checking=false,queued=null,feature="workspace",rating=0,nextAt=0,mode="rate",activeSent=false;
+fetch("/api/member-feedback",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"visit"}),keepalive:true,credentials:"omit"}).catch(()=>{});
+function trackActive(){if(activeSent||!user?.emailVerified||authPage)return;activeSent=true;const v=epoch;call({action:"member_active"}).catch(()=>{if(v===epoch)activeSent=false;});}
 const dialog=e("dialog");dialog.id="kenji-rating-dialog";dialog.setAttribute("aria-labelledby","kf-title");
 const inner=e("div");inner.className="kf-inner";dialog.append(inner);document.body.append(dialog);
 const manual=btn(words[locale][18]);manual.className="kf-manual";manual.hidden=true;bar.append(manual);
@@ -51,7 +53,7 @@ function open(f){if(authPage||!eligible||!user?.emailVerified||dialog.open||docu
 async function check(){if(authPage||checking||!user?.emailVerified)return;checking=true;const v=epoch;try{const d=await call({action:"eligibility"});if(v!==epoch)return;eligible=d.eligible;nextAt=d.nextAt;manual.hidden=!eligible;if(eligible&&queued)tryOpen();}catch{}finally{checking=false;if(v!==epoch&&user?.emailVerified)void check();}}
 let timer=null;
 function tryOpen(){clearTimeout(timer);timer=setTimeout(()=>{if(!queued||!eligible)return;if(document.hidden||document.querySelector("dialog[open]")||document.activeElement?.matches("input,textarea,select,[contenteditable=true]")){tryOpen();return;}if(open(queued))queued=null;},1600);}
-window.addEventListener("kenji:feedback-success",ev=>{const f=ev.detail?.feature;if(authPage||typeof f!=="string")return;queued=f;if(user?.emailVerified){if(eligible)tryOpen();else if(nextAt<=Date.now())void check();}});
+window.addEventListener("kenji:feedback-success",ev=>{const f=ev.detail?.feature;if(authPage||typeof f!=="string")return;queued=f;if(user?.emailVerified){trackActive();if(eligible)tryOpen();else if(nextAt<=Date.now())void check();}});
 manual.addEventListener("click",()=>{if(eligible)open(queued||(source==="account"?"account":"workspace"));});
-(async()=>{try{firebase=await import("/workspace/firebase-auth.js");await firebase.authReady;firebase.onAuthStateChanged(firebase.auth,u=>{if(user&&user.uid!==u?.uid)queued=null;epoch++;user=u;eligible=false;nextAt=0;manual.hidden=true;busy=false;close();if(u?.emailVerified)void check();});}catch{}})();
+(async()=>{try{firebase=await import("/workspace/firebase-auth.js");await firebase.authReady;firebase.onAuthStateChanged(firebase.auth,u=>{if(user&&user.uid!==u?.uid)queued=null;epoch++;user=u;eligible=false;nextAt=0;manual.hidden=true;busy=false;close();activeSent=false;if(u?.emailVerified){void call({action:"member_seen"}).catch(()=>{});if(queued)trackActive();void check();}});}catch{}})();
 })();
