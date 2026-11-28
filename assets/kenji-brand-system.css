@@ -384,3 +384,8 @@ html body #kenji-help-dialog .kenji-support-live label{font-weight:400!important
 html body #kenji-help-dialog .kenji-help-more{margin:12px 0 0!important;box-shadow:none!important}
 html body #kenji-help-dialog .kenji-support-live button[hidden]{display:none!important}
 html body #kenji-help-dialog .kf-links a.kf-fb{color:#fff8e9!important;-webkit-text-fill-color:#fff8e9!important;background:linear-gradient(#367b60,#15503e)!important;border:1px solid #b99a69!important;text-decoration:none!important}
+
+/* Official signboard: original uploaded gold emblem, updated wordmark. */
+html body .kenji-official-brand{display:inline-flex!important;align-items:center!important;max-width:100%;min-width:0;flex-shrink:1;text-decoration:none!important}
+html body .kenji-official-brand img.kenji-official-logo{display:block!important;width:clamp(185px,23vw,275px)!important;max-width:100%!important;height:auto!important;object-fit:contain;border-radius:9px}
+@media(max-width:560px){html body .kenji-official-brand img.kenji-official-logo{width:clamp(142px,43vw,205px)!important}}
