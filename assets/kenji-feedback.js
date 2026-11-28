@@ -13,7 +13,7 @@ ms:["Nilai pengalaman anda","Maklum balas membantu kami menambah baik.","Pilih 1
 };
 const langs=Object.keys(words),cats=["overall","design","usability","ai","speed","login","payment","support","feature","other"];
 const normalize=s=>/^zh-(TW|HK|Hant)/i.test(s)?"zh-TW":/^zh/i.test(s)?"zh-CN":langs.includes(s)?s:langs.includes(s.split("-")[0])?s.split("-")[0]:"en";
-let locale=normalize(path.match(/\.(zh-CN|zh-TW|th|es|ms)\.html$/)?.[1]||navigator.language||document.documentElement.lang||"en");
+const locale=normalize(path.match(/\.(zh-CN|zh-TW|th|es|ms)\.html$/)?.[1]||document.documentElement.lang||"en");
 const e=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
 const btn=text=>{const n=e("button",text);n.type="button";return n;};
 const addLink=(parent,placement,text,url=FB)=>{const a=e("a",text);a.href=url;a.target="_blank";a.rel="noopener noreferrer";a.className="kf-fb";a.addEventListener("click",()=>{try{fetch("/api/member-feedback",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"click",placement}),keepalive:true,credentials:"omit"}).catch(()=>{});}catch{}});parent.append(a);return a;};
@@ -21,7 +21,7 @@ const social=(parent,placement,review=false)=>{const t=words[locale];addLink(par
 const source=path==="/"||path==="/index.html"?"home":path.includes("account.html")?"account":path.includes("website-")?"services":path.startsWith("/workspace/")?"workspace":"tools";
 const footer=document.querySelector("footer,.foot")||document.body;const bar=e("div");bar.className="kf-links";social(bar,source);footer.append(bar);
 const support=()=>{const d=document.getElementById("kenji-help-dialog");if(d&&!d.querySelector(".kf-links")){const b=e("div");b.className="kf-links";social(b,"support");d.append(b);}};
-support();document.addEventListener("click",ev=>{if(ev.target.closest?.("#kenji-help-entry"))support();});
+if(!authPage){support();document.addEventListener("click",ev=>{if(ev.target.closest?.("#kenji-help-entry"))support();});}
 let firebase=null,user=null,epoch=0,busy=false,eligible=false,checking=false,queued=null,feature="workspace",rating=0,nextAt=0,mode="rate",activeSent=false;
 fetch("/api/member-feedback",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"visit"}),keepalive:true,credentials:"omit"}).catch(()=>{});
 function trackActive(){if(activeSent||!user?.emailVerified||authPage)return;activeSent=true;const v=epoch;call({action:"member_active"}).catch(()=>{if(v===epoch)activeSent=false;});}
@@ -32,9 +32,8 @@ async function call(body,uid=user?.uid){if(!uid||firebase?.auth.currentUser?.uid
 function close(){if(dialog.open)dialog.close();}
 function render(){
  const t=words[locale];inner.replaceChildren();const title=e("h2",mode==="thanks"?t[7]:t[0]);title.id="kf-title";inner.append(title);
- if(mode==="thanks"){const links=e("div");links.className="kf-links";social(links,"feedback",true);inner.append(links);const done=btn("OK");done.addEventListener("click",close);inner.append(done);return;}
+ if(mode==="thanks"){const links=e("div");links.className="kf-links";social(links,"feedback",true);inner.append(links);const done=btn(({en:"Done","zh-CN":"完成","zh-TW":"完成",th:"เสร็จสิ้น",es:"Listo",ms:"Selesai"})[locale]);done.addEventListener("click",close);inner.append(done);return;}
  inner.append(e("p",t[1]));
- const language=e("select");language.setAttribute("aria-label",t[17]);for(const code of langs){const o=e("option",({en:"English","zh-CN":"简体中文","zh-TW":"繁體中文",th:"ไทย",es:"Español",ms:"Bahasa Melayu"})[code]);o.value=code;language.append(o);}language.value=locale;
  const stars=e("fieldset");stars.className="kf-stars";stars.append(e("legend",t[2]));const caption=e("p",t[2]);caption.setAttribute("aria-live","polite");
  const inputs=[];for(let n=1;n<=5;n++){const label=e("label");const radio=e("input");radio.type="radio";radio.name="kenji-rating";radio.value=String(n);radio.setAttribute("aria-label",n+" · "+t[16].split("|")[n-1]);const star=e("span","★");star.setAttribute("aria-hidden","true");label.append(radio,star);stars.append(label);inputs.push({radio,star,n});radio.addEventListener("change",()=>{rating=n;paint();});}
  const category=e("select");category.setAttribute("aria-label",t[3]);cats.forEach((c,i)=>{const o=e("option",t[15].split("|")[i]);o.value=c;category.append(o);});
@@ -42,10 +41,9 @@ function render(){
  const consent=e("input");consent.type="checkbox";const consentLabel=e("label",t[11]);consentLabel.className="kf-consent";consentLabel.prepend(consent);
  const submit=btn(t[5]),later=btn(t[6]);later.className="kf-later";const status=e("p");status.setAttribute("role","status");
  function paint(){for(const x of inputs){x.radio.checked=x.n===rating;x.star.classList.toggle("on",x.n<=rating);}caption.textContent=rating?t[16].split("|")[rating-1]:t[2];submit.disabled=!rating||busy;consentLabel.hidden=rating>2||rating===0;if(consentLabel.hidden)consent.checked=false;}
- language.addEventListener("change",()=>{if(busy)return;const c=comment.value,k=category.value,checked=consent.checked;locale=language.value;render();const ns=inner.querySelectorAll("select");ns[1].value=k;inner.querySelector("textarea").value=c;inner.querySelector(".kf-consent input").checked=checked&&rating<=2;});
- submit.addEventListener("click",async()=>{if(busy||!rating)return;busy=true;paint();later.disabled=true;language.disabled=true;const v=epoch,uid=user?.uid;try{const data=await call({action:"submit",rating,category:category.value,feature,language:locale,device:matchMedia("(max-width:760px)").matches?"mobile":"desktop",comment:comment.value,contactConsent:rating<=2&&consent.checked},uid);if(v!==epoch)return;eligible=false;manual.hidden=true;queued=null;nextAt=data.nextAt;mode="thanks";rating=0;render();}catch{if(v===epoch)status.textContent=t[13];}finally{if(v===epoch){busy=false;paint();later.disabled=false;language.disabled=false;}}});
+ submit.addEventListener("click",async()=>{if(busy||!rating)return;busy=true;paint();later.disabled=true;const v=epoch,uid=user?.uid;try{const data=await call({action:"submit",rating,category:category.value,feature,language:locale,device:matchMedia("(max-width:760px)").matches?"mobile":"desktop",comment:comment.value,contactConsent:rating<=2&&consent.checked},uid);if(v!==epoch)return;eligible=false;manual.hidden=true;queued=null;nextAt=data.nextAt;mode="thanks";rating=0;render();}catch{if(v===epoch)status.textContent=t[13];}finally{if(v===epoch){busy=false;paint();later.disabled=false;}}});
  later.addEventListener("click",()=>void dismiss());
- inner.append(language,stars,caption,category,comment,e("small",t[12]),consentLabel,submit,later,status);paint();
+ inner.append(stars,caption,category,comment,e("small",t[12]),consentLabel,submit,later,status);paint();
 }
 async function dismiss(){if(busy)return;const uid=user?.uid;eligible=false;manual.hidden=true;queued=null;nextAt=Date.now()+7*86400000;close();try{await call({action:"dismiss"},uid);}catch{}}
 dialog.addEventListener("cancel",ev=>{ev.preventDefault();if(mode==="thanks")close();else void dismiss();});

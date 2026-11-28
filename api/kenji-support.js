@@ -97,7 +97,7 @@ export default async function handler(req,res){
    return res.status(200).json({ok:true});
   }
   if(b.action==="my_tickets"){
-   verified(u);await limit(req,db,secret,"account",u);const page=await db.collection("supportTickets").where("uid","==",u.uid).limit(50).get();return res.status(200).json({tickets:page.docs.map(d=>({id:d.id,status:d.data().status,createdAt:stamp(d.data().createdAt)})).sort((a,b)=>(b.createdAt||"").localeCompare(a.createdAt||"")),sampled:page.size===50});
+   verified(u);if(b.cursor!=null&&(typeof b.cursor!=="string"||!uuid.test(b.cursor)))throw publicError(400,"Invalid ticket page.");await limit(req,db,secret,"account",u);let query=db.collection("supportTickets").where("uid","==",u.uid).orderBy(FieldPath.documentId());if(b.cursor)query=query.startAfter(b.cursor);const page=await query.limit(51).get();const docs=page.docs.slice(0,50);return res.status(200).json({tickets:docs.map(d=>({id:d.id,status:d.data().status,createdAt:stamp(d.data().createdAt)})),nextCursor:page.docs.length>50?docs[49].id:null});
   }
   if(b.action==="account"){
    verified(u);await limit(req,db,secret,"account",u);await assertLegacyReviewed(db,u.uid);

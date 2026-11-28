@@ -20,7 +20,7 @@ html body #kenji-rating-dialog button{display:block!important;width:100%!importa
 html body #kenji-rating-dialog button.kf-later{background:#fffaf4!important;color:#15503e!important;-webkit-text-fill-color:#15503e!important}
 #kenji-rating-dialog button:disabled{opacity:.55!important;cursor:default}
 .kf-links{display:flex!important;flex-wrap:wrap!important;gap:10px!important;align-items:center;justify-content:center;margin:12px 0!important}
-html body .kf-links a.kf-fb{display:inline-flex!important;align-items:center;justify-content:center;padding:9px 12px;min-height:44px;border-radius:10px;background:#1457b5!important;color:white!important;-webkit-text-fill-color:white!important;border:1px solid #8eb8f1;text-decoration:none!important;font:600 14px/1.3 system-ui}
-html body .kf-links a.kf-fb:hover{background:#174a92!important}
+html body .kf-links a.kf-fb{display:inline-flex!important;align-items:center;justify-content:center;padding:9px 12px;min-height:44px;border-radius:10px;background:linear-gradient(180deg,#367b60,#15503e)!important;color:white!important;-webkit-text-fill-color:white!important;border:1px solid #b99a69;text-decoration:none!important;font:600 14px/1.3 system-ui}
+html body .kf-links a.kf-fb:hover{background:#164a3b!important}
 html body .kf-manual{width:auto!important;min-height:44px;padding:9px 12px;background:#15503e!important;color:white!important;-webkit-text-fill-color:white!important;border-radius:10px}
 @media print{.kf-links,#kenji-rating-dialog{display:none!important}}

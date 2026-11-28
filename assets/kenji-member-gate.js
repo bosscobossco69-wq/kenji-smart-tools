@@ -3,7 +3,7 @@
 const locked=[...document.querySelectorAll("[data-kenji-locked]")],gates=[...document.querySelectorAll("[data-kenji-unlock]")];
 const paths=new Set(["/","/index.html","/age-calculator.html","/tip-calculator.html","/percentage-calculator.html","/word-counter.html","/json-formatter.html","/password-generator.html","/unit-converter.html","/case-converter.html","/ai-customer-reply.html"]);
 const key="kenji-return-to-tool";
-const language=navigator.language||"en";const locale=/^zh-(TW|HK|Hant)/i.test(language)?"zh-TW":/^zh/i.test(language)?"zh-CN":["th","es","ms"].includes(language.split("-")[0])?language.split("-")[0]:"en";
+const language=document.documentElement.lang||"en";const locale=/^zh-(TW|HK|Hant)/i.test(language)?"zh-TW":/^zh/i.test(language)?"zh-CN":["th","es","ms"].includes(language.split("-")[0])?language.split("-")[0]:"en";
 const text={
 en:["Unlock your free access","Register or sign in with Google or email, then verify your email to use KENJI tools.","Create free account","Sign in / Google","Checking member access…","Verify your email to continue.","Sign in to unlock.","Access check unavailable. Retry by refreshing this page."],
 "zh-CN":["解锁免费会员功能","注册或使用 Google / 邮箱登录，验证邮箱后即可使用 KENJI 工具。","免费注册","登录 / Google","正在检查会员权限…","请验证邮箱后继续。","请登录解锁。","暂时无法验证权限，请刷新重试。"],
