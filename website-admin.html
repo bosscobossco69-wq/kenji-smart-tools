@@ -14,7 +14,7 @@
 <div class="bar"><label for="orderFilter">Show orders</label><select class="filter" id="orderFilter"><option value="action">Need action first</option><option value="all">All orders</option><option value="paid">Paid orders only</option><option value="unpaid">Unpaid / awaiting payment</option></select></div>
 <div id="newAlert" class="alert hidden" role="status" aria-live="polite"></div>
 <p class="muted mini-notice">Auto-refreshes every 60 seconds while this page is open. In-page alerts work only while the dashboard is open. Transactional admin email alerts use Resend. The test button sends at most one notification per UTC day; inbox delivery must be checked separately.</p>
-<div id="webhookresult" class="message hidden" role="status" aria-live="polite"></div><div id="message" class="message" role="status" aria-live="polite">Verifying administrator login…</div><div id="orders"></div>
+<section class="card"><h2>Telegram private pilot</h2><p class="muted">Private test chat only. Connecting can process queued messages and use the pilot owner's AI Credits. Public customers remain disabled.</p><div class="bar"><button id="telegramstatus" type="button">Check Telegram status</button><button id="telegramconnect" type="button">Connect Telegram webhook</button></div><p id="telegramresult" role="status" aria-live="polite">Verified administrator sign-in required.</p></section><div id="webhookresult" class="message hidden" role="status" aria-live="polite"></div><div id="message" class="message" role="status" aria-live="polite">Verifying administrator login…</div><div id="orders"></div>
 </main><script type="module">
 import {auth,authReady,onAuthStateChanged} from "/workspace/firebase-auth.js";
 const el=id=>document.getElementById(id),message=el("message"),container=el("orders");
@@ -178,6 +178,22 @@ el("webhookcheck").addEventListener("click",async()=>{
  }catch(e){out.textContent=e.message||"Webhook status unavailable";}
  finally{btn.disabled=!user?.emailVerified;}
 });
+async function telegramAdmin(connect){
+ const out=el("telegramresult"),buttons=[el("telegramstatus"),el("telegramconnect")];
+ if(!user?.emailVerified){out.textContent="Verified administrator sign-in required.";return;}
+ if(connect&&!window.confirm("Connect private Telegram pilot? Queued test messages may use Credits."))return;
+ buttons.forEach(b=>b.disabled=true);out.textContent="Checking Telegram…";
+ try{
+  const token=await user.getIdToken(true);
+  const response=await fetch("/api/website-orders-admin"+(connect?"":"?view=telegram_pilot"),{method:connect?"POST":"GET",headers:{Authorization:"Bearer "+token,...(connect?{"Content-Type":"application/json"}:{})},...(connect?{body:JSON.stringify({action:"connect_telegram_pilot"})}:{}),cache:"no-store"});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw Error(data.error||"Telegram check failed.");
+  out.textContent=(data.connected?"Webhook connected. Send a new private test message.":"Webhook not connected.")+" Pending: "+(data.pendingUpdates??"unknown")+(data.lastErrorAt?". Last delivery error: "+new Date(data.lastErrorAt*1000).toISOString():"");
+ }catch(error){out.textContent=error.message||"Telegram status unavailable.";}
+ finally{buttons.forEach(b=>b.disabled=false);}
+}
+el("telegramstatus").addEventListener("click",()=>telegramAdmin(false));
+el("telegramconnect").addEventListener("click",()=>telegramAdmin(true));
 el("orderFilter").addEventListener("change",refresh);
 window.setInterval(()=>{if(!document.hidden&&user?.emailVerified)refresh();},60000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&user?.emailVerified)refresh();});

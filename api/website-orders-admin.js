@@ -1,3 +1,4 @@
+import { telegramPilotAdmin } from "../lib/telegram-pilot-admin.js";
 import { cert, getApps, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
@@ -47,6 +48,12 @@ export default async function handler(req,res){
     const currentUser=await auth.getUser(identity.uid);
     if(currentUser.disabled||!currentUser.emailVerified||currentUser.email?.toLowerCase()!==configuredEmail)return res.status(403).json({error:"Administrator verification failed."});
     // Auth was verified against the exact configured admin email above.
+    if((req.method==="GET"&&req.query?.view==="telegram_pilot")||(req.method==="POST"&&req.body?.action==="connect_telegram_pilot")){
+      const connect=req.method==="POST";
+      if(connect&&(Object.keys(req.body).length!==1||req.headers["content-type"]?.split(";")[0]!=="application/json"||req.headers.origin!=="https://kenjismarttools.com"||req.headers.host!=="kenjismarttools.com"))return res.status(403).json({error:"Invalid Telegram connection request."});
+      const result=await telegramPilotAdmin({auth,db,connect});
+      return res.status(result.status).json(result.body);
+    }
     // This endpoint never accepts a recipient address in the request.
     if(req.method==="GET"&&req.query?.view==="marketing_test_status"){
       const status=await adminMarketingTestStatus({db,person:currentUser,adminEmail:configuredEmail});
