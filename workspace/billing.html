@@ -143,8 +143,12 @@ document.getElementById("manageBilling")?.addEventListener("click",async()=>{
 });
 let currentUser=null;
 let selectedPeriod=annualButton?.getAttribute("aria-pressed")==="true"?"yearly":"monthly";
+const pricingChoice=/^#(?:plan-(lite|pro|pro_plus|ultra)-(monthly|yearly)|pack-(mini|basic|pro|business))$/.exec(location.hash);
+function rememberChoice(hash){try{sessionStorage.setItem("kenji-return-to-tool","/workspace/billing.html"+hash);}catch{}}
+function signInFor(hash){rememberChoice(hash);location.assign("/workspace/login.html");}
 monthlyButton?.addEventListener("click",()=>{selectedPeriod="monthly";});
 annualButton?.addEventListener("click",()=>{selectedPeriod="yearly";});
+if(pricingChoice){if(pricingChoice[2]==="yearly")annualButton.click();else if(pricingChoice[2]==="monthly")monthlyButton.click();const chosen=pricingChoice[1]?document.querySelector(`.checkout-btn[data-plan="${pricingChoice[1]}"]`):document.querySelector(`.credit-pack-btn[data-pack="${pricingChoice[3]}"]`);if(chosen){chosen.closest(".card")?.style.setProperty("outline","2px solid #d9ba84");chosen.closest(".card")?.setAttribute("id",location.hash.slice(1));requestAnimationFrame(()=>chosen.scrollIntoView({block:"center"}));}}
 function setNotice(message,isError=false){if(!notice)return;notice.textContent=message;notice.style.borderColor=isError?"rgba(255,120,120,.55)":"var(--line)";}
 function setCheckoutFeedback(button,message,isError=false){
  let feedback=button.nextElementSibling;
@@ -169,7 +173,7 @@ if(checkoutResult==="success" || checkoutResult==="credits-success"){
 }
 function refreshCheckoutButtons(){document.querySelectorAll(".checkout-btn,.credit-pack-btn").forEach(button=>{button.disabled=button.dataset.loading==="true";button.style.cursor=button.disabled?"not-allowed":"pointer";button.style.opacity=button.disabled?".65":"1";});}
 document.querySelectorAll(".checkout-btn").forEach(button=>button.addEventListener("click",async()=>{
- if(!currentUser){location.assign("/workspace/login.html");return;}if(!currentUser.emailVerified){showCheckoutError(button,"Please verify your email address before checkout. Open your account to finish verification.");return;}
+ if(!currentUser){signInFor("#plan-"+button.dataset.plan+"-"+selectedPeriod);return;}if(!currentUser.emailVerified){rememberChoice("#plan-"+button.dataset.plan+"-"+selectedPeriod);showCheckoutError(button,"Please verify your email address before checkout. Open your account to finish verification.");return;}
  const requestedPeriod=selectedPeriod;
  button.dataset.loading="true";button.textContent="Creating secure checkout…";setCheckoutFeedback(button,"Connecting securely to Stripe…");refreshCheckoutButtons();
  try{
@@ -182,7 +186,7 @@ document.querySelectorAll(".checkout-btn").forEach(button=>button.addEventListen
  }catch(error){showCheckoutError(button,error.message||"Unable to start checkout. Please try again.");button.dataset.loading="false";button.textContent="Continue to secure checkout";refreshCheckoutButtons();}
 }));
 document.querySelectorAll(".credit-pack-btn").forEach(button=>button.addEventListener("click",async()=>{
- if(!currentUser){location.assign("/workspace/login.html");return;}if(!currentUser.emailVerified){showCheckoutError(button,"Please verify your email address before buying Credits. Open your account to finish verification.");return;}
+ if(!currentUser){signInFor("#pack-"+button.dataset.pack);return;}if(!currentUser.emailVerified){rememberChoice("#pack-"+button.dataset.pack);showCheckoutError(button,"Please verify your email address before buying Credits. Open your account to finish verification.");return;}
  button.dataset.loading="true";button.textContent="Creating secure checkout…";setCheckoutFeedback(button,"Connecting securely to Stripe…");refreshCheckoutButtons();
  try{
   const idToken=await currentUser.getIdToken(true);
@@ -196,9 +200,11 @@ document.querySelectorAll(".credit-pack-btn").forEach(button=>button.addEventLis
 await authReady;
 onAuthStateChanged(auth,user=>{
  currentUser=user;
+ if(pricingChoice&&!user){signInFor(location.hash);return;}
+ if(pricingChoice&&user&&!user.emailVerified){rememberChoice(location.hash);setNotice("Verify your email in My account before purchasing.");}
  if(!nav)return;
  if(user && user.emailVerified){nav.innerHTML=`<a href="/workspace/account.html">My account</a> · <button id="billingSignOut" type="button" style="width:auto;margin:0;padding:6px 10px">Sign out</button> · <a href="/">Main website</a>`;document.getElementById("billingSignOut")?.addEventListener("click",async()=>{await signOut(auth);location.href="/workspace/login.html";});}
- else{nav.innerHTML=`<a href="/workspace/login.html">Sign in</a> · <a href="/workspace/signup.html">Create account</a> · <a href="/workspace/">Workspace home</a> · <a href="/">Main website</a>`;}
+ else{nav.innerHTML=`<a href="/workspace/login.html">Sign in</a> · <a href="/workspace/signup.html">Create account</a> · <a href="/workspace/account.html">My account</a> · <a href="/workspace/">Workspace home</a> · <a href="/">Main website</a>`;}
  refreshCheckoutButtons();
 });
 </script><script src="/assets/kenji-motion.js" defer></script>

@@ -1,6 +1,6 @@
 // Static HTML deployment: no framework, npm dependency or external build download.
 import { readFileSync, writeFileSync } from "node:fs";
-const pages=["index.html","age-calculator.html","tip-calculator.html","percentage-calculator.html","word-counter.html","json-formatter.html","password-generator.html","unit-converter.html","case-converter.html","website-services.html","privacy.html","terms.html"];
+const pages=["index.html","age-calculator.html","tip-calculator.html","percentage-calculator.html","word-counter.html","json-formatter.html","password-generator.html","unit-converter.html","case-converter.html","website-services.html","pricing.html","privacy.html","terms.html"];
 let config={};
 try { config=JSON.parse(process.env.VERCEL_OBSERVABILITY_CLIENT_CONFIG||"{}").speedInsights||{}; } catch {}
 // Vercel supports its original route as well as a per-deployment v2 route.
