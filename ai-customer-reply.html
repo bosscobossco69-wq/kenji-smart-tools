@@ -100,6 +100,7 @@ body.ai-reply-page{min-height:100vh;margin:0;background:#09151f;color:#f4efe6;fo
 }
 </script>
 <link rel="stylesheet" href="/assets/kenji-feedback.css">
+<link rel="stylesheet" href="/assets/kenji-member-gate.css">
 </head>
 <body class="ai-reply-page">
 <header class="ai-shell nav">
@@ -108,7 +109,7 @@ body.ai-reply-page{min-height:100vh;margin:0;background:#09151f;color:#f4efe6;fo
 </header>
 <main class="ai-shell">
 <section class="hero"><span class="eyebrow">KENJI AI Customer Support</span><h1>Meet <span>AI &amp; K J</span></h1><p>Type a customer message and send. Keep chatting to refine a professional reply.</p></section>
-<section class="chat-layout" aria-label="AI & K J customer reply chat">
+<section class="kenji-unlock" data-kenji-unlock aria-label="Member access"><div class="ku-mark" aria-hidden="true">K</div><div class="ku-copy"><h2>Unlock your free access</h2><p>Register or sign in with Google or email, then verify your email to use KENJI tools.</p><div class="ku-actions"><a href="/workspace/signup.html" data-kenji-auth="signup">Create free account</a><a href="/workspace/login.html" data-kenji-auth="login">Sign in / Google</a></div><p data-kenji-gate-status role="status">Checking member access…</p></div></section><section class="chat-layout" data-kenji-locked hidden inert aria-label="AI & K J customer reply chat">
 <div class="chat-panel">
 <div class="chat-top"><div class="chat-mark" aria-hidden="true">KJ</div><div><h2>AI &amp; K J</h2><p>Customer reply assistant · Drafts for your review</p></div></div>
 <div id="chat-log" class="chat-log" role="log" aria-label="Conversation" aria-live="polite" aria-relevant="additions"><div class="bubble assistant">Hello! Paste a customer question or tell me how you'd like to reply. I'll help you draft a response.<small>English customer replies · 1 AI Credit per successful response</small></div></div>
@@ -236,5 +237,6 @@ $("clear-chat").addEventListener("click",()=>{if(pending){setStatus("Please fini
 </script>
 <script src="/assets/kenji-motion.js" defer></script>
 <script defer src="/_vercel/insights/script.js"></script>
+<script src="/assets/kenji-member-gate.js" defer></script>
 <script src="/assets/kenji-feedback.js" defer></script>
 </body></html>
