@@ -52,7 +52,6 @@ footer{text-align:center;color:#8a8fa3;font-size:13px;padding:24px 16px}
 }
 </script>
 <link rel="stylesheet" href="/assets/kenji-feedback.css">
-<link rel="stylesheet" href="/assets/kenji-member-gate.css">
 </head>
 <body>
 <header><a href="/">KENJI Smart Tools</a></header>
@@ -60,8 +59,8 @@ footer{text-align:center;color:#8a8fa3;font-size:13px;padding:24px 16px}
 <h1>Unit Converter</h1>
 <p class="sub">Convert between common units of length, weight and temperature.</p>
 
-<section class="kenji-unlock" data-kenji-unlock aria-label="Member access"><div class="ku-mark" aria-hidden="true">K</div><div class="ku-copy"><h2>Unlock your free access</h2><p>Register or sign in with Google or email, then verify your email to use KENJI tools.</p><div class="ku-actions"><a href="/workspace/signup.html" data-kenji-auth="signup">Create free account</a><a href="/workspace/login.html" data-kenji-auth="login">Sign in / Google</a></div><p data-kenji-gate-status role="status">Checking member access…</p></div></section>
-<div class="card" data-kenji-locked hidden inert>
+
+<div class="card">
   <h3 style="margin-bottom:6px">Length</h3>
   <div class="row">
     <div><label>Value</label><input type="number" id="lv" value="1" oninput="lconv()"></div>
@@ -78,7 +77,7 @@ footer{text-align:center;color:#8a8fa3;font-size:13px;padding:24px 16px}
   </div>
   <div class="result" id="lr">Result</div>
 </div>
-<div class="card" data-kenji-locked hidden inert>
+<div class="card">
   <h3 style="margin-bottom:6px">Weight</h3>
   <div class="row">
     <div><label>Value</label><input type="number" id="wv" value="1" oninput="wconv()"></div>
@@ -95,7 +94,7 @@ footer{text-align:center;color:#8a8fa3;font-size:13px;padding:24px 16px}
   </div>
   <div class="result" id="wr">Result</div>
 </div>
-<div class="card" data-kenji-locked hidden inert>
+<div class="card">
   <h3 style="margin-bottom:6px">Temperature</h3>
   <div class="row">
     <div><label>Value</label><input type="number" id="tv" value="100" oninput="tconv()"></div>
@@ -129,7 +128,7 @@ footer{text-align:center;color:#8a8fa3;font-size:13px;padding:24px 16px}
 <p class="related-tools"><strong>Related tools:</strong> <a href="/percentage-calculator.html">Percentage Calculator</a> · <a href="/tip-calculator.html">Tip Calculator</a> · <a href="/">All tools</a></p>
 </section>
 </main>
-<footer>&copy; 2026 KENJI Smart Tools &middot; <a href="/">All tools</a> &middot; <a href="/privacy.html">Privacy</a> &middot; <a href="/terms.html">Terms</a> &middot; Free with a verified account</footer>
+<footer>&copy; 2026 KENJI Smart Tools &middot; <a href="/">All tools</a> &middot; <a href="/privacy.html">Privacy</a> &middot; <a href="/terms.html">Terms</a> &middot; Free · No account required</footer>
 <script>
 const LM={mm:0.001,cm:0.01,m:1,km:1000,in:0.0254,ft:0.3048,mi:1609.344};
 const WM={mg:1e-6,g:0.001,kg:1,t:1000,oz:0.028349523125,lb:0.45359237};
@@ -147,7 +146,6 @@ function tconv(){const v=+document.getElementById('tv').value||0,
 lconv();wconv();tconv();
 </script>
 <script defer src="/_vercel/insights/script.js"></script>
-<script src="/assets/kenji-member-gate.js" defer></script>
 <script src="/assets/kenji-feedback.js" defer></script>
 </body>
 </html>

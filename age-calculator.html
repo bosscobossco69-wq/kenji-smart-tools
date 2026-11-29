@@ -54,7 +54,6 @@ footer{text-align:center;color:#8a8fa3;font-size:13px;padding:24px 16px}
 }
 </script>
 <link rel="stylesheet" href="/assets/kenji-feedback.css">
-<link rel="stylesheet" href="/assets/kenji-member-gate.css">
 </head>
 <body>
 <header><a href="/">KENJI Smart Tools</a></header>
@@ -62,8 +61,8 @@ footer{text-align:center;color:#8a8fa3;font-size:13px;padding:24px 16px}
 <h1>Age Calculator</h1>
 <p class="sub">Enter a date of birth to calculate exact age in years, months and days.</p>
 
-<section class="kenji-unlock" data-kenji-unlock aria-label="Member access"><div class="ku-mark" aria-hidden="true">K</div><div class="ku-copy"><h2>Unlock your free access</h2><p>Register or sign in with Google or email, then verify your email to use KENJI tools.</p><div class="ku-actions"><a href="/workspace/signup.html" data-kenji-auth="signup">Create free account</a><a href="/workspace/login.html" data-kenji-auth="login">Sign in / Google</a></div><p data-kenji-gate-status role="status">Checking member access…</p></div></section>
-<div class="card" data-kenji-locked hidden inert>
+
+<div class="card">
   <label for="dob">Date of birth (MM/DD/YYYY)</label>
   <input type="text" id="dob" inputmode="numeric" autocomplete="bday" placeholder="MM/DD/YYYY" aria-describedby="dob-hint" maxlength="10" pattern="(0[1-9]|1[0-2])/(0[1-9]|[12][0-9]|3[01])/[0-9]{4}">
   <p class="hint" id="dob-hint">Enter date as month/day/year, for example 07/31/2000.</p>
@@ -82,7 +81,7 @@ footer{text-align:center;color:#8a8fa3;font-size:13px;padding:24px 16px}
 <p class="related-tools"><strong>Related tools:</strong> <a href="/percentage-calculator.html">Percentage Calculator</a> · <a href="/tip-calculator.html">Tip Calculator</a> · <a href="/">All tools</a></p>
 </section>
 </main>
-<footer>&copy; 2026 KENJI Smart Tools &middot; <a href="/">All tools</a> &middot; <a href="/privacy.html">Privacy</a> &middot; <a href="/terms.html">Terms</a> &middot; Free with a verified account</footer>
+<footer>&copy; 2026 KENJI Smart Tools &middot; <a href="/">All tools</a> &middot; <a href="/privacy.html">Privacy</a> &middot; <a href="/terms.html">Terms</a> &middot; Free · No account required</footer>
 <script>
 function calc(){
  const input=document.getElementById('dob').value.trim();
@@ -114,7 +113,6 @@ document.getElementById('dob').addEventListener('input',function(){
 document.getElementById('dob').addEventListener('keydown',function(e){if(e.key==='Enter')calc();});
 </script>
 <script defer src="/_vercel/insights/script.js"></script>
-<script src="/assets/kenji-member-gate.js" defer></script>
 <script src="/assets/kenji-feedback.js" defer></script>
 </body>
 </html>

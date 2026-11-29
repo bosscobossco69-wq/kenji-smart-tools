@@ -41,6 +41,32 @@ export default async function handler(req,res){
    await db.runTransaction(async tx=>{recorded=false;const [m,d]=await Promise.all([tx.get(marker),tx.get(daily)]);if(m.exists)return;const data=d.data()||{};if(count(visit?data.visits:data.clickTotal)>=1000)return;tx.set(marker,{expiresAt:new Date(now+3*DAY)});if(visit){tx.set(daily,{visits:count(data.visits)+1},{merge:true});}else{const clicks={...(data.clicks||{})};add(clicks,placement);tx.set(daily,{clicks,clickTotal:count(data.clickTotal)+1},{merge:true});}recorded=true;});
    return res.status(200).json({recorded});
   }
+  if(b.action==="public_submit"){
+   const topics={"WhatsApp Business integration":"feature","Telegram integration":"feature","Existing tools":"usability","Feature request":"feature","Bug report":"other","General experience":"overall"};
+   if(typeof b.id!=="string"||!uuid.test(b.id)||!Number.isInteger(b.rating)||b.rating<1||b.rating>5||typeof b.topic!=="string"||!Object.hasOwn(topics,b.topic)||!devices.includes(b.device)||typeof b.contactConsent!=="boolean"||typeof b.contact!=="string")throw err(400,"Invalid feedback.");
+   const comment=clean(b.comment,1000);
+   if(!comment)throw err(400,"Enter feedback.");
+   const contact=b.contactConsent?b.contact.trim():"";
+   if(contact&&(contact.length>254||!/^([^\s@]+)@[^\s@]+\.[^\s@]+$/.test(contact)))throw err(400,"Enter a valid email.");
+   const ip=String(req.headers["x-vercel-forwarded-for"]||"").trim();
+   if(!isIP(ip))throw err(503,"Guest feedback temporarily unavailable.");
+   const network=createHmac("sha256",secret).update("public-feedback:"+day+":"+ip).digest("hex");
+   const requestHash=createHmac("sha256",secret).update(JSON.stringify([b.id,b.rating,b.topic,comment,b.device,b.contactConsent,contact])).digest("hex");
+   const record=db.collection("memberFeedback").doc(b.id),limit=db.collection("feedbackClickDays").doc("public_"+day+"_"+network),ticketId=contact?randomUUID():null,category=topics[b.topic];
+   await db.runTransaction(async tx=>{
+    const [existing,l,d]=await Promise.all([tx.get(record),tx.get(limit),tx.get(daily)]);
+    if(existing.exists){if(existing.data()?.source==="guest"&&existing.data()?.requestHash===requestHash)return;throw err(409,"Feedback request already exists.");}
+    const n=count(l.data()?.count),data=d.data()||{};
+    if(n>=3||count(data.guestTotal)>=50)throw err(429,"Daily guest feedback limit reached.");
+    const ratings={...(data.ratings||{})},byFeature={...(data.byFeature||{})},byDevice={...(data.byDevice||{})},byLanguage={...(data.byLanguage||{})},byCategory={...(data.byCategory||{})};
+    add(ratings,String(b.rating));ratingMap(byFeature,"workspace",b.rating);ratingMap(byDevice,b.device,b.rating);ratingMap(byLanguage,"en",b.rating);add(byCategory,category);
+    tx.create(record,{source:"guest",requestHash,rating:b.rating,category,feature:"workspace",language:"en",device:b.device,comment,topic:b.topic,status:b.rating<=2?"needs_attention":b.rating===3?"needs_improvement":"received",contactConsent:b.contactConsent,ticketId,createdAt:FieldValue.serverTimestamp()});
+    tx.set(limit,{count:n+1,expiresAt:new Date(now+3*DAY)});
+    tx.set(daily,{guestTotal:count(data.guestTotal)+1,total:count(data.total)+1,sum:count(data.sum)+b.rating,ratings,byFeature,byDevice,byLanguage,byCategory},{merge:true});
+    if(ticketId)tx.create(db.collection("supportTickets").doc(ticketId),{uid:null,contact,verified:false,message:"Guest feedback "+b.id+" · "+b.topic+" · "+b.rating+"/5\n"+comment,status:"open",createdAt:FieldValue.serverTimestamp(),feedbackId:b.id});
+   });
+   return res.status(201).json({id:b.id});
+  }
   const u=await identify(req,auth);
   const state=db.collection("feedbackState").doc(u.uid);
   if(b.action==="member_seen"||b.action==="member_active"){
@@ -56,7 +82,7 @@ export default async function handler(req,res){
    await db.runTransaction(async tx=>{
     const [s,d]=await Promise.all([tx.get(state),tx.get(daily)]);
     if(count(s.data()?.nextAt)>now)throw err(409,"Feedback invitation is on cooldown.");
-    const data=d.data()||{};if(count(data.total)>=100)throw err(429,"Daily feedback limit reached.");
+    const data=d.data()||{};if(Math.max(0,count(data.total)-count(data.guestTotal))>=100)throw err(429,"Daily feedback limit reached.");
     const ratings={...(data.ratings||{})},byFeature={...(data.byFeature||{})},byDevice={...(data.byDevice||{})},byLanguage={...(data.byLanguage||{})},byCategory={...(data.byCategory||{})};
     add(ratings,String(b.rating));ratingMap(byFeature,b.feature,b.rating);ratingMap(byDevice,b.device,b.rating);ratingMap(byLanguage,b.language,b.rating);add(byCategory,b.category);
     tx.create(db.collection("memberFeedback").doc(id),{uid:u.uid,rating:b.rating,category:b.category,feature:b.feature,language:b.language,device:b.device,comment,status,contactConsent:b.contactConsent,ticketId,createdAt:FieldValue.serverTimestamp()});
@@ -80,7 +106,7 @@ export default async function handler(req,res){
    let q=db.collection("memberFeedback").where("createdAt",">=",start).orderBy("createdAt","desc");
    if(b.cursor!==undefined&&b.cursor!==null){if(typeof b.cursor!=="string"||!uuid.test(b.cursor))throw err(400,"Invalid cursor.");const marker=await db.collection("memberFeedback").doc(b.cursor).get();if(!marker.exists)throw err(400,"Invalid cursor.");q=q.startAfter(marker);}
    const page=await q.limit(51).get(),docs=page.docs.slice(0,50);
-   return res.status(200).json({nextCursor:page.docs.length>50?docs[49].id:null,records:docs.map(d=>{const x=d.data();return {id:d.id,rating:x.rating,category:x.category,feature:x.feature,language:x.language,device:x.device,comment:x.comment,status:x.status,note:x.note||"",contactConsent:x.contactConsent===true,ticketId:x.ticketId||null,createdAt:stamp(x.createdAt)};})});
+   return res.status(200).json({nextCursor:page.docs.length>50?docs[49].id:null,records:docs.map(d=>{const x=d.data();return {id:d.id,source:x.source==="guest"?"guest":"member",topic:x.topic||"",rating:x.rating,category:x.category,feature:x.feature,language:x.language,device:x.device,comment:x.comment,status:x.status,note:x.note||"",contactConsent:x.contactConsent===true,ticketId:x.ticketId||null,createdAt:stamp(x.createdAt)};})});
   }
   if(b.action==="resolve"){
    if(typeof b.id!=="string"||!uuid.test(b.id))throw err(400,"Invalid feedback ID.");

@@ -1,11 +1,12 @@
-/* Client-side registration gate for local utilities; server-backed services keep their own ID-token checks. */
+/* AI access UI and safe account return routing; server-backed services keep their own ID-token checks. */
 (()=>{
+if(location.pathname!=="/ai-customer-reply.html"&&location.pathname!=="/workspace/account.html")return;
 const locked=[...document.querySelectorAll("[data-kenji-locked]")],gates=[...document.querySelectorAll("[data-kenji-unlock]")];
 const paths=new Set(["/","/index.html","/age-calculator.html","/tip-calculator.html","/percentage-calculator.html","/word-counter.html","/json-formatter.html","/password-generator.html","/unit-converter.html","/case-converter.html","/ai-customer-reply.html"]);
 const key="kenji-return-to-tool";
 const language=document.documentElement.lang||"en";const locale=/^zh-(TW|HK|Hant)/i.test(language)?"zh-TW":/^zh/i.test(language)?"zh-CN":["th","es","ms"].includes(language.split("-")[0])?language.split("-")[0]:"en";
 const text={
-en:["Unlock your free access","Register or sign in with Google or email, then verify your email to use KENJI tools.","Create free account","Sign in / Google","Checking member access…","Verify your email to continue.","Sign in to unlock.","Access check unavailable. Retry by refreshing this page."],
+en:["Unlock AI Customer Reply","Sign in with a verified email to use AI Customer Reply. Available AI Credits are required for generation.","Create free account","Sign in / Google","Checking member access…","Verify your email to continue.","Sign in to unlock.","Access check unavailable. Retry by refreshing this page."],
 "zh-CN":["解锁免费会员功能","注册或使用 Google / 邮箱登录，验证邮箱后即可使用 KENJI 工具。","免费注册","登录 / Google","正在检查会员权限…","请验证邮箱后继续。","请登录解锁。","暂时无法验证权限，请刷新重试。"],
 "zh-TW":["解鎖免費會員功能","註冊或使用 Google / 電子郵件登入，驗證信箱後即可使用 KENJI 工具。","免費註冊","登入 / Google","正在檢查會員權限…","請驗證信箱後繼續。","請登入解鎖。","暫時無法驗證權限，請重新整理。"],
 th:["ปลดล็อกการใช้งานฟรี","สมัครหรือเข้าสู่ระบบด้วย Google หรืออีเมล และยืนยันอีเมลเพื่อใช้เครื่องมือ KENJI","สมัครฟรี","เข้าสู่ระบบ / Google","กำลังตรวจสอบสิทธิ์…","ยืนยันอีเมลเพื่อดำเนินการ","เข้าสู่ระบบเพื่อปลดล็อก","ตรวจสอบไม่ได้ โปรดรีเฟรช"],
