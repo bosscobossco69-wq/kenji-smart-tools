@@ -30,6 +30,6 @@ export default async function handler(req, res) {
     const session = await stripe.billingPortal.sessions.create({ customer: customer.id, return_url: origin.origin + "/workspace/billing.html" });
     return res.status(200).json({ url: session.url });
   } catch {
-    return res.status(503).json({ error: "Billing management is unavailable. Contact kenjing3073@gmail.com to cancel or request a refund." });
+    return res.status(503).json({ error: "Billing management is unavailable. Contact support@kenjismarttools.com to cancel or request a refund." });
   }
 }

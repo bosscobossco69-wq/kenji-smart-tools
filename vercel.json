@@ -194,6 +194,17 @@
           "value": "kenji-smart-tools.vercel.app"
         }
       ]
+    },
+    {
+      "source": "/pricing.html",
+      "destination": "https://kenjismarttools.com/pricing.html",
+      "permanent": true,
+      "has": [
+        {
+          "type": "host",
+          "value": "kenji-smart-tools.vercel.app"
+        }
+      ]
     }
   ],
   "buildCommand": "node scripts/setup-speed-insights.mjs"

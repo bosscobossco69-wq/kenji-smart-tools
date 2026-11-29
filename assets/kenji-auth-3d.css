@@ -52,3 +52,61 @@ html body #kenji-help-dialog .kenji-support-shortcuts{display:flex!important;fle
 html body #kenji-help-dialog .kenji-support-shortcuts a{padding:8px 10px!important;background:#fffaf4!important;border:1px solid #a6b1ae!important;border-radius:8px!important;min-height:44px!important;display:inline-flex!important;align-items:center}
 html body.account-page header.top{background:linear-gradient(145deg,#304b55,#172d35)!important;border-color:#617e85!important}
 }
+
+/* Reference-matched deep teal metallic enclosure and visible support below authentication forms. */
+.wrap{align-items:start;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);border:1px solid #a5b8c0;background:radial-gradient(ellipse at 12% 8%,#49606f40,transparent 46%),linear-gradient(148deg,#304553,#10232e 31%,#0b1c24 67%,#17443e);box-shadow:0 44px 90px #0009,inset 0 1px 2px #fff9,0 0 0 5px #a7c0c019}
+.auth-visual{align-self:start;padding-top:clamp(20px,5vw,70px);position:sticky;top:24px}
+.auth-visual .auth-art{filter:drop-shadow(0 16px 22px #0007);max-height:440px}
+.feature-strip{gap:10px}.feature-strip span{background:linear-gradient(145deg,#b5d1d52e,#132932);border-color:#a5bfc65e;box-shadow:0 9px 18px #0005,inset 0 1px #fff5}
+.panel{background:linear-gradient(145deg,#fffaf4,#ebe5db);box-shadow:0 22px 50px #0008,inset 0 1px #fff}
+
+
+
+
+
+@media(max-width:760px){body{padding:10px}.wrap{padding:13px}.auth-visual{position:relative;top:auto;padding:5px 0 0;margin:4px 4px 14px}.auth-visual .auth-art{display:block;width:100%;max-height:150px;margin:0 auto}.auth-visual .tagline{margin:8px 0 0}.panel{padding:19px 14px}}
+
+/* AI & KJ: compact mascot below auth form, modal chat only on activation. */
+html body #kenji-help-entry{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:12px!important;width:auto!important;padding:8px 14px 8px 9px!important;border:1px solid #b99a69!important;border-radius:16px!important;background:linear-gradient(145deg,#36565c,#112d35)!important;color:#fff6e7!important;-webkit-text-fill-color:#fff6e7!important;text-align:left!important;box-shadow:0 7px 18px #0003,inset 0 1px #fff4!important}
+html body #kenji-help-entry.kenji-help-auth{width:100%!important;margin:14px 0 0!important;min-height:64px!important}
+#kenji-help-entry img{width:48px!important;height:48px!important;flex:none;object-fit:contain}
+#kenji-help-entry span{display:flex;flex-direction:column;gap:2px;min-width:0}
+html body #kenji-help-entry :is(strong,small){color:#f8e4bb!important;-webkit-text-fill-color:#f8e4bb!important;margin:0!important;line-height:1.3!important}
+#kenji-help-entry strong{font-size:16px!important}#kenji-help-entry small{font-size:12px!important;font-weight:500}
+html body #kenji-help-dialog[open]{background:radial-gradient(ellipse at 15% 0%,#46646a,transparent 58%),linear-gradient(145deg,#213d44,#0d242c 75%)!important;border-color:#c5a879!important;width:min(440px,calc(100% - 24px))!important;padding:16px!important;max-height:calc(100% - 28px)!important}
+html body #kenji-help-dialog>p{color:#d5e5e3!important;-webkit-text-fill-color:#d5e5e3!important}
+html body #kenji-help-dialog .kenji-support-live{padding:12px!important}
+html body #kenji-help-dialog .kenji-support-live label{font-weight:400!important;font-size:.76rem!important}
+html body #kenji-help-dialog .kenji-help-more{margin:12px 0 0!important;box-shadow:none!important}
+html body #kenji-help-dialog .kenji-support-live button[hidden]{display:none!important}
+html body #kenji-help-dialog .kf-links a.kf-fb{color:#fff8e9!important;-webkit-text-fill-color:#fff8e9!important;background:linear-gradient(#367b60,#15503e)!important;border:1px solid #b99a69!important;text-decoration:none!important}
+
+/* Final authentication composition: reference's metallic stage, left-side feature tiles,
+   ivory working form on the right, compact AI & KJ entry below its submit button. */
+body{grid-template-columns:minmax(0,1fr);background:radial-gradient(ellipse at 19% 0%,#344957 0,transparent 43%),radial-gradient(ellipse at 87% 85%,#16463e 0,transparent 44%),#09151f}
+.wrap{width:min(1120px,100%);min-width:0;align-items:center;gap:clamp(22px,4vw,54px);border-radius:28px;background:linear-gradient(145deg,#69818e66 0%,transparent 12%),radial-gradient(ellipse at 35% 80%,#21514b80,transparent 58%),linear-gradient(145deg,#172b38,#0b1c24 58%,#183739);box-shadow:0 36px 70px #0009,0 5px 0 #0a1a21,inset 0 1px 2px #fff9,inset 0 -2px 6px #d9ba8433,0 0 0 5px #a7c0c015}
+.auth-visual{position:relative;top:auto;align-self:center;padding:8px 0 0;isolation:isolate}
+.auth-visual .brand{gap:15px}.auth-visual .brand-mark{filter:drop-shadow(0 4px 2px #000a) drop-shadow(0 0 14px #d9ba8440)}
+.auth-art{filter:drop-shadow(0 20px 24px #0008)!important}
+@media(min-width:1000px){
+ .auth-visual .auth-art{width:96%;margin:18px 0 0 auto;max-height:none}
+ .feature-strip{position:absolute;left:-12px;top:46%;display:grid;gap:9px;max-width:132px;z-index:1}
+ .feature-strip span{display:flex;align-items:center;gap:7px;padding:10px 9px;min-height:48px;background:linear-gradient(145deg,#536773d9,#1b343ddd);border-color:#b4c2c16b;box-shadow:0 8px 15px #0005,inset 0 1px #fff5;backdrop-filter:blur(8px)}
+ .feature-strip b{margin:0;color:#e5c38a;flex:none}
+}
+.panel{border-radius:22px;background:linear-gradient(145deg,#fffaf5,#eee8df 85%);box-shadow:0 16px 40px #0007,inset 0 1px #fff}
+.panel .google-login{border-radius:12px}.panel #submitButton{background:linear-gradient(180deg,#39836a,#15503e 55%,#123b32);box-shadow:0 7px 16px #143e333d,inset 0 1px #abcf9f80}
+html body #kenji-help-entry.kenji-help-auth{min-height:58px!important;padding:7px 12px!important;gap:10px!important;border-radius:13px!important}
+#kenji-help-entry.kenji-help-auth img{width:44px!important;height:44px!important}
+#kenji-help-entry.kenji-help-auth>span{flex:1}
+#kenji-help-entry .kj-chevron{font-size:22px;color:#f8e4bb!important;flex:none}
+@media(max-width:760px){body{padding:10px;place-items:start center}.wrap{width:100%;padding:13px;display:block}.auth-visual{padding:4px 0 0;margin:3px 4px 14px}.auth-visual .auth-art{display:none}.auth-visual .feature-strip{display:none}.auth-visual .tagline{margin:8px 0 0}.panel{padding:20px 16px;border-radius:18px}.auth-language{margin-bottom:12px}.foot{margin-top:13px}}
+@media(max-width:360px){.wrap{padding:9px}.panel{padding:16px 12px}.brand{gap:10px}}
+
+/* Official signboard: original uploaded gold emblem, updated wordmark. */
+html body .kenji-official-brand{display:inline-flex!important;align-items:center!important;max-width:100%;min-width:0;flex-shrink:1;text-decoration:none!important}
+html body .kenji-official-brand img.kenji-official-logo{display:block!important;width:clamp(185px,23vw,275px)!important;max-width:100%!important;height:auto!important;object-fit:contain;border-radius:9px}
+@media(max-width:560px){html body .kenji-official-brand img.kenji-official-logo{width:clamp(142px,43vw,205px)!important}}
+
+html body .auth-visual .kenji-official-brand img.kenji-official-logo{width:min(100%,390px)!important}
+@media(max-width:760px){html body .auth-visual .kenji-official-brand{display:flex!important;justify-content:center!important;width:100%}html body .auth-visual .kenji-official-brand img.kenji-official-logo{width:min(100%,300px)!important}}

@@ -7,7 +7,7 @@ import { billingDb, billingCollection, billingMode, assertLegacyReviewed } from 
 import { notifyAdmin } from "../lib/admin-email-alerts.js";
 
 const locales = new Set(["en","zh-CN","zh-TW","th","es","ms"]);
-const actions = new Set(["chat","account","ticket","admin_list","admin_close"]);
+const actions = new Set(["chat","account","ticket","my_tickets","admin_list","admin_close"]);
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const facts = [
@@ -95,6 +95,9 @@ export default async function handler(req,res){
    const t=db.collection("supportTickets").doc(b.id);
    await db.runTransaction(async tx=>{const snap=await tx.get(t);if(!snap.exists)throw publicError(404,"Ticket not found.");tx.update(t,{status:"closed",closedAt:FieldValue.serverTimestamp()});});
    return res.status(200).json({ok:true});
+  }
+  if(b.action==="my_tickets"){
+   verified(u);if(b.cursor!=null&&(typeof b.cursor!=="string"||!uuid.test(b.cursor)))throw publicError(400,"Invalid ticket page.");await limit(req,db,secret,"account",u);let query=db.collection("supportTickets").where("uid","==",u.uid).orderBy(FieldPath.documentId());if(b.cursor)query=query.startAfter(b.cursor);const page=await query.limit(51).get();const docs=page.docs.slice(0,50);return res.status(200).json({tickets:docs.map(d=>({id:d.id,status:d.data().status,createdAt:stamp(d.data().createdAt)})),nextCursor:page.docs.length>50?docs[49].id:null});
   }
   if(b.action==="account"){
    verified(u);await limit(req,db,secret,"account",u);await assertLegacyReviewed(db,u.uid);

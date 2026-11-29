@@ -1,0 +1,26 @@
+/* Client-side registration gate for local utilities; server-backed services keep their own ID-token checks. */
+(()=>{
+const locked=[...document.querySelectorAll("[data-kenji-locked]")],gates=[...document.querySelectorAll("[data-kenji-unlock]")];
+const paths=new Set(["/","/index.html","/age-calculator.html","/tip-calculator.html","/percentage-calculator.html","/word-counter.html","/json-formatter.html","/password-generator.html","/unit-converter.html","/case-converter.html","/ai-customer-reply.html"]);
+const key="kenji-return-to-tool";
+const language=document.documentElement.lang||"en";const locale=/^zh-(TW|HK|Hant)/i.test(language)?"zh-TW":/^zh/i.test(language)?"zh-CN":["th","es","ms"].includes(language.split("-")[0])?language.split("-")[0]:"en";
+const text={
+en:["Unlock your free access","Register or sign in with Google or email, then verify your email to use KENJI tools.","Create free account","Sign in / Google","Checking member access…","Verify your email to continue.","Sign in to unlock.","Access check unavailable. Retry by refreshing this page."],
+"zh-CN":["解锁免费会员功能","注册或使用 Google / 邮箱登录，验证邮箱后即可使用 KENJI 工具。","免费注册","登录 / Google","正在检查会员权限…","请验证邮箱后继续。","请登录解锁。","暂时无法验证权限，请刷新重试。"],
+"zh-TW":["解鎖免費會員功能","註冊或使用 Google / 電子郵件登入，驗證信箱後即可使用 KENJI 工具。","免費註冊","登入 / Google","正在檢查會員權限…","請驗證信箱後繼續。","請登入解鎖。","暫時無法驗證權限，請重新整理。"],
+th:["ปลดล็อกการใช้งานฟรี","สมัครหรือเข้าสู่ระบบด้วย Google หรืออีเมล และยืนยันอีเมลเพื่อใช้เครื่องมือ KENJI","สมัครฟรี","เข้าสู่ระบบ / Google","กำลังตรวจสอบสิทธิ์…","ยืนยันอีเมลเพื่อดำเนินการ","เข้าสู่ระบบเพื่อปลดล็อก","ตรวจสอบไม่ได้ โปรดรีเฟรช"],
+es:["Desbloquea el acceso gratuito","Regístrate o inicia sesión con Google o correo y verifica tu correo para usar las herramientas KENJI.","Crear cuenta gratis","Iniciar sesión / Google","Comprobando acceso…","Verifica tu correo para continuar.","Inicia sesión para desbloquear.","No se pudo comprobar. Actualiza la página."],
+ms:["Buka akses percuma","Daftar atau log masuk melalui Google atau e-mel dan sahkan e-mel untuk menggunakan alat KENJI.","Daftar percuma","Log masuk / Google","Menyemak akses…","Sahkan e-mel untuk meneruskan.","Log masuk untuk membuka akses.","Semakan tidak tersedia. Muat semula halaman."]
+}[locale];
+const suffix=locale==="en"?"":"."+locale;
+for(const gate of gates){gate.querySelector("h2").textContent=text[0];gate.querySelector(".ku-copy>p").textContent=text[1];gate.querySelector("[data-kenji-gate-status]").textContent=text[4];for(const [i,kind] of ["signup","login"].entries()){const a=gate.querySelector('[data-kenji-auth="'+kind+'"]');a.textContent=text[2+i];a.href="/workspace/"+kind+suffix+".html";a.addEventListener("click",()=>{try{if(paths.has(location.pathname))sessionStorage.setItem(key,location.pathname+(location.pathname==="/"||location.pathname==="/index.html"?"#tools":""));}catch{}});}}
+let epoch=0,lastUid=null,unlocked=false;
+function paint(ok,message){unlocked=ok;for(const el of locked){el.hidden=!ok;el.inert=!ok;}for(const gate of gates){gate.hidden=ok;gate.querySelector("[data-kenji-gate-status]").textContent=message||"";}}
+paint(false,text[4]);
+(async()=>{try{const f=await import("/workspace/firebase-auth.js");await f.authReady;f.onAuthStateChanged(f.auth,async user=>{const v=++epoch;const uid=user?.uid||null;if(lastUid&&lastUid!==uid&&unlocked){paint(false,text[6]);location.reload();return;}lastUid=uid;paint(false,user?text[5]:text[6]);if(!user?.emailVerified)return;
+ try{const token=await user.getIdToken();const r=await fetch("/api/member-feedback",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({action:"eligibility"}),cache:"no-store"});if(!r.ok)throw Error("Access unavailable");if(v!==epoch||f.auth.currentUser?.uid!==uid)return;
+ if(location.pathname==="/workspace/account.html"){let dest=null;try{dest=sessionStorage.getItem(key);sessionStorage.removeItem(key);}catch{}if(typeof dest==="string"&&(paths.has(dest)||dest==="/#tools"||dest==="/index.html#tools"||/^\/workspace\/billing\.html#(?:plan-(?:lite|pro|pro_plus|ultra)-(?:monthly|yearly)|pack-(?:mini|basic|pro|business))$/.test(dest))){location.replace(dest);return;}}
+ paint(true);
+ }catch{if(v===epoch)paint(false,text[7]);}
+ });}catch{paint(false,text[7]);}})();
+})();
