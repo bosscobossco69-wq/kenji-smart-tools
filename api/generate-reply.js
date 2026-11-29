@@ -63,23 +63,58 @@ function requestHash({ message, scenario, tone }) {
   return createHash("sha256").update(JSON.stringify({ message, scenario, tone })).digest("hex");
 }
 
-async function reserveCredits(db, uid, requestId, hash) {
+async function reserveCredits(db, uid, requestId, hash, telegram = false) {
   const userRef = db.collection("users").doc(uid);
   const billingRef = userRef.collection(billingCollection()).doc("current");
   const ledgerRef = userRef.collection("creditLedger").doc(requestId);
   const cacheRef = userRef.collection("aiReplyCache").doc(requestId);
+  const noticeRef = telegram ? userRef.collection("telegramPilotNotices").doc(requestId) : null;
   const nowMs = Date.now();
   const leaseToken = randomUUID();
   const leaseExpiresAtMs = nowMs + AI_REPLY_RESERVATION_LEASE_MS;
 
   return db.runTransaction(async tx => {
-    const [billingSnap, ledgerSnap, cacheSnap] = await Promise.all([
-      tx.get(billingRef), tx.get(ledgerRef), tx.get(cacheRef)
+    const [billingSnap, ledgerSnap, cacheSnap, noticeSnap] = await Promise.all([
+      tx.get(billingRef), tx.get(ledgerRef), tx.get(cacheRef),
+      noticeRef ? tx.get(noticeRef) : null
     ]);
+    if (noticeSnap?.exists) return { telegramTerminal: true };
     const existing = ledgerSnap.exists ? ledgerSnap.data() : null;
     if (existing) {
       if (existing.requestHash !== hash) {
         return { error: "This request ID was already used for different content.", status: 409 };
+      }
+      // Telegram sendMessage has no idempotency key. A durable attempt fence
+      // prevents automatic re-sending even after an ambiguous network or DB failure.
+      if (existing.telegramDeliveryAttempted === true) {
+        if (!telegram) return { error: "This Telegram request cannot be reused.", status: 409 };
+        if (existing.status === "completed" || existing.status === "refunded") {
+          return { telegramTerminal: true };
+        }
+        if (existing.status !== "processing" ||
+            Number(existing.leaseExpiresAtMs || 0) > nowMs) {
+          return { error: "Telegram delivery is not ready.", status: 409 };
+        }
+        // A previous invocation may have died after attempting delivery.
+        // Prefer returning the exact original debit over a possible unfair charge.
+        if (!Number.isSafeInteger(existing.credits) || existing.credits >= 0) {
+          throw new Error("Invalid Telegram debit; refusing unsafe refund.");
+        }
+        tx.set(billingRef, {
+          creditBalance: FieldValue.increment(-existing.credits),
+          updatedAt: FieldValue.serverTimestamp()
+        }, { merge: true });
+        tx.set(ledgerRef, {
+          status: "refunded",
+          refundReason: "telegram_delivery_unconfirmed_expired",
+          refundedAt: FieldValue.serverTimestamp(),
+          updatedAt: FieldValue.serverTimestamp(),
+          leaseToken: FieldValue.delete(),
+          leaseExpiresAtMs: FieldValue.delete(),
+          reply: FieldValue.delete()
+        }, { merge: true });
+        if (cacheSnap.exists) tx.delete(cacheRef);
+        return { telegramTerminal: true };
       }
       if (existing.status === "completed") {
         const cached = cacheSnap.exists ? cacheSnap.data() : {};
@@ -141,6 +176,11 @@ async function reserveCredits(db, uid, requestId, hash) {
     const current = billingSnap.exists ? Number(billingSnap.data()?.creditBalance ?? 0) : 0;
     const balance = Number.isFinite(current) && current >= 0 ? Math.floor(current) : 0;
     if (balance < CREDIT_COST) {
+      // Deduplicate even the free insufficient-Credits notice, without adding
+      // a financial ledger entry or changing the balance.
+      if (noticeRef) {
+        tx.set(noticeRef, { requestHash: hash, attemptedAt: FieldValue.serverTimestamp() });
+      }
       return { error: "You do not have enough AI Credits. Please buy a Credits pack.", status: 402, balance };
     }
 
@@ -227,10 +267,28 @@ async function completeCredits(db, uid, requestId, hash, reply, leaseToken) {
   });
 }
 
+async function markTelegramDeliveryAttempt(db, uid, requestId, leaseToken) {
+  const ledgerRef = db.collection("users").doc(uid).collection("creditLedger").doc(requestId);
+  return db.runTransaction(async tx => {
+    const snap = await tx.get(ledgerRef);
+    const ledger = snap.exists ? snap.data() : null;
+    if (!ledger || ledger.status !== "processing" || ledger.leaseToken !== leaseToken ||
+        Number(ledger.leaseExpiresAtMs || 0) <= Date.now() ||
+        ledger.telegramDeliveryAttempted === true) {
+      throw new Error("Telegram delivery reservation unavailable.");
+    }
+    tx.set(ledgerRef, {
+      telegramDeliveryAttempted: true,
+      telegramDeliveryAttemptedAt: FieldValue.serverTimestamp()
+    }, { merge: true });
+  });
+}
+
 // Reuse an existing Vercel function to stay under the Hobby function limit.
 // Single-operator pilot only. No customer channel onboarding is exposed yet.
 async function handleTelegramPilot(req, res) {
   res.setHeader("Cache-Control", "no-store, private");
+  if (process.env.VERCEL_ENV !== "production") return res.status(404).json({ error: "Not available." });
   const config = configuredTelegramPilot();
   if (!config) return res.status(404).json({ error: "Not available." });
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed." });
@@ -250,13 +308,15 @@ async function handleTelegramPilot(req, res) {
     const owner = await services.auth.getUser(config.uid);
     if (owner.disabled || !owner.email || !owner.emailVerified) return res.status(503).json({ error: "Pilot owner unavailable." });
     await assertLegacyReviewed(services.db, config.uid);
-    const reservation = await reserveCredits(services.db, config.uid, msg.requestId, hash);
+    const reservation = await reserveCredits(services.db, config.uid, msg.requestId, hash, true);
     // An already-completed update is acknowledged without re-sending or re-charging.
-    if (reservation.cachedReply) return res.status(200).json({ ok: true });
+    if (reservation.telegramTerminal || reservation.cachedReply) return res.status(200).json({ ok: true });
     if (reservation.error) {
       if (reservation.status === 402) {
         // This is an authenticated owner-only pilot; no credit bypass occurs.
-        await postTelegramMessage(config.token, msg.chatId, "AI Credits are depleted. Please upgrade at https://kenjismarttools.com/workspace/billing.html");
+        // The notice was fenced in the reservation transaction. Never resend
+        // it when the provider's delivery outcome is uncertain.
+        try { await postTelegramMessage(config.token, msg.chatId, "AI Credits are depleted. Please upgrade at https://kenjismarttools.com/workspace/billing.html"); } catch {}
         return res.status(200).json({ ok: true });
       }
       if (reservation.status === 409) {
@@ -265,12 +325,14 @@ async function handleTelegramPilot(req, res) {
         if (ledger.exists && ledger.data()?.status === "completed" &&
             ledger.data()?.requestHash === hash) return res.status(200).json({ ok: true });
       }
-      // Telegram retries transient processing conflicts; request ID guarantees no double charge.
+      // Telegram retries transient processing conflicts. The transaction and
+      // durable attempt fence protect the original debit and delivery.
       return res.status(503).json({ error: "Update is not ready." });
     }
     leaseToken = reservation.leaseToken;
     reserved = true;
     const reply = await generateTelegramReply(apiKey, msg.text, fetch, process.env.GROQ_MODEL || "openai/gpt-oss-20b");
+    await markTelegramDeliveryAttempt(services.db, config.uid, msg.requestId, leaseToken);
     await postTelegramMessage(config.token, msg.chatId, reply);
     await completeCredits(services.db, config.uid, msg.requestId, hash, reply, leaseToken);
     reserved = false;
