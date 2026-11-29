@@ -205,6 +205,17 @@
           "value": "kenji-smart-tools.vercel.app"
         }
       ]
+    },
+    {
+      "source": "/browser-tools.html",
+      "destination": "https://kenjismarttools.com/browser-tools.html",
+      "permanent": true,
+      "has": [
+        {
+          "type": "host",
+          "value": "kenji-smart-tools.vercel.app"
+        }
+      ]
     }
   ],
   "buildCommand": "node scripts/setup-speed-insights.mjs"
