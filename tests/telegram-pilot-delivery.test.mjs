@@ -40,6 +40,7 @@ function fixture(opts={}) {
   const fetch=async (url)=>{
     if(url.includes("api.groq.com")){
       ai++;
+      opts.onAI?.();
       if(opts.aiFailOnce&&ai===1)throw Error("AI failed");
       if(opts.waitForAI)await opts.waitForAI;
       return {ok:true,json:async()=>({choices:[{message:{content:"Hello!"}}]})};
@@ -50,7 +51,9 @@ function fixture(opts={}) {
     return {ok:true,json:async()=>({ok:true})};
   };
   const ctx=vm.createContext({Buffer,Date,URL,AbortSignal,console,createHash,randomUUID,process:{env},fetch,
-    configuredTelegramPilot,safeTokenMatch,telegramMessage,postTelegramMessage,generateTelegramReply,
+    configuredTelegramPilot:()=>configuredTelegramPilot(env),safeTokenMatch,telegramMessage,
+    postTelegramMessage:(token,chatId,reply)=>postTelegramMessage(token,chatId,reply,fetch),
+    generateTelegramReply:(key,message,_fetch,model)=>generateTelegramReply(key,message,fetch,model),
     billingCollection:()=> "billing_live",assertLegacyReviewed:async()=>{},
     FieldValue:{increment:value=>({op:"increment",value}),delete:()=>({op:"delete"}),serverTimestamp:()=>new Date()},
     mockServices:{db,auth:{getUser:async()=>({email:"owner@example.com",emailVerified:true})}}});
@@ -87,11 +90,17 @@ test("success and repeated update debit and deliver only once",async()=>{
   const r=f.read();assert.equal(r.balance,9);assert.equal(r.ai,1);assert.equal(r.sends,1);
   assert.equal(r.ledger.status,"completed");assert.equal(r.ledger.telegramDeliveryAttempted,true);
 });
-test("concurrent duplicates do not double debit or deliver",async()=>{
-  let release;const waitForAI=new Promise(r=>{release=r;});const f=fixture({waitForAI});
+test("concurrent duplicates do not double debit or deliver",{timeout:3000},async()=>{
+  let release, entered;
+  const waitForAI=new Promise(r=>{release=r;});
+  const aiEntered=new Promise(r=>{entered=r;});
+  const f=fixture({waitForAI,onAI:entered});
   const first=f.run();
-  while(f.read().ai===0)await new Promise(r=>setImmediate(r));
-  assert.equal(await f.run(),503);release();assert.equal(await first,200);
+  try {
+    await Promise.race([aiEntered,first.then(code=>{throw Error("First request exited before AI: "+code);})]);
+    assert.equal(await f.run(),503);
+  } finally {release();}
+  assert.equal(await first,200);
   assert.equal(await f.run(),200);assert.equal(f.read().balance,9);assert.equal(f.read().sends,1);
 });
 test("AI failure before sending refunds and permits safe retry",async()=>{
