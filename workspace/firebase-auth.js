@@ -66,3 +66,21 @@ export function friendlyAuthError(error) {
   };
   return messages[code] || "We could not complete that request. Please try again.";
 }
+
+// Account confirmation only. Never send an address, token or marketing choice from form fields.
+// The server verifies identity and enforces one delivery per newly created account.
+const welcomeCutoff=Date.parse("2026-11-29T08:54:17.000Z");
+let welcomeInFlight=null;
+authReady.then(()=>onAuthStateChanged(auth,async user=>{
+  if(!user?.emailVerified||Date.parse(user.metadata?.creationTime||"")<welcomeCutoff||!Number.isFinite(Date.parse(user.metadata?.creationTime||"")))return;
+  const marker="kenji-welcome-v1:"+user.uid;
+  try{if(sessionStorage.getItem(marker)==="done")return;}catch{}
+  if(welcomeInFlight===user.uid)return;
+  welcomeInFlight=user.uid;
+  try{
+    const token=await user.getIdToken();
+    if(auth.currentUser?.uid!==user.uid)return;
+    const r=await fetch("/api/account-billing?action=welcome_email",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:"{}",cache:"no-store",keepalive:true});
+    if(r.ok){const d=await r.json();if(["sent","ineligible","review","disabled"].includes(d.status)){try{sessionStorage.setItem(marker,"done");}catch{}}}
+  }catch{}finally{if(welcomeInFlight===user.uid)welcomeInFlight=null;}
+})).catch(()=>{});
