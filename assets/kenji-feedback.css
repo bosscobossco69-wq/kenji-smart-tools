@@ -24,3 +24,15 @@ html body .kf-links a.kf-fb{display:inline-flex!important;align-items:center;jus
 html body .kf-links a.kf-fb:hover{background:#164a3b!important}
 html body .kf-manual{width:auto!important;min-height:44px;padding:9px 12px;background:#15503e!important;color:white!important;-webkit-text-fill-color:white!important;border-radius:10px}
 @media print{.kf-links,#kenji-rating-dialog{display:none!important}}
+
+/* Rating states must override shared brand text-fill rules on mobile Safari. */
+html body #kenji-rating-dialog .kf-stars label{width:clamp(36px,11vw,48px);margin:0!important}
+html body #kenji-rating-dialog .kf-stars label span{color:#777f82!important;-webkit-text-fill-color:#777f82!important;text-shadow:none!important}
+html body #kenji-rating-dialog .kf-stars label span.on{color:#a66b06!important;-webkit-text-fill-color:#a66b06!important;text-shadow:0 1px #805005!important}
+html body #kenji-rating-dialog .kf-stars input:checked+span{outline:2px solid #a66b06;outline-offset:3px;border-radius:4px}
+html body #kenji-rating-dialog .kf-stars input:focus-visible+span{outline:2px solid #15503e;outline-offset:4px}
+html body #kenji-rating-dialog .kf-stars legend,html body #kenji-rating-dialog .kf-field-label{font:600 14px/1.4 system-ui!important}
+html body #kenji-rating-dialog .kf-field-label{display:block!important}
+html body #kenji-rating-dialog .kf-rating-caption{font:500 14px/1.5 system-ui!important;text-align:center}
+html body #kenji-rating-dialog .kf-rating-caption.kf-rated{font-weight:700!important;color:#15503e!important;-webkit-text-fill-color:#15503e!important}
+html body #kenji-rating-dialog button.kf-submit:disabled{background:#d5d9d7!important;border-color:#a5adab!important;color:#48534f!important;-webkit-text-fill-color:#48534f!important;opacity:1!important;cursor:not-allowed!important}
