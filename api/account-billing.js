@@ -3,6 +3,7 @@ import { cert, getApps, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import { preferenceRef, updateMarketingPreference } from "../lib/marketing-consent.js";
+import { sendWelcomeEmail } from "../lib/welcome-email.js";
 
 let servicesPromise;
 function getServices() {
@@ -26,7 +27,9 @@ export default async function handler(req, res) {
   res.setHeader("Vary", "Authorization");
   res.setHeader("X-Content-Type-Options", "nosniff");
   const marketingUpdate = req.method === "POST" && req.query?.action === "marketing_preference";
-  if (req.method !== "GET" && !marketingUpdate) {
+  const welcome = req.method === "POST" && req.query?.action === "welcome_email";
+  if (welcome && (req.headers["content-type"]?.split(";")[0] !== "application/json" || !req.body || Object.keys(req.body).length !== 0)) return res.status(400).json({error:"Invalid request."});
+  if (req.method !== "GET" && !marketingUpdate && !welcome) {
     res.setHeader("Allow", "GET, POST");
     return res.status(405).json({ error: "Method not allowed." });
   }
@@ -48,6 +51,14 @@ export default async function handler(req, res) {
 
     const { auth, db } = await getServices();
     const identity = await auth.verifyIdToken(token, true);
+    if (welcome) {
+      if (process.env.VERCEL_ENV !== "production") return res.status(200).json({status:"disabled"});
+      if (identity.email_verified !== true || typeof identity.email !== "string") return res.status(403).json({error:"Verified email required."});
+      const person = await auth.getUser(identity.uid);
+      if (person.disabled || !person.emailVerified || !person.email || person.email.toLowerCase() !== identity.email.toLowerCase()) return res.status(403).json({error:"Verified email required."});
+      try { return res.status(200).json(await sendWelcomeEmail({db,user:person})); }
+      catch { return res.status(503).json({status:"pending"}); }
+    }
     if (marketingUpdate) {
       const userRecord = await auth.getUser(identity.uid);
       if (userRecord.disabled || !userRecord.email) return res.status(403).json({error:"Account unavailable."});
