@@ -4,6 +4,7 @@ import { getAuth } from "firebase-admin/auth";
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import { preferenceRef, updateMarketingPreference } from "../lib/marketing-consent.js";
 import { sendWelcomeEmail } from "../lib/welcome-email.js";
+import { handleSecurityEmail, securityMailEnabled } from "../lib/security-emails.js";
 
 let servicesPromise;
 function getServices() {
@@ -26,6 +27,13 @@ export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store, private");
   res.setHeader("Vary", "Authorization");
   res.setHeader("X-Content-Type-Options", "nosniff");
+  const securityKind = req.method === "POST" && ["password_reset","email_verification"].includes(req.query?.action) ? req.query.action : null;
+  if (securityKind) {
+    if (req.headers.host !== "kenjismarttools.com" || req.headers.origin !== "https://kenjismarttools.com") return res.status(403).json({error:"Invalid request origin."});
+    if (!securityMailEnabled()) return res.status(200).json({status:"firebase_fallback"});
+    try { const {auth,db}=await getServices(); const result=await handleSecurityEmail({req,auth,db,kind:securityKind}); return res.status(result.status).json(result.body); }
+    catch { return res.status(503).json({error:"Email service unavailable."}); }
+  }
   const marketingUpdate = req.method === "POST" && req.query?.action === "marketing_preference";
   const welcome = req.method === "POST" && req.query?.action === "welcome_email";
   if (welcome && (req.headers["content-type"]?.split(";")[0] !== "application/json" || !req.body || Object.keys(req.body).length !== 0)) return res.status(400).json({error:"Invalid request."});
