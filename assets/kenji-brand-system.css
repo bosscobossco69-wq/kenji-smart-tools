@@ -389,3 +389,18 @@ html body #kenji-help-dialog .kf-links a.kf-fb{color:#fff8e9!important;-webkit-t
 html body .kenji-official-brand{display:inline-flex!important;align-items:center!important;max-width:100%;min-width:0;flex-shrink:1;text-decoration:none!important}
 html body .kenji-official-brand img.kenji-official-logo{display:block!important;width:clamp(185px,23vw,275px)!important;max-width:100%!important;height:auto!important;object-fit:contain;border-radius:9px}
 @media(max-width:560px){html body .kenji-official-brand img.kenji-official-logo{width:clamp(142px,43vw,205px)!important}}
+
+/* Mobile: keep support in document flow, never above account or payment controls. */
+@media screen and (max-width: 760px), screen and (hover: none) and (pointer: coarse) {
+  html body #kenji-help-entry.kenji-help-floating {
+    position: static !important;
+    inset: auto !important;
+    z-index: auto !important;
+    box-sizing: border-box !important;
+    width: min(320px, calc(100% - 32px)) !important;
+    min-height: 64px !important;
+    margin: 16px auto calc(16px + env(safe-area-inset-bottom, 0px)) !important;
+    flex-shrink: 0 !important;
+    align-self: center !important;
+  }
+}
