@@ -42,6 +42,28 @@
       ]
     },
     {
+      "source": "/index.html",
+      "destination": "https://kenjismarttools.com/",
+      "permanent": true,
+      "has": [
+        {
+          "type": "host",
+          "value": "kenjismarttools.com"
+        }
+      ]
+    },
+    {
+      "source": "/index.html",
+      "destination": "https://kenjismarttools.com/",
+      "permanent": true,
+      "has": [
+        {
+          "type": "host",
+          "value": "kenji-smart-tools.vercel.app"
+        }
+      ]
+    },
+    {
       "source": "/ai-customer-reply.html",
       "destination": "https://kenjismarttools.com/ai-customer-reply.html",
       "permanent": true,
