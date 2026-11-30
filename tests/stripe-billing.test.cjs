@@ -470,6 +470,13 @@ test('annual Cron skips foreign roots and refuses cross-mode subscriptions witho
 
 test('annual Credits Cron grants two overdue months once, then stops before next month', async () => {
   const c = load('api/stripe-annual-credit-grant.js', { CRON_SECRET: 'cron-test' });
+  // Freeze this isolated VM between the October and November grant dates.
+  // Native Date's prototype is preserved for Firestore Date instanceof checks.
+  const fixedNow = Date.UTC(2026, 10, 15, 12);
+  c.Date = new Proxy(Date, {
+    construct(target, args) { return Reflect.construct(target, args.length ? args : [fixedNow]); },
+    get(target, key, receiver) { return key === 'now' ? () => fixedNow : Reflect.get(target, key, receiver); }
+  });
   const start = new Date(Date.UTC(2026, 0, 31));
   const firstDue = new Date(Date.UTC(2026, 8, 30));
   const end = new Date(Date.UTC(2027, 0, 31));
