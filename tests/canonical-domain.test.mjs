@@ -20,7 +20,24 @@ test("domain canonicalization never touches payment and auth routes", () => {
     assert.ok(!rule.source.startsWith("/workspace/"), "Never redirect Firebase login or billing routes");
     assert.ok(!rule.source.includes("*") && !rule.source.includes(":"), "Only explicit safe paths");
     assert.ok(rule.destination.startsWith("https://kenjismarttools.com/"));
-    assert.ok(rule.has?.some(h => h.type === "host" && h.value === "kenji-smart-tools.vercel.app"));
+    const host = rule.has?.[0]?.value;
+    assert.deepEqual(rule.has, [{ type: "host", value: host }]);
+    if (host === "kenjismarttools.com") {
+      assert.equal(rule.source, "/index.html");
+      assert.equal(rule.destination, "https://kenjismarttools.com/");
+      assert.equal(rule.permanent, true);
+    } else {
+      assert.equal(host, "kenji-smart-tools.vercel.app");
+    }
+  }
+});
+test("both duplicate homepage aliases redirect directly to the canonical root", () => {
+  for (const host of ["kenji-smart-tools.vercel.app", "kenjismarttools.com"]) {
+    const matches = redirects.filter(rule => rule.source === "/index.html" &&
+      rule.has?.some(h => h.type === "host" && h.value === host));
+    assert.equal(matches.length, 1);
+    assert.equal(matches[0].destination, "https://kenjismarttools.com/");
+    assert.equal(matches[0].permanent, true);
   }
 });
 test("canonical root and sitemap contain only primary domain", () => {
