@@ -11,6 +11,9 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 953e468c3cf6176c1c14fad4d9a6f94643178f52
+          persist-credentials: false
       - name: Install isolated browser runner
         run: |
           mkdir -p "$RUNNER_TEMP/mobile-check"
@@ -53,6 +56,17 @@ jobs:
               buttons:[...document.querySelectorAll('#home .hero-actions a')].filter(e=>!e.hidden).map(e=>({label:e.textContent,height:e.getBoundingClientRect().height,width:e.getBoundingClientRect().width}))
             }));
             console.log('LAYOUT',JSON.stringify(layout));
+            const colors=await page.evaluate(()=>{
+              const a=getComputedStyle(document.querySelector('#home .hero-explore'));
+              const b=getComputedStyle(document.querySelector('#homeSignupCta'));
+              return {primary:a.backgroundColor,primaryImage:a.backgroundImage,secondary:b.backgroundColor,secondaryImage:b.backgroundImage,secondaryBorder:b.borderTopWidth};
+            });
+            console.log('CTA COLORS',JSON.stringify(colors));
+            assert.equal(colors.primary,'rgb(32, 118, 79)');
+            assert.equal(colors.primaryImage,'none');
+            assert.equal(colors.secondary,'rgba(0, 0, 0, 0)');
+            assert.equal(colors.secondaryImage,'none');
+            assert.equal(colors.secondaryBorder,'1px');
             assert.equal(layout.viewport,375);assert.ok(layout.documentWidth<=375,'Page overflow');assert.ok(layout.heroScrollWidth<=layout.heroWidth+1,'Hero overflow');assert.ok(layout.buttons.every(x=>x.height>=40),'CTA too small');
             assert.equal(await page.locator('meta[property="og:site_name"]').getAttribute('content'),'KENJI Smart Tools');
             assert.match(await page.locator('.home-feature-strip').textContent(),/12 free tools/);
