@@ -1026,3 +1026,31 @@ test('Credits confirmation only reports success for an authenticated paid order 
   assert.match(page, /Payment successful/);
   assert.match(page, /Do not pay again/);
 });
+
+
+test('signup credit status reports why a verified account receives or does not receive the existing grant', async () => {
+  const balancePath='billing_live_users/u/billing_live/current';
+  const markerPath='billing_live_users/u/creditLedger/signup_trial_v1';
+  for (const [flag, creationTime, initial, expected, balance] of [
+    ['0','2026-12-02T00:00:00Z',{},'not_configured',0],
+    ['20','2026-11-24T23:59:59Z',{},'before_rollout',0],
+    ['20','invalid',{},'date_unavailable',0],
+    ['20','2026-12-02T00:00:00Z',{[markerPath]:{credits:20}},'already_granted',0],
+    ['20','2026-12-02T00:00:00Z',{[balancePath]:{creditBalance:9996}},'existing_billing',9996],
+    ['20','2026-12-02T00:00:00Z',{[balancePath]:{creditBalance:0,status:'active'}},'existing_billing',0],
+    ['20','2026-12-02T00:00:00Z',{},'granted',20]
+  ]) {
+    const c=load('api/account-billing.js',{VERCEL_ENV:'production',FREE_SIGNUP_CREDITS:flag});
+    const native=store(initial),db=c.billingDb(native);
+    c.preferenceRef=(d,uid)=>d.collection('testPreferences').doc(uid);
+    c.mockServices={db,auth:{verifyIdToken:async()=>({uid:'u',email:'test@example.com',email_verified:true}),getUser:async()=>({disabled:false,metadata:{creationTime}})}};
+    vm.runInContext('servicesPromise=Promise.resolve(mockServices)',c);
+    const req={method:'GET',headers:{authorization:'Bearer dummy'},query:{}};
+    const call=async()=>{const res={setHeader(){},status(code){this.code=code;return this},json(body){this.body=body;return this}};await c.handler(req,res);assert.equal(res.code,200);return res.body;};
+    const result=await call();
+    assert.equal(result.signupCreditStatus,expected);
+    assert.equal(result.creditBalance,balance);
+    if(expected==='granted'){assert.equal(native.read(markerPath).credits,20);assert.equal((await call()).signupCreditStatus,'already_granted');assert.equal(native.read(balancePath).creditBalance,20);}
+    else assert.deepEqual(native.read(balancePath),initial[balancePath]);
+  }
+});

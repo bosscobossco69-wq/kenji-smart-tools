@@ -36,7 +36,7 @@ footer{margin-top:32px;color:var(--muted);font-size:.82rem}
 <article class="card"><h2>Account email</h2><div class="value" id="email">Checking…</div></article>
 <article class="card"><h2>Email verification</h2><div class="value" id="verified">Checking…</div></article>
 <article class="card"><h2>Workspace plan</h2><div class="value" id="planStatus">Checking…</div><p class="muted" id="planNote">Checking your subscription status.</p></article>
-<article class="card"><h2>AI Credits</h2><div class="value" id="creditBalance">Loading…</div><p class="muted">Available Credits in your Workspace account.</p></article>
+<article class="card"><h2>AI Credits</h2><div class="value" id="creditBalance">Loading…</div><p class="muted">Available Credits in your Workspace account.</p><p class="muted" id="signupCreditNote" hidden></p></article>
 </section>
 <section class="grid">
 <article class="card"><h2>Profile</h2><label for="displayName">Display name</label><p><input id="displayName" maxlength="80" style="width:100%;padding:11px;border-radius:9px;border:1px solid #405875;background:#091526;color:white"></p><button id="save" type="button">Save name</button></article>
@@ -68,6 +68,7 @@ const notice=(message,isError=false)=>{el("notice").textContent=message;el("noti
   },error=>notice("Could not verify your session: "+(error?.message||"Please sign in again."),true));
   async function loadBilling(user){
    el("creditBalance").textContent="Loading…";
+   el("signupCreditNote").hidden=true;
    el("planStatus").textContent="Checking…";
    try{
     const token=await user.getIdToken();
@@ -76,6 +77,13 @@ const notice=(message,isError=false)=>{el("notice").textContent=message;el("noti
     if(!response.ok)throw new Error(data.error||"Could not load billing details.");
     const credits=Number(data.creditBalance);
     el("creditBalance").textContent=(Number.isFinite(credits)?Math.max(0,Math.floor(credits)):0).toLocaleString("en-US");
+    const signupNotes={not_configured:"Signup Credits are not currently enabled.",before_rollout:"This account was created before the signup Credits eligibility date.",already_granted:"The one-time signup Credits were already issued.",existing_billing:"Existing billing activity or status prevents a new signup grant.",date_unavailable:"Account creation date could not be verified.",account_unavailable:"This account is not eligible for a signup grant."};
+    const signupNote=signupNotes[data.signupCreditStatus];
+    if(credits===0&&typeof signupNote==="string"){
+      const created=Date.parse(user.metadata?.creationTime||"");
+      el("signupCreditNote").textContent=signupNote+(Number.isFinite(created)?" Account created (UTC): "+new Date(created).toISOString().slice(0,10)+".":"");
+      el("signupCreditNote").hidden=false;
+    }
     el("marketingConsent").checked=data.marketingConsent===true;
     el("marketingConsent").disabled=false;
     el("saveMarketing").disabled=false;
