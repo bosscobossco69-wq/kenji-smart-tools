@@ -1,0 +1,99 @@
+name: Mobile homepage acceptance (review only)
+on:
+  pull_request:
+    branches:
+      - feature/homepage-polish-dec01
+permissions:
+  contents: read
+jobs:
+  mobile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 953e468c3cf6176c1c14fad4d9a6f94643178f52
+          persist-credentials: false
+      - name: Install isolated browser runner
+        run: |
+          mkdir -p "$RUNNER_TEMP/mobile-check"
+          npm install --prefix "$RUNNER_TEMP/mobile-check" --no-audit --no-fund playwright@1.51.1
+          "$RUNNER_TEMP/mobile-check/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Serve the exact PR source
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 > "$RUNNER_TEMP/mobile-http.log" 2>&1 &
+      - name: Render and verify guest and simulated member at 375px
+        shell: bash
+        run: |
+          mkdir -p mobile-evidence
+          cat > "$RUNNER_TEMP/mobile-check/check.cjs" <<'JS'
+          const {chromium}=require('playwright');
+          const assert=require('node:assert/strict');
+          const origin='http://127.0.0.1:4173';
+          (async()=>{
+            const browser=await chromium.launch({headless:true});
+            const ctx=await browser.newContext({viewport:{width:375,height:812},deviceScaleFactor:2,isMobile:true,hasTouch:true});
+            await ctx.route('**/*', async route=>{
+              const url=new URL(route.request().url());
+              if(url.origin!==origin)return route.abort();
+              if(url.pathname==='/workspace/firebase-auth.js'){
+                return route.fulfill({contentType:'application/javascript',body:'export const auth={}; export const authReady=Promise.resolve(); export function onAuthStateChanged(a, cb){cb(sessionStorage.getItem("testMember")==="yes"?{emailVerified:true}:null)} export async function signOut(){sessionStorage.removeItem("testMember")} '});
+              }
+              return route.continue();
+            });
+            const page=await ctx.newPage();
+            await page.goto(origin,{waitUntil:'load'});
+            await page.locator('#homeSignupCta').waitFor({state:'visible'});
+            await page.evaluate(()=>{document.querySelectorAll('*').forEach(e=>{e.style.animationDuration='0s';e.style.transitionDuration='0s'})});
+            await page.screenshot({path:'mobile-evidence/01-guest-header.png',animations:'disabled'});
+            await page.locator('#home').screenshot({path:'mobile-evidence/02-hero.png',animations:'disabled'});
+            await page.locator('.glass').filter({has:page.getByRole('heading',{name:'Start free. Add AI when you need it.'})}).screenshot({path:'mobile-evidence/03-pricing.png',animations:'disabled'});
+            await page.locator('#about').screenshot({path:'mobile-evidence/04-about.png',animations:'disabled'});
+            const layout=await page.evaluate(()=>({
+              viewport:innerWidth,documentWidth:document.documentElement.scrollWidth,
+              heroWidth:document.querySelector('#home').clientWidth,heroScrollWidth:document.querySelector('#home').scrollWidth,
+              letterSpacing:getComputedStyle(document.querySelector('#home h1')).letterSpacing,
+              buttons:[...document.querySelectorAll('#home .hero-actions a')].filter(e=>!e.hidden).map(e=>({label:e.textContent,height:e.getBoundingClientRect().height,width:e.getBoundingClientRect().width}))
+            }));
+            console.log('LAYOUT',JSON.stringify(layout));
+            const colors=await page.evaluate(()=>{
+              const a=getComputedStyle(document.querySelector('#home .hero-explore'));
+              const b=getComputedStyle(document.querySelector('#homeSignupCta'));
+              return {primary:a.backgroundColor,primaryImage:a.backgroundImage,secondary:b.backgroundColor,secondaryImage:b.backgroundImage,secondaryBorder:b.borderTopWidth};
+            });
+            console.log('CTA COLORS',JSON.stringify(colors));
+            assert.equal(colors.primary,'rgb(32, 118, 79)');
+            assert.equal(colors.primaryImage,'none');
+            assert.equal(colors.secondary,'rgba(0, 0, 0, 0)');
+            assert.equal(colors.secondaryImage,'none');
+            assert.equal(colors.secondaryBorder,'1px');
+            assert.equal(layout.viewport,375);assert.ok(layout.documentWidth<=375,'Page overflow');assert.ok(layout.heroScrollWidth<=layout.heroWidth+1,'Hero overflow');assert.ok(layout.buttons.every(x=>x.height>=40),'CTA too small');
+            assert.equal(await page.locator('meta[property="og:site_name"]').getAttribute('content'),'KENJI Smart Tools');
+            assert.match(await page.locator('.home-feature-strip').textContent(),/12 free tools/);
+            await page.locator('#wa-phone').fill('60123456789');
+            await page.locator('#wa-message').fill('Hello there');
+            await page.getByRole('button',{name:'Create WhatsApp link',exact:true}).click();
+            assert.equal(await page.locator('#wa-result').textContent(),'https://wa.me/60123456789?text=Hello%20there');
+            await page.evaluate(()=>sessionStorage.setItem('testMember','yes'));
+            await page.reload({waitUntil:'load'});
+            await page.getByRole('link',{name:'My account',exact:true}).waitFor();
+            assert.equal(await page.locator('#homeSignupCta').isVisible(),false);
+            await page.screenshot({path:'mobile-evidence/05-member-header.png',animations:'disabled'});
+            await page.locator('#mobileMenuToggle').click();
+            await page.locator('#mainSignOut').waitFor({state:'visible'});
+            await page.screenshot({path:'mobile-evidence/06-member-menu.png',animations:'disabled'});
+            await page.locator('#mainSignOut').click();
+            await page.locator('#homeSignupCta').waitFor({state:'visible'});
+            assert.equal(await page.locator('#mainSignOut').isVisible(),false);
+            console.log('PASS guest/member header, menu, sign out, WhatsApp and layout. Auth is simulated, no production account or billing access.');
+            await browser.close();
+          })().catch(e=>{console.error(e);process.exit(1)});
+          JS
+          node "$RUNNER_TEMP/mobile-check/check.cjs"
+      - name: Save mobile screenshots for review
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: homepage-mobile-375-review
+          path: mobile-evidence/
+          retention-days: 7
