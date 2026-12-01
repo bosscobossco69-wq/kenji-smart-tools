@@ -4,6 +4,7 @@ import { getAuth } from "firebase-admin/auth";
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import { preferenceRef, updateMarketingPreference } from "../lib/marketing-consent.js";
 import { sendWelcomeEmail } from "../lib/welcome-email.js";
+import { sendSignupCreditEmail } from "../lib/signup-credit-email.js";
 import { handleSecurityEmail, securityMailEnabled } from "../lib/security-emails.js";
 
 let servicesPromise;
@@ -109,7 +110,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ state: "paid", creditsGranted: order.credits,
         amount: order.amount, currency: "usd" });
     }
-    // Optional rollout: award verified NEW accounts a one-time trial grant.
+    // Award eligible verified accounts, including older accounts, a one-time trial grant.
     // Deliberately off until FREE_SIGNUP_CREDITS is configured in production.
     // No browser inputs control eligibility or amount. Keep legacy billing audits intact.
     const configuredGrant = Number(process.env.FREE_SIGNUP_CREDITS || 0);
@@ -117,13 +118,16 @@ export default async function handler(req, res) {
     let signupCreditStatus = "not_configured";
     if (signupGrant > 0) {
       const firebaseUser = await auth.getUser(user.uid);
-      const signupDate = Date.parse(firebaseUser.metadata.creationTime || "");
-      signupCreditStatus = firebaseUser.disabled ? "account_unavailable" : !Number.isFinite(signupDate) ? "date_unavailable" : "before_rollout";
-      // Existing accounts and prior Stripe customers must not receive a retroactive grant.
-      if (!firebaseUser.disabled && Number.isFinite(signupDate) &&
-          signupDate >= Date.parse("2026-11-25T00:00:00.000Z")) {
-        const signupBillingRef = db.collection("users").doc(user.uid).collection(billingCollection()).doc("current");
-        const grantLedgerRef = db.collection("users").doc(user.uid).collection("creditLedger").doc("signup_trial_v1");
+      const signupDate = Date.parse(firebaseUser.metadata?.creationTime || "");
+      const verified = !firebaseUser.disabled && firebaseUser.emailVerified === true &&
+        typeof firebaseUser.email === "string" && firebaseUser.email.toLowerCase() === user.email.toLowerCase();
+      signupCreditStatus = !verified ? "account_unavailable" : "date_unavailable";
+      if (verified && Number.isFinite(signupDate) && signupDate <= Date.now()) {
+        const accountRef = db.collection("users").doc(user.uid);
+        const signupBillingRef = accountRef.collection(billingCollection()).doc("current");
+        const creditLedger = accountRef.collection("creditLedger");
+        const grantLedgerRef = creditLedger.doc("signup_trial_v1");
+        const legacyRef = billingMode() === "live" ? db.legacyDb.collection("users").doc(user.uid) : null;
         signupCreditStatus = await db.runTransaction(async tx => {
           const [grantSnapshot, balanceSnapshot] = await Promise.all([
             tx.get(grantLedgerRef), tx.get(signupBillingRef)
@@ -131,18 +135,34 @@ export default async function handler(req, res) {
           if (grantSnapshot.exists) return "already_granted";
           const current = balanceSnapshot.exists ? balanceSnapshot.data() : {};
           const balance = Number(current.creditBalance ?? 0);
-          // Never modify accounts with a pre-existing subscription, balance or debt.
+          // Do not grant to existing paid, pending-checkout, debt or previously used accounts.
           if (!Number.isSafeInteger(balance) || balance !== 0 ||
-              (current.status && current.status !== "inactive")) return "existing_billing";
+              (current.status && current.status !== "inactive") ||
+              current.stripeCustomerId || current.stripeSubscriptionId || current.lastPaidInvoiceId ||
+              current.pendingSubscriptionCheckout || current.legacyReviewComplete) return "existing_billing";
+          const history = await tx.get(creditLedger.limit(1));
+          if (!history.empty) return "existing_billing";
+          if (legacyRef) {
+            const [legacyBilling, legacyHistory] = await Promise.all([
+              tx.get(legacyRef.collection("billing").doc("current")),
+              tx.get(legacyRef.collection("creditLedger").limit(1))
+            ]);
+            if (legacyBilling.exists || !legacyHistory.empty) return "existing_billing";
+          }
           tx.set(signupBillingRef, {
             creditBalance: signupGrant, updatedAt: FieldValue.serverTimestamp()
           }, { merge: true });
           tx.create(grantLedgerRef, {
             type: "signup_trial_grant", credits: signupGrant,
-            createdAt: FieldValue.serverTimestamp(), source: "verified_new_signup"
+            createdAt: FieldValue.serverTimestamp(), source: "verified_account_trial",
+            notificationCreatedAtMs: Date.now()
           });
           return "granted";
         });
+        if (signupCreditStatus === "granted" || signupCreditStatus === "already_granted") {
+          // The credit transaction has committed. A provider failure never rolls it back.
+          try { await sendSignupCreditEmail({db,user:firebaseUser,uid:user.uid,grantLedgerRef}); } catch {}
+        }
       }
     }
     const billingRef = db.collection("users").doc(user.uid).collection(billingCollection()).doc("current");
