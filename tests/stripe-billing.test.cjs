@@ -18,13 +18,14 @@ function load(file, env = {}) {
     if (file === 'lib/stripe-adjustments.js') return context;
   }
   const source = fs.readFileSync(file, 'utf8').replace(/^import .*;\n/gm, '')
+    .replace(/^export async function /gm, 'async function ')
     .replace('export const config', 'const config').replace('export default async function', 'async function');
   vm.runInContext(source, context);
   return context;
 }
 function store(initial = {}) {
   let records = structuredClone(initial), queue = Promise.resolve();
-  const col = path => ({ doc: id => ref(path + '/' + id) });
+  const col = path => ({ doc: id => ref(path + '/' + id), limit: n => ({ queryPath:path, limit:n }) });
   const snap = path => ({ exists: path in records, data: () => structuredClone(records[path]) });
   function write(path, data, merge = true) {
     const current = merge ? records[path] || {} : {};
@@ -39,7 +40,7 @@ function store(initial = {}) {
     async runTransaction(fn) {
       const run = queue.then(async () => {
         const writes = [];
-        const result = await fn({ get: async r => snap(r.path),
+        const result = await fn({ get: async r => r.queryPath ? ({empty:!Object.keys(records).some(k=>k.startsWith(r.queryPath+"/")&&!k.slice(r.queryPath.length+1).includes("/"))}) : snap(r.path),
           set: (r, data, options) => writes.push(() => write(r.path, data, options?.merge)),
           delete: r => writes.push(() => { delete records[r.path]; }),
           create: (r, data) => { assert.ok(!(r.path in records)); writes.push(() => write(r.path, data, false)); } });
@@ -1033,24 +1034,53 @@ test('signup credit status reports why a verified account receives or does not r
   const markerPath='billing_live_users/u/creditLedger/signup_trial_v1';
   for (const [flag, creationTime, initial, expected, balance] of [
     ['0','2026-12-02T00:00:00Z',{},'not_configured',0],
-    ['20','2026-11-24T23:59:59Z',{},'before_rollout',0],
+    ['20','2026-11-08T00:00:00Z',{},'granted',20],
     ['20','invalid',{},'date_unavailable',0],
     ['20','2026-12-02T00:00:00Z',{[markerPath]:{credits:20}},'already_granted',0],
     ['20','2026-12-02T00:00:00Z',{[balancePath]:{creditBalance:9996}},'existing_billing',9996],
     ['20','2026-12-02T00:00:00Z',{[balancePath]:{creditBalance:0,status:'active'}},'existing_billing',0],
+    ['20','2026-11-08T00:00:00Z',{[balancePath]:{creditBalance:0,stripeCustomerId:'cus_previous'}},'existing_billing',0],
+    ['20','2026-11-08T00:00:00Z',{'billing_live_users/u/creditLedger/stripe_pack_old':{credits:10000}},'existing_billing',0],
+    ['20','2026-11-08T00:00:00Z',{'users/u/creditLedger/old':{credits:10000}},'existing_billing',0],
+    ['20','2026-11-08T00:00:00Z',{[balancePath]:{creditBalance:-5}},'existing_billing',0],
+    ['20','2026-11-08T00:00:00Z',{[balancePath]:{creditBalance:0,status:'inactive'}},'granted',20],
     ['20','2026-12-02T00:00:00Z',{},'granted',20]
   ]) {
     const c=load('api/account-billing.js',{VERCEL_ENV:'production',FREE_SIGNUP_CREDITS:flag});
     const native=store(initial),db=c.billingDb(native);
     c.preferenceRef=(d,uid)=>d.collection('testPreferences').doc(uid);
-    c.mockServices={db,auth:{verifyIdToken:async()=>({uid:'u',email:'test@example.com',email_verified:true}),getUser:async()=>({disabled:false,metadata:{creationTime}})}};
+    c.mockServices={db,auth:{verifyIdToken:async()=>({uid:'u',email:'test@example.com',email_verified:true}),getUser:async()=>({disabled:false,emailVerified:true,email:'test@example.com',metadata:{creationTime}})}};
     vm.runInContext('servicesPromise=Promise.resolve(mockServices)',c);
     const req={method:'GET',headers:{authorization:'Bearer dummy'},query:{}};
     const call=async()=>{const res={setHeader(){},status(code){this.code=code;return this},json(body){this.body=body;return this}};await c.handler(req,res);assert.equal(res.code,200);return res.body;};
+    c.sendSignupCreditEmail=async()=>{throw Error('simulated provider failure');};
     const result=await call();
     assert.equal(result.signupCreditStatus,expected);
     assert.equal(result.creditBalance,balance);
     if(expected==='granted'){assert.equal(native.read(markerPath).credits,20);assert.equal((await call()).signupCreditStatus,'already_granted');assert.equal(native.read(balancePath).creditBalance,20);}
     else assert.deepEqual(native.read(balancePath),initial[balancePath]);
   }
+});
+
+test('trial credit receipt uses committed grant, verified recipient, and stable idempotency key', async()=>{
+  const c=load('lib/signup-credit-email.js');
+  const now=Date.now(),uid='u',path='users/u/creditLedger/signup_trial_v1';
+  const db=store({[path]:{type:'signup_trial_grant',source:'verified_account_trial',credits:20,notificationCreatedAtMs:now}});
+  const grantLedgerRef=db.collection('users').doc(uid).collection('creditLedger').doc('signup_trial_v1');
+  const user={uid,email:'test@example.com',emailVerified:true,disabled:false};
+  const env={VERCEL_ENV:'production',RESEND_API_KEY:'fake',RESEND_FROM_EMAIL:'alerts@kenjismarttools.com'};
+  const calls=[],send=async(url,o)=>{calls.push({url,o});return {ok:true,json:async()=>({id:'mock-message'})};};
+  const run=(overrides={})=>c.sendSignupCreditEmail({db,user,uid,grantLedgerRef,now,send,env,...overrides});
+  assert.equal((await run({user:{...user,emailVerified:false}})).status,'ineligible');
+  assert.equal((await run({env:{...env,VERCEL_ENV:'preview'}})).status,'disabled');
+  assert.equal(calls.length,0);
+  let failureKey;
+  assert.equal((await run({send:async(url,o)=>{failureKey=o.headers['Idempotency-Key'];throw Error('timeout');}})).status,'pending');
+  await Promise.all([run(),run()]);
+  assert.equal((await run()).status,'sent');
+  assert.equal(calls.length,1);
+  assert.equal(calls[0].o.headers['Idempotency-Key'],failureKey);
+  const p=JSON.parse(calls[0].o.body);
+  assert.equal(p.to[0],user.email);assert.match(p.subject,/20/);assert.match(p.text,/No payment/);
+  assert.equal(db.read(path).credits,20);
 });
