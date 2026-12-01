@@ -1036,6 +1036,7 @@ test('signup credit status reports why a verified account receives or does not r
     ['0','2026-12-02T00:00:00Z',{},'not_configured',0],
     ['20','2026-11-08T00:00:00Z',{},'granted',20],
     ['20','invalid',{},'date_unavailable',0],
+    ['20','2026-12-03T00:00:00Z',{},'date_unavailable',0],
     ['20','2026-12-02T00:00:00Z',{[markerPath]:{credits:20}},'already_granted',0],
     ['20','2026-12-02T00:00:00Z',{[balancePath]:{creditBalance:9996}},'existing_billing',9996],
     ['20','2026-12-02T00:00:00Z',{[balancePath]:{creditBalance:0,status:'active'}},'existing_billing',0],
@@ -1047,6 +1048,8 @@ test('signup credit status reports why a verified account receives or does not r
     ['20','2026-12-02T00:00:00Z',{},'granted',20]
   ]) {
     const c=load('api/account-billing.js',{VERCEL_ENV:'production',FREE_SIGNUP_CREDITS:flag});
+    // Pin this fixture's clock so UTC runner time cannot make a valid signup look future-dated.
+    c.Date=class extends Date { static now(){return Date.parse('2026-12-02T12:00:00Z');} };
     const native=store(initial),db=c.billingDb(native);
     c.preferenceRef=(d,uid)=>d.collection('testPreferences').doc(uid);
     c.mockServices={db,auth:{verifyIdToken:async()=>({uid:'u',email:'test@example.com',email_verified:true}),getUser:async()=>({disabled:false,emailVerified:true,email:'test@example.com',metadata:{creationTime}})}};
