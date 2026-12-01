@@ -77,9 +77,9 @@ const notice=(message,isError=false)=>{el("notice").textContent=message;el("noti
     if(!response.ok)throw new Error(data.error||"Could not load billing details.");
     const credits=Number(data.creditBalance);
     el("creditBalance").textContent=(Number.isFinite(credits)?Math.max(0,Math.floor(credits)):0).toLocaleString("en-US");
-    const signupNotes={not_configured:"Signup Credits are not currently enabled.",before_rollout:"This account was created before the signup Credits eligibility date.",already_granted:"The one-time signup Credits were already issued.",existing_billing:"Existing billing activity or status prevents a new signup grant.",date_unavailable:"Account creation date could not be verified.",account_unavailable:"This account is not eligible for a signup grant."};
+    const signupNotes={granted:"Your one-time free trial Credits have been added. No payment or subscription is required.",not_configured:"Signup Credits are not currently enabled.",already_granted:"The one-time signup Credits were already issued.",existing_billing:"Existing billing activity or status prevents a new signup grant.",date_unavailable:"Account creation date could not be verified.",account_unavailable:"This account is not eligible for a signup grant."};
     const signupNote=signupNotes[data.signupCreditStatus];
-    if(credits===0&&typeof signupNote==="string"){
+    if((credits===0||data.signupCreditStatus==="granted")&&typeof signupNote==="string"){
       const created=Date.parse(user.metadata?.creationTime||"");
       el("signupCreditNote").textContent=signupNote+(Number.isFinite(created)?" Account created (UTC): "+new Date(created).toISOString().slice(0,10)+".":"");
       el("signupCreditNote").hidden=false;
