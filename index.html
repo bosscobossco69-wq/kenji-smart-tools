@@ -11,7 +11,7 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="canonical" href="https://kenjismarttools.com/" />
   <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="AI &amp; KENJI Smart Tools" />
+  <meta property="og:site_name" content="KENJI Smart Tools" />
   <meta property="og:title" content="Free Online Tools &amp; AI Customer Reply | KENJI Smart Tools" />
   <meta property="og:description" content="Use 12 free online tools, including a percentage calculator and password generator. Draft customer service replies with AI Credits, or explore website design." />
   <meta property="og:url" content="https://kenjismarttools.com/" />
@@ -227,29 +227,44 @@
   <link rel="stylesheet" href="/assets/kenji-brand-system.css">
   <link rel="stylesheet" href="/assets/kenji-home-3d.css">
 <link rel="stylesheet" href="/assets/kenji-feedback.css">
+<style>
+body.kenji-home-3d .hero h1{letter-spacing:-.02em;line-height:1.12;overflow-wrap:normal}
+body.kenji-home-3d .hero-free-note{margin:16px 0 0;color:#f4efe8;line-height:1.5}
+body.kenji-home-3d .hero-free-note span{color:#83d9ac;margin-right:4px}
+body.kenji-home-3d .hero-actions{margin-top:18px;align-items:center}
+body.kenji-home-3d .hero-actions .hero-explore{background:#20764f!important;border-color:#73c7a1!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
+body.kenji-home-3d .hero-actions .hero-explore:hover{background:#2a885d!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
+body.kenji-home-3d .hero-actions .btn.secondary{background:transparent!important;border:1px solid #a4aead!important;color:#f4efe8!important;-webkit-text-fill-color:#f4efe8!important;box-shadow:none!important}
+body.kenji-home-3d .hero-pricing-link{color:#e9c88f!important;-webkit-text-fill-color:#e9c88f!important;display:inline-flex;align-items:center;min-height:44px;padding:6px 2px;text-decoration:underline;text-underline-offset:3px;font-weight:700;font-size:.88rem}
+body.kenji-home-3d .hero-actions [hidden],body.kenji-home-3d .menu-signout[hidden]{display:none!important}
+body.kenji-home-3d #mainAuthNav:has(.home-account-link){padding:0!important;background:transparent!important;border:0!important}
+body.kenji-home-3d .home-account-link{background:#234b3e!important;border:1px solid #73c7a1!important;color:#f4efe8!important;-webkit-text-fill-color:#f4efe8!important;border-radius:11px;padding:9px 13px;display:inline-flex;align-items:center;min-height:40px;font-weight:800}
+body.kenji-home-3d .menu-signout{background:transparent!important;color:#e9c88f!important;-webkit-text-fill-color:#e9c88f!important;border:0!important;box-shadow:none!important;padding:7px 10px;font:inherit;text-align:left;cursor:pointer;min-height:40px}
+@media(max-width:560px){body.kenji-home-3d .hero h1{font-size:clamp(2.15rem,9vw,3rem);line-height:1.14}body.kenji-home-3d .hero-actions .btn{flex:1 1 100%;min-height:44px;white-space:normal;text-align:center}body.kenji-home-3d .hero-pricing-link{flex:1 1 100%;justify-content:center}body.kenji-home-3d .nav-links .menu-signout{width:100%;padding:12px 10px}}
+</style>
 </head>
 <body class="kenji-home-3d">
   <header class="nav shell"><div class="nav-inner">
-    <a class="brand kenji-official-brand" href="#home" aria-label="AI &amp; KENJI Smart Tools"><img class="kenji-official-logo" src="/assets/kenji-official-brand.svg" alt="AI &amp; KENJI Smart Tools" width="520" height="126"></a>
-    <nav class="nav-links" id="mobileNavLinks"><a href="#all-tools">Tools</a><a href="/pricing.html">Pricing &amp; Credits</a><a href="#web-services">Website Services</a><a href="#integrations">Integrations</a><a href="#feedback">Feedback</a><a href="#about">About</a><a href="#privacy">Privacy</a><a href="#contact">Contact</a></nav><button class="mobile-menu-toggle" id="mobileMenuToggle" type="button" aria-controls="mobileNavLinks" aria-expanded="false">Menu ☰</button>
+    <a class="brand kenji-official-brand" href="#home" aria-label="KENJI Smart Tools"><img class="kenji-official-logo" src="/assets/kenji-home-brand.svg" alt="KENJI Smart Tools" width="520" height="126"></a>
+    <nav class="nav-links" id="mobileNavLinks"><a href="#all-tools">Tools</a><a href="/pricing.html">Pricing &amp; Credits</a><a href="#web-services">Website Services</a><a href="#integrations">Integrations</a><a href="#feedback">Feedback</a><a href="#about">About</a><a href="#privacy">Privacy</a><a href="#contact">Contact</a><button id="mainSignOut" class="menu-signout" type="button" hidden>Sign out</button></nav><button class="mobile-menu-toggle" id="mobileMenuToggle" type="button" aria-controls="mobileNavLinks" aria-expanded="false">Menu ☰</button>
     <div class="nav-actions"><a class="nav-cta" href="#all-tools">Open tools ↗</a><div class="login-cta" id="mainAuthNav"><a href="/workspace/login.html">Log in</a> · <a href="/workspace/signup.html" data-signup-entry="homepage_nav">Sign up</a></div></div>
   </div></header>
 
   <main>
     <section class="hero shell" id="home">
       <div>
-        <span class="eyebrow"><i></i> browser-first utilities</span>
+        <span class="eyebrow"><i></i> free online tools</span>
         <h1>Free online tools.<br><span class="gradient-text">Sharper work with AI.</span></h1>
-        <p class="hero-copy">Free calculators, a password generator, text tools and other browser utilities for everyday work. KENJI Smart Tools also helps freelancers and small businesses draft customer service replies with AI and build business websites.</p>
-        <div class="hero-actions"><a class="btn" href="#all-tools">Explore free tools</a><a class="btn secondary" id="homeSignupCta" href="/workspace/signup.html" data-signup-entry="homepage_hero">Create free AI account</a><a class="btn secondary" href="/ai-customer-reply.html">Try AI Customer Reply</a><a class="btn secondary" href="/pricing.html">AI Credits &amp; pricing</a></div><p style="font-size:.84rem;color:var(--muted);margin-top:12px">12 free browser tools — no account required. AI Customer Reply requires a verified account and available Credits. Register for free; no subscription required.</p>
+        <p class="hero-copy">Calculators, a password generator, text tools and more, free in your browser. Freelancers and small businesses can also draft customer replies with AI and build business websites.</p>
+        <p class="hero-free-note"><strong><span aria-hidden="true">✓</span> 12 free browser tools, no account required</strong></p><div class="hero-actions"><a class="btn hero-explore" href="#all-tools">Explore free tools</a><a class="btn secondary" id="homeSignupCta" href="/workspace/signup.html" data-signup-entry="homepage_hero">Create free account</a><a class="btn secondary" href="/ai-customer-reply.html">Try AI Customer Reply</a><a class="hero-pricing-link" href="/pricing.html">AI Credits &amp; pricing →</a></div><p style="font-size:.84rem;color:var(--muted);margin-top:12px">AI Customer Reply requires a verified account and available Credits. No subscription required.</p>
       </div>
-      <div class="hero-orbit" aria-hidden="true"><svg class="auth-art" viewBox="0 0 520 400" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0c6"/><stop offset=".4" stop-color="#dbb679"/><stop offset=".73" stop-color="#916437"/><stop offset="1" stop-color="#f6db9b"/></linearGradient><linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8599a1" stop-opacity=".72"/><stop offset=".25" stop-color="#293f4b" stop-opacity=".9"/><stop offset=".7" stop-color="#152c33" stop-opacity=".95"/><stop offset="1" stop-color="#61b6a6" stop-opacity=".55"/></linearGradient><linearGradient id="base" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#577071"/><stop offset="1" stop-color="#0b1d24"/></linearGradient><linearGradient id="ribbon"><stop stop-color="#d9ba84" stop-opacity="0"/><stop offset=".48" stop-color="#8ebeb0" stop-opacity=".32"/><stop offset="1" stop-color="#d9ba84" stop-opacity="0"/></linearGradient><radialGradient id="glow"><stop stop-color="#f8cd86" stop-opacity=".38"/><stop offset="1" stop-color="#f8cd86" stop-opacity="0"/></radialGradient></defs><path d="M-10 250 Q140 300 290 170 T540 55 L540 85 Q410 130 320 210 T-10 278Z" fill="url(#ribbon)"/><ellipse cx="255" cy="350" rx="220" ry="43" fill="#040e14" opacity=".65"/><path d="M65 320v24c0 47 380 47 380 0v-24" fill="url(#base)" stroke="#8c8068"/><ellipse cx="255" cy="320" rx="190" ry="33" fill="#263b42" stroke="url(#gold)" stroke-opacity=".7"/><path d="M110 290v23c0 38 290 38 290 0v-23" fill="url(#base)" stroke="#a68c62"/><ellipse cx="255" cy="290" rx="145" ry="25" fill="#51625d" stroke="url(#gold)"/><ellipse cx="255" cy="288" rx="115" ry="68" fill="url(#glow)"/><g transform="translate(345 80) rotate(-9)"><rect width="116" height="93" rx="13" fill="url(#glass)" stroke="#b2b7ad"/><path d="M25 73V52h15v21zm25 0V37h15v36zm25 0V20h15v53z" fill="url(#gold)"/></g><g transform="translate(125 58) rotate(-8 115 115)"><rect x="8" y="8" width="206" height="222" rx="32" fill="#081a20" stroke="#bda77e"/><rect width="206" height="222" rx="32" fill="url(#glass)" stroke="#e4e4d9" stroke-width="1.6"/><rect x="5" y="5" width="196" height="212" rx="27" fill="none" stroke="#c7d4d5" stroke-opacity=".4"/><path d="M62 54h34l-12 64 62-64h42l-67 66 40 63h-40l-38-58-11 58H38z" transform="translate(0 -3)" fill="#10232b" opacity=".7"/><path d="M62 49h34l-12 64 62-64h42l-67 66 40 63h-40l-38-58-11 58H38z" fill="url(#gold)"/><path d="M18 178q0 30 33 30h121" fill="none" stroke="#ffe2a2" stroke-width="3" stroke-linecap="round" opacity=".85"/></g><g transform="translate(392 220)"><rect width="78" height="64" rx="13" fill="url(#glass)" stroke="#aab9b5"/><path d="M22 43h34a12 12 0 0 0 0-24 18 18 0 0 0-33 3 11 11 0 0 0-1 21z" fill="none" stroke="#e2cfac" stroke-width="2.3"/></g></svg><div class="home-feature-strip"><span>13 online tools</span><span>AI workspace</span><span>Website services</span></div></div>
+      <div class="hero-orbit" aria-hidden="true"><svg class="auth-art" viewBox="0 0 520 400" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0c6"/><stop offset=".4" stop-color="#dbb679"/><stop offset=".73" stop-color="#916437"/><stop offset="1" stop-color="#f6db9b"/></linearGradient><linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8599a1" stop-opacity=".72"/><stop offset=".25" stop-color="#293f4b" stop-opacity=".9"/><stop offset=".7" stop-color="#152c33" stop-opacity=".95"/><stop offset="1" stop-color="#61b6a6" stop-opacity=".55"/></linearGradient><linearGradient id="base" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#577071"/><stop offset="1" stop-color="#0b1d24"/></linearGradient><linearGradient id="ribbon"><stop stop-color="#d9ba84" stop-opacity="0"/><stop offset=".48" stop-color="#8ebeb0" stop-opacity=".32"/><stop offset="1" stop-color="#d9ba84" stop-opacity="0"/></linearGradient><radialGradient id="glow"><stop stop-color="#f8cd86" stop-opacity=".38"/><stop offset="1" stop-color="#f8cd86" stop-opacity="0"/></radialGradient></defs><path d="M-10 250 Q140 300 290 170 T540 55 L540 85 Q410 130 320 210 T-10 278Z" fill="url(#ribbon)"/><ellipse cx="255" cy="350" rx="220" ry="43" fill="#040e14" opacity=".65"/><path d="M65 320v24c0 47 380 47 380 0v-24" fill="url(#base)" stroke="#8c8068"/><ellipse cx="255" cy="320" rx="190" ry="33" fill="#263b42" stroke="url(#gold)" stroke-opacity=".7"/><path d="M110 290v23c0 38 290 38 290 0v-23" fill="url(#base)" stroke="#a68c62"/><ellipse cx="255" cy="290" rx="145" ry="25" fill="#51625d" stroke="url(#gold)"/><ellipse cx="255" cy="288" rx="115" ry="68" fill="url(#glow)"/><g transform="translate(345 80) rotate(-9)"><rect width="116" height="93" rx="13" fill="url(#glass)" stroke="#b2b7ad"/><path d="M25 73V52h15v21zm25 0V37h15v36zm25 0V20h15v53z" fill="url(#gold)"/></g><g transform="translate(125 58) rotate(-8 115 115)"><rect x="8" y="8" width="206" height="222" rx="32" fill="#081a20" stroke="#bda77e"/><rect width="206" height="222" rx="32" fill="url(#glass)" stroke="#e4e4d9" stroke-width="1.6"/><rect x="5" y="5" width="196" height="212" rx="27" fill="none" stroke="#c7d4d5" stroke-opacity=".4"/><path d="M62 54h34l-12 64 62-64h42l-67 66 40 63h-40l-38-58-11 58H38z" transform="translate(0 -3)" fill="#10232b" opacity=".7"/><path d="M62 49h34l-12 64 62-64h42l-67 66 40 63h-40l-38-58-11 58H38z" fill="url(#gold)"/><path d="M18 178q0 30 33 30h121" fill="none" stroke="#ffe2a2" stroke-width="3" stroke-linecap="round" opacity=".85"/></g><g transform="translate(392 220)"><rect width="78" height="64" rx="13" fill="url(#glass)" stroke="#aab9b5"/><path d="M22 43h34a12 12 0 0 0 0-24 18 18 0 0 0-33 3 11 11 0 0 0-1 21z" fill="none" stroke="#e2cfac" stroke-width="2.3"/></g></svg><div class="home-feature-strip"><span>12 free tools</span><span>AI workspace</span><span>Website services</span></div></div>
     </section>
 
     
 
     <section class="section shell" id="all-tools" aria-label="All 13 tools">
-      <div class="section-head"><div><div class="section-kicker">01 / tool directory</div><h2>All tools, in one place.</h2></div><p class="section-intro">12 free local tools, plus AI Customer Reply with a verified account and Credits.</p></div>
+      <div class="section-head"><div><div class="section-kicker">01 / tool directory</div><h2>All tools, in one place.</h2></div><p class="section-intro">12 free tools + AI Customer Reply (verified account and Credits required).</p></div>
       <nav class="tool-directory" aria-label="All tools in order">
         <a class="tool-launch" href="/browser-tools.html#qr" id="qr-input"><span class="tool-order">01</span><span><strong>QR Code Generator</strong><small>Create and download QR codes</small></span><span class="tool-arrow">↗</span></a>
         <a class="tool-launch" href="#wa-phone"><span class="tool-order">02</span><span><strong>WhatsApp Link Generator</strong><small>Create click-to-chat links</small></span><span class="tool-arrow">↗</span></a>
@@ -267,7 +282,7 @@
       </nav>
     </section>
 
-    <section class="section shell" id="tools"><div class="section-head"><div><div class="section-kicker">Try a free tool</div><h2>Make a WhatsApp link.</h2></div><p class="section-intro">No registration or Credits required.</p></div><div class="tools-grid"><article class="tool-card"><div class="tool-top"><div class="tool-icon">✆</div><span class="badge">no account required</span></div><h3>WhatsApp Link Generator</h3><p>Create a click-to-chat link customers can open in WhatsApp.</p><div><label for="wa-phone">Phone with country code</label><input id="wa-phone" placeholder="60123456789" /><label for="wa-message">Optional pre-filled message</label><input id="wa-message" placeholder="Hi, I would like to know more" /><div class="tool-actions"><button class="small-btn" onclick="makeWa()">Create WhatsApp link</button><button class="small-btn alt" onclick="copyWa()">Copy link</button></div><div class="result" id="wa-result"></div></div></article></div><div class="glass" style="margin-top:24px"><div class="section-kicker">AI Credits &amp; pricing</div><h2>Start free. Add AI when you need it.</h2><p>All 12 browser tools are free. AI Customer Reply needs a verified account and available Credits. One-time packs start at $5 for 10,000 Credits. Monthly plans start at $10 (USD). No automatic monthly Credits on the free plan.</p><div class="hero-actions"><a class="btn" href="/ai-customer-reply.html">Try AI Customer Reply</a><a class="btn secondary" href="/pricing.html">Compare pricing &amp; Credits</a></div></div></section>
+    <section class="section shell" id="tools"><div class="section-head"><div><div class="section-kicker">Try a free tool</div><h2>Make a WhatsApp link.</h2></div><p class="section-intro">No registration or Credits required.</p></div><div class="tools-grid"><article class="tool-card"><div class="tool-top"><div class="tool-icon">✆</div><span class="badge">no account required</span></div><h3>WhatsApp Link Generator</h3><p>Create a click-to-chat link customers can open in WhatsApp.</p><div><label for="wa-phone">Phone with country code</label><input id="wa-phone" placeholder="60123456789" /><label for="wa-message">Optional pre-filled message</label><input id="wa-message" placeholder="Hi, I would like to know more" /><div class="tool-actions"><button class="small-btn" onclick="makeWa()">Create WhatsApp link</button><button class="small-btn alt" onclick="copyWa()">Copy link</button></div><div class="result" id="wa-result"></div></div></article></div><div class="glass" style="margin-top:24px"><div class="section-kicker">AI Credits &amp; pricing</div><h2>Start free. Add AI when you need it.</h2><p>All 12 browser tools are free. AI Customer Reply needs a verified account and available Credits. One-time packs start at $5 for 10,000 Credits. Monthly plans start at $10 (USD).</p><div class="hero-actions"><a class="btn" href="/ai-customer-reply.html">Try AI Customer Reply</a><a class="btn secondary" href="/pricing.html">Compare pricing &amp; Credits</a></div></div></section>
     <section class="section shell service-offer" id="web-services" aria-labelledby="web-services-title">
       <div class="service-head">
         <div class="section-kicker">Professional services / KENJI Web &amp; Digital</div>
@@ -280,18 +295,18 @@
       <div class="section-head"><div><div class="section-kicker">02 / business messaging</div><h2 id="integrations-title">Connect the conversations.</h2></div><p class="section-intro">Start with the channels customers already use. More workplace integrations will be considered after we hear from customers.</p></div>
       <div class="tools-grid">
         <article class="tool-card integration-card">
-          <div class="tool-top"><div class="tool-icon" aria-hidden="true">W</div><span class="badge">Phase 1 · Priority</span></div>
+          <div class="tool-top"><div class="tool-icon" aria-hidden="true">W</div><span class="badge">Early access</span></div>
           <h3>WhatsApp Business</h3>
           <p>Plan a business messaging connection for customer support, approved replies, and future automation.</p>
           <div class="tool-actions"><a class="small-btn" href="mailto:support@kenjismarttools.com?subject=WhatsApp%20Business%20early%20access">Request WhatsApp setup</a></div>
-          <p class="integration-note">Early access planning — API connection is not live yet.</p>
+          <p class="integration-note">Not live yet. Request early access and we will contact you.</p>
         </article>
         <article class="tool-card integration-card">
-          <div class="tool-top"><div class="tool-icon" aria-hidden="true">➤</div><span class="badge">Phase 1 · Priority</span></div>
+          <div class="tool-top"><div class="tool-icon" aria-hidden="true">➤</div><span class="badge">Early access</span></div>
           <h3>Telegram</h3>
           <p>Plan a Telegram Bot connection for customer conversations, notifications, and AI-assisted replies.</p>
           <div class="tool-actions"><a class="small-btn" href="mailto:support@kenjismarttools.com?subject=Telegram%20early%20access">Request Telegram setup</a></div>
-          <p class="integration-note">Early access planning — bot connection is not live yet.</p>
+          <p class="integration-note">Not live yet. Request early access and we will contact you.</p>
         </article>
       </div>
       <div class="more-tools-grid upcoming-integrations" aria-label="Future integrations">
@@ -326,7 +341,7 @@
       </div>
     </section>
 
-    <section class="section shell" id="about"><div class="about-grid"><div class="glass"><div class="section-kicker">About KENJI</div><h2>Less noise.<br>More momentum.</h2><p>KENJI Smart Tools is an independent collection of practical browser utilities for everyday business tasks. The redesigned interface uses a dark command-center feel while keeping every action approachable.</p></div><div class="glass"><div class="section-kicker">design principles</div><div class="principles"><div class="principle"><strong>Private by default</strong><span>Keep data processing close to the user's device whenever possible.</span></div><div class="principle"><strong>Fast to understand</strong><span>Clear labels, focused cards, and one obvious next action.</span></div><div class="principle"><strong>Built for mobile</strong><span>Responsive layouts with comfortable touch targets and readable contrast.</span></div><div class="principle"><strong>Quietly futuristic</strong><span>Midnight coffee surfaces with champagne-gold accents and clear ivory typography.</span></div></div></div></div></section>
+    <section class="section shell" id="about"><div class="about-grid"><div class="glass"><div class="section-kicker">About KENJI</div><h2>Less noise.<br>More momentum.</h2><p>KENJI Smart Tools is an independent collection of practical browser utilities for everyday business tasks.</p></div><div class="glass"><div class="section-kicker">Why KENJI</div><div class="principles"><div class="principle"><strong>Private by default</strong><span>Free browser tools run on your device, so your tool inputs stay on your device.</span></div><div class="principle"><strong>Fast to understand</strong><span>Clear labels and no sign-up needed for the free tools.</span></div><div class="principle"><strong>Built for mobile</strong><span>Works comfortably on phones and tablets.</span></div></div></div></div></section>
     <section class="section shell" id="privacy"><div class="glass"><div class="section-kicker">04 / privacy overview</div><h2>Your inputs stay close.</h2><p>WhatsApp links, invoice calculations, and image resizing run in your browser. QR codes are generated with a client-side library. All 12 local tools process their tool inputs in your browser without an account. The AI Customer Reply Generator sends the message you submit to an AI service to create a reply. Advertising and hosting providers may also process technical information. Read our Privacy Policy for details.</p></div></section>
     <section class="section shell" id="contact" aria-labelledby="contact-title">
       <div class="glass contact-card">
@@ -407,21 +422,25 @@
     import {auth,authReady,onAuthStateChanged,signOut} from "./workspace/firebase-auth.js";
     const authNav=document.getElementById("mainAuthNav");
     const heroSignup=document.getElementById("homeSignupCta");
+    const menuSignOut=document.getElementById("mainSignOut");
+    menuSignOut?.addEventListener("click",async()=>{
+      menuSignOut.disabled=true;
+      try{await signOut(auth);location.reload();}
+      catch{menuSignOut.disabled=false;menuSignOut.textContent="Sign out (retry)";}
+    });
     await authReady;
     onAuthStateChanged(auth,user=>{
       window.__kenjiSignedIn=Boolean(user);
       if(heroSignup){
-        if(user?.emailVerified){heroSignup.textContent="Go to my workspace";heroSignup.href="/workspace/account.html";heroSignup.removeAttribute("data-signup-entry");}
+        heroSignup.hidden=Boolean(user?.emailVerified);
+        if(user?.emailVerified){heroSignup.removeAttribute("data-signup-entry");}
         else if(user){heroSignup.textContent="Verify your email";heroSignup.href="/workspace/login.html";heroSignup.removeAttribute("data-signup-entry");}
-        else{heroSignup.textContent="Create free AI account";heroSignup.href="/workspace/signup.html";heroSignup.setAttribute("data-signup-entry","homepage_hero");}
+        else{heroSignup.textContent="Create free account";heroSignup.href="/workspace/signup.html";heroSignup.setAttribute("data-signup-entry","homepage_hero");}
       }
+      if(menuSignOut){menuSignOut.hidden=!user;menuSignOut.disabled=false;menuSignOut.textContent="Sign out";}
       if(!authNav)return;
       if(user && user.emailVerified){
-        authNav.innerHTML='<a class="login-cta" href="/workspace/account.html">My account</a><button class="login-cta" id="mainSignOut" type="button">Sign out</button>';
-        document.getElementById("mainSignOut")?.addEventListener("click",async()=>{
-          await signOut(auth);
-          location.reload();
-        });
+        authNav.innerHTML='<a class="home-account-link" href="/workspace/account.html">My account</a>';
       }else{
         authNav.innerHTML='<a class="login-cta" href="/workspace/login.html">Log in</a> · <a href="/workspace/signup.html" data-signup-entry="homepage_nav">Sign up</a>';
       }
