@@ -33,6 +33,37 @@ const safeOrder=(id,data)=>({
   adminNote:data.adminNote||"",
   stripeCheckoutSessionId:data.stripeCheckoutSessionId||null
 });
+
+ // Bounded read-only ledger summary. Never query cached reply text, send events to third
+ // parties, or change balances. Missing/failed reads are not treated as zero.
+async function readUsage7d(db, users, cutoff, usersTruncated) {
+  const limit=25, perUser=51;
+  const ranked=[...users].sort((a,b)=>(b.lastSignInAt||b.createdAt||"").localeCompare(a.lastSignInAt||a.createdAt||""));
+  const sample=ranked.slice(0,limit);
+  try {
+    const rows=await Promise.all(sample.map(async u=>{
+      const ledger=db.collection("users").doc(u.uid).collection("creditLedger");
+      const [trial,usage]=await Promise.all([
+        ledger.doc("signup_trial_v1").get(),
+        ledger.where("completedAt",">=",new Date(cutoff)).orderBy("completedAt","desc").limit(perUser).get()
+      ]);
+      const t=trial.data();
+      const grant=t?.type==="signup_trial_grant"&&Number.isSafeInteger(t.credits)&&t.credits>0&&
+        typeof t.createdAt?.toMillis==="function"&&t.createdAt.toMillis()>=cutoff;
+      const completed=usage.docs.slice(0,perUser-1).filter(d=>{
+        const v=d.data();return v.type==="ai_reply_usage"&&v.status==="completed";
+      });
+      return {grant,completed:completed.length,partial:usage.size>=perUser};
+    }));
+    return {status:"ready",sampledUsers:sample.length,partial:Boolean(usersTruncated)||ranked.length>limit||rows.some(r=>r.partial),
+      trialRecipients:rows.filter(r=>r.grant).length,
+      activeAiAccounts:rows.filter(r=>r.completed>0).length,
+      completedAiReplies:rows.reduce((n,r)=>n+r.completed,0)};
+  } catch {
+    return {status:"unavailable",sampledUsers:sample.length};
+  }
+}
+
 export default async function handler(req,res){
   res.setHeader("Cache-Control","no-store, private");
   res.setHeader("X-Content-Type-Options","nosniff");
@@ -139,6 +170,11 @@ export default async function handler(req,res){
       });
       const orders=[...website,...billing].sort((a,b)=>(b.createdAt||"").localeCompare(a.createdAt||""));
       const totals=orderSummary(orders);
+      const usage=await readUsage7d(db,users,sevenDaysAgo,Boolean(usersPage.pageToken));
+      const recentPaid=billing.filter(o=>o.category==="paid"&&o.paidAt&&new Date(o.paidAt).getTime()>=sevenDaysAgo);
+      const recentBilling={paidOrders:recentPaid.length,creditPackOrders:recentPaid.filter(o=>o.kind==="Credits").length,
+        subscriptionOrders:recentPaid.filter(o=>o.kind==="Subscription").length,
+        partial:billingPage.size===100||billing.some(o=>o.category==="paid"&&!o.paidAt)};
       const webhookFailures=webhookPage.docs.filter(d=>d.data().type==="invoice.payment_failed")
         .map(d=>({eventId:d.id,receivedAt:toISO(d.data().receivedAt),
           processed:d.data().processed===true}));
@@ -154,6 +190,8 @@ export default async function handler(req,res){
         environment:isLive?"live":"preview_test",
         generatedAt:new Date().toISOString(),
         traffic,
+        usage,
+        recentBilling,
         conversion:{...conversion,window:"7 UTC dates including today",unit:"approximate distinct browser/day per event; anonymous and non-authoritative"},
         scope:{firebaseUsers:users.length,usersTruncated:Boolean(usersPage.pageToken),
           websiteOrders:website.length,websiteOrdersTruncated:websitePage.size===100,
