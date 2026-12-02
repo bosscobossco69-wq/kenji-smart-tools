@@ -2,7 +2,8 @@ import { telegramPilotAdmin } from "../lib/telegram-pilot-admin.js";
 import { cert, getApps, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
-import { billingDb } from "../lib/billing-environment.js";
+import Stripe from "stripe";
+import { billingDb, assertStripeKey, assertStripeObject } from "../lib/billing-environment.js";
 import { adminEmailConfigured, notifyAdmin } from "../lib/admin-email-alerts.js";
 import { readCustomerTraffic7d } from "../lib/website-traffic.js";
 import { orderCategory, orderSummary } from "../lib/order-status.js";
@@ -36,6 +37,35 @@ const safeOrder=(id,data)=>({
 
  // Bounded read-only ledger summary. Never query cached reply text, send events to third
  // parties, or change balances. Missing/failed reads are not treated as zero.
+// Read actual Stripe expiry without changing orders, subscriptions or balances.
+async function readExpiredCheckoutIds(websiteDocs,billingDocs){
+  const candidates=new Map();
+  for(const [docs,website] of [[websiteDocs,true],[billingDocs,false]])for(const d of docs){
+    const o=d.data();
+    if(orderCategory(o.status)!=="awaiting"||typeof o.stripeCheckoutSessionId!=="string")continue;
+    candidates.set(o.stripeCheckoutSessionId,{id:d.id,website,order:o});
+  }
+  if(!candidates.size)return {ids:new Set(),status:"ready"};
+  try{
+    assertStripeKey(process.env.STRIPE_SECRET_KEY);
+    const stripe=new Stripe(process.env.STRIPE_SECRET_KEY,{timeout:6500,maxNetworkRetries:0});
+    const page=await stripe.checkout.sessions.list({status:"expired",limit:100});
+    const ids=new Set();
+    for(const s of page.data){
+      const match=candidates.get(s.id);if(!match)continue;
+      assertStripeObject(s);
+      const {id,website,order:o}=match;
+      if(s.status!=="expired"||s.payment_status!=="unpaid"||s.currency!==o.currency||s.amount_total!==o.amount)continue;
+      const m=s.metadata||{};
+      if(website?(m.purchaseType!=="website_service"||m.websiteOrderId!==id||m.websitePackageId!==o.packageId):
+        (m.orderId!==id||m.firebaseUID!==o.uid||
+         (o.type==="credit_pack"?(m.purchaseType!=="credit_pack"||m.packId!==o.packId):m.planId!==o.planId)))continue;
+      ids.add(s.id);
+    }
+    return {ids,status:page.has_more?"partial":"ready"};
+  }catch{return {ids:new Set(),status:"unavailable"};}
+}
+
 async function readUsage7d(db, users, cutoff, usersTruncated) {
   const limit=25, perUser=51;
   const ranked=[...users].sort((a,b)=>(b.lastSignInAt||b.createdAt||"").localeCompare(a.lastSignInAt||a.createdAt||""));
@@ -146,13 +176,15 @@ export default async function handler(req,res){
         const value=doc.data()?.[type];
         if(Number.isSafeInteger(value)&&value>=0)conversion[type]+=value;
       }
+      const expiry=await readExpiredCheckoutIds(websitePage.docs,billingPage.docs);
+      const visibleStatus=x=>expiry.ids.has(x.stripeCheckoutSessionId)?"checkout_expired":x.status||"unknown";
       const userMap=new Map(users.map(u=>[u.uid,u]));
       const website=websitePage.docs.map(d=>{
         const x=d.data();return {
           id:d.id,kind:"Website service",product:x.packageId||"Website service",
           email:x.buyerEmail||x.onboarding?.contactEmail||null,
           amount:Number.isSafeInteger(x.amount)?x.amount:null,currency:x.currency||"usd",
-          status:x.status||"unknown",category:orderCategory(x.status),
+          status:visibleStatus(x),category:orderCategory(visibleStatus(x)),
           createdAt:toISO(x.createdAt),paidAt:toISO(x.paidAt),
           workflowStatus:x.workflowStatus||"new"
         };
@@ -163,7 +195,7 @@ export default async function handler(req,res){
           product:x.packId||x.planId||"Checkout",
           email:userMap.get(x.uid)?.email||null,
           amount:Number.isSafeInteger(x.amount)?x.amount:null,currency:x.currency||"usd",
-          status:x.status||"unknown",category:orderCategory(x.status),
+          status:visibleStatus(x),category:orderCategory(visibleStatus(x)),
           createdAt:toISO(x.createdAt),paidAt:toISO(x.paidAt),
           workflowStatus:null
         };
@@ -190,6 +222,7 @@ export default async function handler(req,res){
         environment:isLive?"live":"preview_test",
         generatedAt:new Date().toISOString(),
         traffic,
+        stripeExpiry:{status:expiry.status,confirmed:expiry.ids.size},
         usage,
         recentBilling,
         conversion:{...conversion,window:"7 UTC dates including today",unit:"approximate distinct browser/day per event; anonymous and non-authoritative"},
