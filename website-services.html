@@ -50,7 +50,7 @@ a{color:var(--accent)}
       <div class="service-head">
         <div class="section-kicker">Professional services / KENJI Web &amp; Digital</div>
         <h2 id="web-services-title">Need a website for your business?</h2>
-        <p>Choose a website package below and request a quote. These are <strong>paid website-building services</strong>; our browser utilities remain available separately for free.</p>
+        <p>Choose a website package below and request a quote. <a href="#enquiry" class="btn" style="max-width:280px;margin:12px 0">Get a free quote first →</a> These are <strong>paid website-building services</strong>; our browser utilities remain available separately for free.</p>
       </div>
       <div class="service-grid">
         <article class="service-plan">
@@ -59,6 +59,7 @@ a{color:var(--accent)}
           <p>A clear online home for your business.</p>
           <ul><li>1 responsive business page</li><li>Contact or WhatsApp button</li><li>Basic on-page SEO</li><li>Deployment assistance</li></ul>
           <button class="btn website-pay-btn" type="button" data-package="basic">Pay securely · Get Basic package</button>
+<a href="#enquiry" class="website-enquiry-link" data-enquiry-package="basic" style="text-align:center">Ask about this package first →</a>
         </article>
         <article class="service-plan featured">
           <h3>Professional</h3>
@@ -66,6 +67,7 @@ a{color:var(--accent)}
           <p>A fuller site for a growing business.</p>
           <ul><li>Up to 5 responsive pages</li><li>Contact form or enquiry link</li><li>Basic on-page SEO</li><li>Mobile-friendly layout and deployment assistance</li></ul>
           <button class="btn website-pay-btn" type="button" data-package="professional">Pay securely · Get Professional package</button>
+<a href="#enquiry" class="website-enquiry-link" data-enquiry-package="professional" style="text-align:center">Ask about this package first →</a>
         </article>
         <article class="service-plan">
           <h3>Premium</h3>
@@ -73,14 +75,47 @@ a{color:var(--accent)}
           <p>A larger custom business website.</p>
           <ul><li>Up to 10 responsive pages</li><li>Custom visual layout</li><li>Basic on-page SEO</li><li>Deployment assistance and launch checks</li></ul>
           <button class="btn website-pay-btn" type="button" data-package="premium">Pay securely · Get Premium package</button>
+<a href="#enquiry" class="website-enquiry-link" data-enquiry-package="premium" style="text-align:center">Ask about this package first →</a>
         </article>
       </div>
       <p class="service-note">Prices are in USD and start at the amounts shown. Listed package prices are charged at checkout. Final requirements, delivery timelines and revision scope will be agreed during onboarding. Domain registration, paid hosting and third-party subscriptions are not included. Selecting a package opens secure Stripe Checkout for a one-time payment. After confirmed payment, your package is activated and you can submit project requirements immediately. A completed custom website is delivered later after scope and timing are agreed. <a href="/#tools" style="text-decoration:underline">Looking for free tools? Browse them here.</a></p>
     </section>
+<section id="enquiry" class="section shell" aria-labelledby="enquiry-title">
+<div class="service-plan" style="max-width:720px;margin:auto">
+<div class="section-kicker">No payment required</div>
+<h2 id="enquiry-title" style="margin:0">Get a free website quote</h2>
+<p>Not ready to pay? Tell us what your business needs. We can discuss scope and pricing before you decide.</p>
+<form id="website-enquiry" style="display:grid;gap:12px">
+<label>Email address <input name="email" type="email" autocomplete="email" maxlength="254" required style="display:block;width:100%;padding:12px;font:inherit;border-radius:8px"></label>
+<label>Interested package <select name="package" style="display:block;width:100%;padding:12px;font:inherit;border-radius:8px"><option value="Not sure">Not sure yet</option><option>Basic</option><option>Professional</option><option>Premium</option></select></label>
+<label>Tell us about your website <textarea name="message" rows="4" required maxlength="1000" style="display:block;width:100%;padding:12px;font:inherit;border-radius:8px" placeholder="Business type, pages or features you need. Please do not include passwords, card details or other sensitive information."></textarea></label>
+<label><input name="consent" type="checkbox" required> I agree that KENJI may store this enquiry and contact me by email about this project. <a href="/privacy.html">Privacy policy</a>.</label>
+<button type="submit" class="btn">Request my free quote</button>
+<p id="enquiry-result" role="status" aria-live="polite" style="margin:0"></p>
+</form>
+<p>Prefer email? <a href="mailto:support@kenjismarttools.com?subject=Website%20quote">Contact us directly</a>.</p>
+</div></section>
 <div class="shell backline"><a href="/">← Back to KENJI Smart Tools</a></div>
 <section class="section shell" aria-labelledby="project-start"><h2 id="project-start">How to start your website project</h2><p>Choose the package that matches your business goals. Prepare your brand name, preferred pages, content and any reference designs. Discuss the final scope, price and delivery arrangements with us before payment. Website design services are separate from AI Credits and subscriptions.</p><p><a href="/pricing.html">Compare AI tools and Credits plans</a> · <a href="/ai-customer-reply.html">Explore AI customer reply drafting</a></p></section>
 </main>
 <script>
+const enquiry=document.getElementById("website-enquiry");
+document.querySelectorAll("[data-enquiry-package]").forEach(a=>a.addEventListener("click",()=>{const p=a.dataset.enquiryPackage;enquiry.elements.package.value=p[0].toUpperCase()+p.slice(1);}));
+enquiry.addEventListener("submit",async event=>{
+ event.preventDefault();
+ if(!enquiry.reportValidity())return;
+ const button=enquiry.querySelector("button[type=submit]"),result=document.getElementById("enquiry-result");
+ if(button.disabled)return;button.disabled=true;result.textContent="Sending your enquiry…";
+ try{
+ const fields=new FormData(enquiry);
+ const response=await fetch("/api/kenji-support",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"ticket",contact:String(fields.get("email")).trim(),message:"Website quote request | Package: "+fields.get("package")+" | "+String(fields.get("message")).trim(),consent:fields.has("consent")})});
+ const data=await response.json();
+ if(!response.ok||typeof data.id!=="string")throw Error(data.error||"Unable to send your enquiry.");
+ enquiry.reset();result.textContent="Enquiry received. Reference: "+data.id+". We will review your request. No payment was taken.";
+ }catch(error){result.textContent=(error.message||"Unable to send.")+" You may email support directly.";}
+ finally{button.disabled=false;}
+});
+
 document.querySelectorAll(".website-pay-btn").forEach(button=>button.addEventListener("click",async()=>{
   if(button.disabled)return;
   const original=button.textContent;button.disabled=true;button.textContent="Opening secure Stripe Checkout…";
