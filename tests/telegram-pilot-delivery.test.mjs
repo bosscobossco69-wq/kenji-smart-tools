@@ -4,12 +4,13 @@ import fs from "node:fs";
 import vm from "node:vm";
 import {createHash, randomUUID} from "node:crypto";
 import {configuredTelegramPilot, safeTokenMatch, telegramMessage, postTelegramMessage, generateTelegramReply} from "../lib/telegram-pilot.js";
+import {memberLinkEnabled, memberLinkAction, consumeMemberLink, memberBinding, bindingMatches, privateMemberChat} from "../lib/telegram-member-link.js";
 
 // Actual API route; no Firebase, Stripe, Telegram or Groq calls leave this fixture.
 function fixture(opts={}) {
-  const env={VERCEL_ENV:opts.env||"production",TELEGRAM_BOT_TOKEN:"123456789:abcdefghijklmnopqrstuvwxyzABCDE",TELEGRAM_WEBHOOK_SECRET:"s".repeat(40),TELEGRAM_OWNER_UID:"owner",TELEGRAM_ALLOWED_CHAT_ID:"12345",GROQ_API_KEY:"mock"};
+  const env={VERCEL_ENV:opts.env||"production",TELEGRAM_BOT_TOKEN:"123456789:abcdefghijklmnopqrstuvwxyzABCDE",TELEGRAM_WEBHOOK_SECRET:"s".repeat(40),TELEGRAM_OWNER_UID:"owner",TELEGRAM_ALLOWED_CHAT_ID:"12345",GROQ_API_KEY:"mock",TELEGRAM_MEMBER_LINK_ENABLED:opts.members?"true":"false"};
   const billing="users/owner/billing_live/current";
-  const records=new Map([[billing,{creditBalance:opts.balance??10}]]);
+  const records=new Map([[billing,{creditBalance:opts.balance??10}],["users/member/billing_live/current",{creditBalance:5}],["telegramMemberChats/23456",{uid:"member",active:true,linkedAtMs:1000}]]);
   let queue=Promise.resolve(), ai=0, sends=0, failComplete=opts.failComplete, failRefund=opts.failRefund;
   const ref=path=>({path,collection:name=>col(path+"/"+name),get:async()=>snap(path)});
   const col=path=>({doc:id=>ref(path+"/"+id)});
@@ -52,6 +53,7 @@ function fixture(opts={}) {
   };
   const ctx=vm.createContext({Buffer,Date,URL,AbortSignal,console,createHash,randomUUID,process:{env},fetch,
     configuredTelegramPilot:()=>configuredTelegramPilot(env),safeTokenMatch,telegramMessage,
+    memberLinkEnabled:()=>memberLinkEnabled(env),memberLinkAction,consumeMemberLink,memberBinding,bindingMatches,privateMemberChat,
     postTelegramMessage:(token,chatId,reply)=>postTelegramMessage(token,chatId,reply,fetch),
     generateTelegramReply:(key,message,_fetch,model)=>generateTelegramReply(key,message,fetch,model),
     billingCollection:()=> "billing_live",assertLegacyReviewed:async()=>{},
@@ -69,7 +71,7 @@ function fixture(opts={}) {
     await ctx.handler({method:"POST",query:{channel:"telegram"},headers:{"x-telegram-bot-api-secret-token":secret},body:update},res);
     return res.code;
   }
-  return {run,body,read:()=>({balance:records.get(billing).creditBalance,ledger:records.get(ledger),ai,sends}),
+  return {run,body,memberBalance:()=>records.get("users/member/billing_live/current").creditBalance, pauseMember:()=>records.get("telegramMemberChats/23456").active=false,read:()=>({balance:records.get(billing).creditBalance,ledger:records.get(ledger),ai,sends}),
     expire(){records.get(ledger).leaseExpiresAtMs=0;}};
 }
 
@@ -134,4 +136,27 @@ test("insufficient Credits notice is fenced without a debit, even on a send time
   const f=fixture({balance:0,sendFail:true});
   assert.equal(await f.run(),200);assert.equal(await f.run(),200);
   assert.deepEqual(f.read(),{balance:0,ledger:undefined,ai:0,sends:1});
+});
+
+test("enabled member route debits only the linked member, never pilot owner",async()=>{
+  const f=fixture({members:true});
+  const update={...f.body,message:{...f.body.message,date:2000,chat:{id:23456,type:"private"},from:{id:23456,is_bot:false}}};
+  assert.equal(await f.run({update}),200);
+  assert.equal(await f.run({update}),200);
+  assert.equal(f.memberBalance(),4);
+  assert.equal(f.read().balance,10);
+  assert.equal(f.read().sends,1);
+  f.pauseMember();
+  assert.equal(await f.run({update:{...update,update_id:124}}),200);
+  assert.equal(f.memberBalance(),4);
+  assert.equal(f.read().sends,1);
+});
+test("member gate off and unknown chats cannot debit anyone",async()=>{
+  const updateFor=(f,id)=>({...f.body,message:{...f.body.message,date:2000,chat:{id,type:"private"},from:{id,is_bot:false}}});
+  const disabled=fixture();
+  assert.equal(await disabled.run({update:updateFor(disabled,23456)}),200);
+  assert.equal(disabled.memberBalance(),5);assert.equal(disabled.read().sends,0);
+  const enabled=fixture({members:true});
+  assert.equal(await enabled.run({update:updateFor(enabled,999)}),200);
+  assert.equal(enabled.memberBalance(),5);assert.equal(enabled.read().balance,10);assert.equal(enabled.read().sends,0);
 });

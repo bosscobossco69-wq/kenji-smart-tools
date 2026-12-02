@@ -14,6 +14,6 @@
     "check:billing-config": "node scripts/check-billing-config.mjs",
     "test:notifications": "node --test tests/admin-email-alerts.test.cjs",
     "test:marketing": "node --test tests/marketing-consent.test.cjs && node --experimental-vm-modules --test tests/marketing-admin-test.test.cjs",
-    "test:telegram": "node --test tests/telegram-pilot.test.mjs tests/telegram-pilot-admin.test.mjs tests/telegram-pilot-delivery.test.mjs"
+    "test:telegram": "node --test tests/telegram-pilot.test.mjs tests/telegram-pilot-admin.test.mjs tests/telegram-pilot-delivery.test.mjs tests/telegram-member-link.test.mjs"
   }
 }
