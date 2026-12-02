@@ -12,7 +12,7 @@ main{max-width:1200px;margin:auto;padding:16px 14px 90px}a{color:#eac18a}header{
 </head>
 <body class="kenji-standalone"><main><header><strong>KENJI / ADMIN</strong><nav><a href="/website-admin.html">Service orders</a> · <a href="/">Main site</a></nav> <a href="/feedback-admin.html">Feedback Center</a></header>
 <h1>Customer & revenue overview</h1>
-<nav class="quicknav" aria-label="Dashboard sections"><a href="#overview">Overview</a><a href="#traffic">Traffic</a><a href="#signup">Signups</a><a href="#orders">Payments</a><a href="#activity">Activity</a><a href="#customers">Customers</a></nav>
+<nav class="quicknav" aria-label="Dashboard sections"><a href="#overview">Overview</a><a href="#traffic">Traffic</a><a href="#signup">Signups</a><a href="#usage">AI usage</a><a href="#orders">Payments</a><a href="#activity">Activity</a><a href="#customers">Customers</a></nav>
 <p>One secure dashboard for real Firebase accounts, verified payments, failed attempts and recent activity. Live and Sandbox data are never combined.</p>
 <div class="toolbar"><button id="reload" type="button">Refresh real data</button><span id="who" class="muted"></span><span id="updated" class="muted"></span></div>
 <div id="message" class="notice" role="status" aria-live="polite">Checking administrator login…</div>
@@ -46,6 +46,23 @@ main{max-width:1200px;margin:auto;padding:16px 14px 90px}a{color:#eac18a}header{
 <div class="stat"><strong id="newNotVerified">—</strong><small>Of those, unverified now</small></div></div>
 <p class="muted">Authoritative new registrations come from Firebase; anonymous page, click, submit and error counters are shown above. These approximate measurements are not unique people.</p></section>
 <div id="scope" class="notice" hidden></div>
+<section id="usage" class="surface" aria-labelledby="usage-head">
+<h2 id="usage-head">Trial & AI usage · past 7 days</h2>
+<p class="muted" id="usageStatus" role="status">Loading verified credit ledger records…</p>
+<div class="stats">
+<div class="stat"><strong id="trialRecipients">—</strong><small>Accounts receiving free trial Credits</small></div>
+<div class="stat"><strong id="activeAiAccounts">—</strong><small>Accounts with completed AI replies</small></div>
+<div class="stat"><strong id="completedAiReplies">—</strong><small>Completed AI replies (not failed or refunded requests)</small></div>
+</div>
+<h3>Confirmed billing orders · past 7 days</h3>
+<p class="muted" id="recentBillingStatus" role="status">Loading confirmed payment records…</p>
+<div class="stats">
+<div class="stat"><strong id="recentPaidOrders">—</strong><small>Paid billing orders</small></div>
+<div class="stat"><strong id="recentCreditPackOrders">—</strong><small>Paid Credits packs</small></div>
+<div class="stat"><strong id="recentSubscriptionOrders">—</strong><small>Paid subscription orders</small></div>
+</div>
+<p class="muted">These are separate activity totals, not a matched visitor funnel. Subscription renewals without a billing order are not counted here. Administrator activity may be included.</p>
+</section>
 <section id="orders" class="surface"><div class="section-head"><h2>Orders & payment status</h2><select id="orderFilter" aria-label="Filter orders"><option value="all">All recent orders</option><option value="paid">Paid</option><option value="failed">Failed only</option><option value="awaiting">Awaiting payment</option><option value="expired">Expired checkout</option><option value="other">Other / unknown</option></select></div>
 <p class="muted">Paid is confirmed by server records. Expired means explicitly marked expired by the backend, not merely an old timestamp; awaiting means unconfirmed, not a declined charge. This view shows recent sampled orders, not full historical revenue.</p>
 <div class="table-tools"><input id="orderSearch" type="search" placeholder="Search customer, package or payment status…" aria-label="Search recent orders" autocomplete="off"><button type="button" id="exportOrders" disabled>Export filtered CSV</button><span id="orderResults" class="muted" role="status"></span></div>
@@ -99,6 +116,14 @@ el("trafficStatus").textContent=traffic.status==="ready"
     ? "Live traffic integration requires a server-side Vercel Analytics read token. No token or placeholder values are exposed to customers."
     : (traffic.note||"Traffic numbers are unavailable; do not interpret missing data as zero.");
 el("newRegistrations").textContent=s.registrations7d??"—";el("newVerified").textContent=s.verifiedRegistrations7d??"—";el("newNotVerified").textContent=Number.isInteger(s.registrations7d)&&Number.isInteger(s.verifiedRegistrations7d)?s.registrations7d-s.verifiedRegistrations7d:"—";
+const usage=data.usage||{};
+for(const id of ["trialRecipients","activeAiAccounts","completedAiReplies"])el(id).textContent=usage.status==="ready"&&Number.isSafeInteger(usage[id])?usage[id]:"—";
+el("usageStatus").textContent=usage.status==="ready"?
+  (usage.partial?"Partial lower-bound totals. ":"")+"Read-only ledger sample: "+usage.sampledUsers+" accounts (up to 25); up to 50 recent completion records per account. No reply contents displayed.":
+  "Usage data unavailable. Missing records are not zero.";
+const rb=data.recentBilling||{};
+for(const [id,key] of [["recentPaidOrders","paidOrders"],["recentCreditPackOrders","creditPackOrders"],["recentSubscriptionOrders","subscriptionOrders"]])el(id).textContent=Number.isSafeInteger(rb[key])?rb[key]:"—";
+el("recentBillingStatus").textContent=Number.isSafeInteger(rb.paidOrders)?(rb.partial?"Partial totals: sample limit reached or paid timestamps missing. ":"")+"Confirmed paid billing orders with recorded paid time in the past 7 days.":"Billing totals unavailable.";
 const sc=data.scope;const partial=sc.usersTruncated||sc.websiteOrdersTruncated||sc.billingOrdersTruncated;
 const scope=el("scope");scope.hidden=false;
 scope.textContent=(data.environment==="live"?"LIVE / PRODUCTION":"PREVIEW / TEST")+" · "+(partial?"Partial results; limits reached.":"Recent records only.")+" Firebase accounts sampled: "+sc.firebaseUsers+"; website orders: "+sc.websiteOrders+"; billing orders: "+sc.billingOrders+". Stripe failed-invoice webhook events in recent sample: "+s.invoiceFailureEvents+". These events are not added to the failed-order count to avoid double counting.";
