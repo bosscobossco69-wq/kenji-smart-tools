@@ -66,7 +66,7 @@ main{max-width:1200px;margin:auto;padding:16px 14px 90px}a{color:#eac18a}header{
 <section id="orders" class="surface"><div class="section-head"><h2>Orders & payment status</h2><select id="orderFilter" aria-label="Filter orders"><option value="all">All recent orders</option><option value="paid">Paid</option><option value="failed">Failed only</option><option value="awaiting">Awaiting payment</option><option value="expired">Expired checkout</option><option value="other">Other / unknown</option></select></div>
 <p class="muted">Paid is confirmed by server records. Expired means explicitly marked expired by the backend, not merely an old timestamp; awaiting means unconfirmed, not a declined charge. This view shows recent sampled orders, not full historical revenue.</p>
 <div class="table-tools"><input id="orderSearch" type="search" placeholder="Search customer, package or payment status…" aria-label="Search recent orders" autocomplete="off"><button type="button" id="exportOrders" disabled>Export filtered CSV</button><span id="orderResults" class="muted" role="status"></span></div>
-<p class="muted"><small>CSV exports only the currently loaded and filtered orders. Records are sampled, not a complete accounting ledger. Protect customer emails in downloaded files.</small></p>
+<p class="muted"><small>CSV exports only the currently loaded and filtered orders. USD amounts are shown in dollars (5.00 means $5); other currencies have a blank USD amount. Records are sampled, not a complete accounting ledger. Protect customer emails in downloaded files.</small></p>
 <div class="scroller"><table><thead><tr><th>Date</th><th>Customer</th><th>Product</th><th>Amount</th><th>Payment</th></tr></thead><tbody id="orderRows"></tbody></table></div></section>
 <section id="activity" class="surface"><h2>Real customer activity</h2><p class="muted">Server-observed registration, checkout and payment events. Website page visits are not tracked here.</p>
 <div class="scroller"><table><thead><tr><th>Date</th><th>Event</th><th>Customer</th><th>Detail</th></tr></thead><tbody id="activityRows"></tbody></table></div></section>
@@ -93,10 +93,14 @@ function csvValue(value){
  if(/^[\s\uFEFF]*[=+@-]/u.test(text))text="'"+text;
  return '"'+text.replaceAll('"','""')+'"';
 }
+// Current catalog is priced in USD. Never guess the units of another currency.
+function csvUsdAmount(amount,currency){
+ return String(currency||"").toLowerCase()==="usd"&&Number.isSafeInteger(amount)&&amount>=0?(amount/100).toFixed(2):"";
+}
 function exportOrderCsv(){
  if(!user?.emailVerified||!data)return;
- const orders=filteredOrders(),rows=[["Date (UTC)","Customer email","Type","Product","Amount (minor units)","Currency","Payment status","Source"]];
- for(const o of orders)rows.push([o.createdAt||"",o.email||"",o.kind||"",o.product||"",o.amount??"",o.currency||"",o.status||"",data.environment||""]);
+ const orders=filteredOrders(),rows=[["Date (UTC)","Customer email","Type","Product","Amount (USD)","Currency","Payment status","Source"]];
+ for(const o of orders)rows.push([o.createdAt||"",o.email||"",o.kind||"",o.product||"",csvUsdAmount(o.amount,o.currency),String(o.currency||"").toUpperCase(),o.status||"",data.environment||""]);
  const csv="\uFEFF"+rows.map(r=>r.map(csvValue).join(",")).join("\r\n");
  const blob=new Blob([csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob);
  const link=document.createElement("a");link.href=url;link.download="kenji-sampled-orders-"+new Date().toISOString().slice(0,10)+".csv";document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url);
