@@ -4,6 +4,7 @@ import fs from "node:fs";
 import vm from "node:vm";
 import {createHash, randomUUID} from "node:crypto";
 import {configuredTelegramPilot, safeTokenMatch, telegramMessage, postTelegramMessage, generateTelegramReply} from "../lib/telegram-pilot.js";
+import {memberLinkEnabled, memberLinkAction, consumeMemberLink, memberBinding, bindingMatches, privateMemberChat} from "../lib/telegram-member-link.js";
 
 // Actual API route; no Firebase, Stripe, Telegram or Groq calls leave this fixture.
 function fixture(opts={}) {
@@ -52,6 +53,7 @@ function fixture(opts={}) {
   };
   const ctx=vm.createContext({Buffer,Date,URL,AbortSignal,console,createHash,randomUUID,process:{env},fetch,
     configuredTelegramPilot:()=>configuredTelegramPilot(env),safeTokenMatch,telegramMessage,
+    memberLinkEnabled:()=>memberLinkEnabled(env),memberLinkAction,consumeMemberLink,memberBinding,bindingMatches,privateMemberChat,
     postTelegramMessage:(token,chatId,reply)=>postTelegramMessage(token,chatId,reply,fetch),
     generateTelegramReply:(key,message,_fetch,model)=>generateTelegramReply(key,message,fetch,model),
     billingCollection:()=> "billing_live",assertLegacyReviewed:async()=>{},
