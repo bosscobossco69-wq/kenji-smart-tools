@@ -1,5 +1,6 @@
 import { notifyAdminSafely, errorAlertReference } from "../lib/admin-email-alerts.js";
 import { configuredTelegramPilot, safeTokenMatch, telegramMessage, postTelegramMessage, generateTelegramReply } from "../lib/telegram-pilot.js";
+import { memberLinkEnabled, memberLinkAction, consumeMemberLink, memberBinding, bindingMatches, privateMemberChat } from "../lib/telegram-member-link.js";
 import { billingCollection, billingDb, assertLegacyReviewed } from "../lib/billing-environment.js";
 import { createHash, randomUUID } from "node:crypto";
 import { cert, getApps, initializeApp } from "firebase-admin/app";
@@ -63,7 +64,7 @@ function requestHash({ message, scenario, tone }) {
   return createHash("sha256").update(JSON.stringify({ message, scenario, tone })).digest("hex");
 }
 
-async function reserveCredits(db, uid, requestId, hash, telegram = false) {
+async function reserveCredits(db, uid, requestId, hash, telegram = false, member = null) {
   const userRef = db.collection("users").doc(uid);
   const billingRef = userRef.collection(billingCollection()).doc("current");
   const ledgerRef = userRef.collection("creditLedger").doc(requestId);
@@ -74,10 +75,11 @@ async function reserveCredits(db, uid, requestId, hash, telegram = false) {
   const leaseExpiresAtMs = nowMs + AI_REPLY_RESERVATION_LEASE_MS;
 
   return db.runTransaction(async tx => {
-    const [billingSnap, ledgerSnap, cacheSnap, noticeSnap] = await Promise.all([
+    const [billingSnap, ledgerSnap, cacheSnap, noticeSnap, memberSnap] = await Promise.all([
       tx.get(billingRef), tx.get(ledgerRef), tx.get(cacheRef),
-      noticeRef ? tx.get(noticeRef) : null
+      noticeRef ? tx.get(noticeRef) : null, member ? tx.get(member.ref) : null
     ]);
+    if (member && !bindingMatches(memberSnap?.data(), member)) return { telegramTerminal: true };
     if (noticeSnap?.exists) return { telegramTerminal: true };
     const existing = ledgerSnap.exists ? ledgerSnap.data() : null;
     if (existing) {
@@ -295,20 +297,31 @@ async function handleTelegramPilot(req, res) {
   if (Number(req.headers["content-length"] || 0) > 8192) return res.status(413).json({ error: "Message too large." });
   const suppliedSecret = req.headers["x-telegram-bot-api-secret-token"];
   if (!safeTokenMatch(suppliedSecret, config.secret)) return res.status(403).json({ error: "Forbidden." });
-  const msg = telegramMessage(req.body, config.chatId);
-  if (!msg) return res.status(200).json({ ok: true });
+  let msg = telegramMessage(req.body, config.chatId);
+  const memberChat = memberLinkEnabled() && privateMemberChat(req.body);
+  if (!msg && !memberChat) return res.status(200).json({ ok: true });
   const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) return res.status(503).json({ error: "AI service unavailable." });
 
-  let services, reserved = false, leaseToken = null;
-  const input = { message: msg.text, scenario: "service", tone: "professional" };
-  const hash = requestHash(input);
+  let services, reserved = false, leaseToken = null, uid = config.uid, member = null;
   try {
     services = await getServices();
-    const owner = await services.auth.getUser(config.uid);
-    if (owner.disabled || !owner.email || !owner.emailVerified) return res.status(503).json({ error: "Pilot owner unavailable." });
-    await assertLegacyReviewed(services.db, config.uid);
-    const reservation = await reserveCredits(services.db, config.uid, msg.requestId, hash, true);
+    if (!msg) {
+      if (await consumeMemberLink({db:services.db,config,update:req.body})) {
+        try { await postTelegramMessage(config.token, memberChat, "Your KENJI account is linked. Private AI replies use your own Credits. You can pause this connection in your KENJI account."); } catch {}
+        return res.status(200).json({ok:true});
+      }
+      member = await memberBinding(services.db,config,req.body);
+      if (!member) return res.status(200).json({ok:true});
+      msg = telegramMessage(req.body,memberChat);
+      if (!msg) return res.status(200).json({ok:true});
+      uid = member.uid;
+    }
+    const hash = requestHash({message:msg.text,scenario:"service",tone:"professional"});
+    const owner = await services.auth.getUser(uid);
+    if (owner.disabled || !owner.email || !owner.emailVerified) return res.status(member?200:503).json(member?{ok:true}:{error:"Pilot owner unavailable."});
+    await assertLegacyReviewed(services.db, uid);
+    const reservation = await reserveCredits(services.db, uid, msg.requestId, hash, true, member);
     // An already-completed update is acknowledged without re-sending or re-charging.
     if (reservation.telegramTerminal || reservation.cachedReply) return res.status(200).json({ ok: true });
     if (reservation.error) {
@@ -316,11 +329,11 @@ async function handleTelegramPilot(req, res) {
         // This is an authenticated owner-only pilot; no credit bypass occurs.
         // The notice was fenced in the reservation transaction. Never resend
         // it when the provider's delivery outcome is uncertain.
-        try { await postTelegramMessage(config.token, msg.chatId, "AI Credits are depleted. Please upgrade at https://kenjismarttools.com/workspace/billing.html"); } catch {}
+        try { await postTelegramMessage(config.token, msg.chatId, member ? "AI Credits are depleted. Manage your account in KENJI." : "AI Credits are depleted. Please upgrade at https://kenjismarttools.com/workspace/billing.html"); } catch {}
         return res.status(200).json({ ok: true });
       }
       if (reservation.status === 409) {
-        const ledger = await services.db.collection("users").doc(config.uid)
+        const ledger = await services.db.collection("users").doc(uid)
           .collection("creditLedger").doc(msg.requestId).get();
         if (ledger.exists && ledger.data()?.status === "completed" &&
             ledger.data()?.requestHash === hash) return res.status(200).json({ ok: true });
@@ -332,20 +345,42 @@ async function handleTelegramPilot(req, res) {
     leaseToken = reservation.leaseToken;
     reserved = true;
     const reply = await generateTelegramReply(apiKey, msg.text, fetch, process.env.GROQ_MODEL || "openai/gpt-oss-20b");
-    await markTelegramDeliveryAttempt(services.db, config.uid, msg.requestId, leaseToken);
+    await markTelegramDeliveryAttempt(services.db, uid, msg.requestId, leaseToken);
     await postTelegramMessage(config.token, msg.chatId, reply);
-    await completeCredits(services.db, config.uid, msg.requestId, hash, reply, leaseToken);
+    await completeCredits(services.db, uid, msg.requestId, hash, reply, leaseToken);
     reserved = false;
     return res.status(200).json({ ok: true });
   } catch {
     if (reserved && services) {
-      try { await refundCredits(services.db, config.uid, msg.requestId, "telegram_delivery_or_ai_error", leaseToken); } catch {}
+      try { await refundCredits(services.db, uid, msg.requestId, "telegram_delivery_or_ai_error", leaseToken); } catch {}
     }
     return res.status(503).json({ error: "Telegram pilot temporarily unavailable." });
   }
 }
 
+async function handleTelegramMemberLink(req,res){
+  res.setHeader("Cache-Control","no-store, private");
+  res.setHeader("X-Content-Type-Options","nosniff");
+  if(!memberLinkEnabled()||!configuredTelegramPilot())return res.status(404).json({error:"Not available."});
+  if(req.method!=="POST"||req.headers.origin!=="https://kenjismarttools.com"||req.headers.host!=="kenjismarttools.com"||req.headers["content-type"]?.split(";")[0]!=="application/json")return res.status(403).json({error:"Invalid request."});
+  const h=req.headers.authorization;
+  if(typeof h!=="string"||!h.startsWith("Bearer ")||h.length>8199)return res.status(401).json({error:"Sign in required."});
+  const action=req.body?.action;
+  if(!["status","start","pause"].includes(action)||Object.keys(req.body).length!==1)return res.status(400).json({error:"Invalid action."});
+  try{
+    const {auth,db}=await getServices();
+    const token=await auth.verifyIdToken(h.slice(7),true);
+    const u=await auth.getUser(token.uid);
+    if(u.disabled||!u.email||!u.emailVerified||token.email_verified!==true||token.email!==u.email)return res.status(403).json({error:"Verified account required."});
+    if(action==="start")await assertLegacyReviewed(db,u.uid);
+    const result=await memberLinkAction({db,uid:u.uid,action,config:configuredTelegramPilot()});
+    const {status,...body}=result;
+    return res.status(status).json(body);
+  }catch{return res.status(503).json({error:"Connection request unavailable."});}
+}
+
 export default async function handler(req, res) {
+  if (req.query?.channel === "telegram-link") return handleTelegramMemberLink(req,res);
   if (req.query?.channel === "telegram") return handleTelegramPilot(req, res);
   res.setHeader("Cache-Control", "no-store, private");
   res.setHeader("Vary", "Authorization, Origin");
