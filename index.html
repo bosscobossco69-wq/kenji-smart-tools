@@ -244,6 +244,10 @@ body.kenji-home-3d #mainAuthNav:has(.home-account-link){padding:0!important;back
 body.kenji-home-3d .home-account-link{background:#234b3e!important;border:1px solid #73c7a1!important;color:#f4efe8!important;-webkit-text-fill-color:#f4efe8!important;border-radius:11px;padding:9px 13px;display:inline-flex;align-items:center;min-height:40px;font-weight:800}
 body.kenji-home-3d .menu-signout{background:transparent!important;color:#e9c88f!important;-webkit-text-fill-color:#e9c88f!important;border:0!important;box-shadow:none!important;padding:7px 10px;font:inherit;text-align:left;cursor:pointer;min-height:40px}
 @media(max-width:560px){body.kenji-home-3d .hero h1{font-size:clamp(2.15rem,9vw,3rem);line-height:1.14}body.kenji-home-3d .hero-actions .btn{flex:1 1 100%;min-height:44px;white-space:normal;text-align:center}body.kenji-home-3d .hero-pricing-link{flex:1 1 100%;justify-content:center}body.kenji-home-3d .nav-links .menu-signout{width:100%;padding:12px 10px}}
+
+#web-services .service-offer-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px;align-items:stretch}
+#web-services .service-offer-actions .btn{display:flex;align-items:center;justify-content:center;min-width:0;max-width:100%;min-height:44px;box-sizing:border-box;text-align:center;white-space:normal;overflow-wrap:anywhere;line-height:1.4}
+@media(max-width:560px){#web-services .service-offer-actions{flex-direction:column}#web-services .service-offer-actions .btn{width:100%}}
 </style>
 </head>
 <body class="kenji-home-3d">
@@ -291,7 +295,10 @@ body.kenji-home-3d .menu-signout{background:transparent!important;color:#e9c88f!
         <div class="section-kicker">Professional services / KENJI Web &amp; Digital</div>
         <h2 id="web-services-title">Website design services</h2>
         <p>Need a professional website for your business? Explore design packages and secure checkout.</p>
-        <a class="btn" href="/website-services.html">Explore website services &amp; packages →</a> <a class="btn" href="/website-services.html#enquiry">Get a free website quote →</a>
+        <div class="service-offer-actions">
+          <a class="btn" href="/website-services.html">Explore website services &amp; packages →</a>
+          <a class="btn" href="/website-services.html#enquiry">Get a free website quote →</a>
+        </div>
       </div>
     </section>
     <section class="section shell" id="customer-communication" aria-labelledby="communication-title">
