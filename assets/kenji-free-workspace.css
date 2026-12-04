@@ -4,3 +4,5 @@
 .tool-guide{margin:16px 0;padding:16px;border:1px solid #59747b;border-radius:12px}.tool-guide li{padding:5px 0;color:var(--muted)}
 
 [data-demo-output]{white-space:pre-wrap;overflow-wrap:anywhere;min-height:80px;background:var(--bg);padding:16px;border-radius:8px;color:var(--gold)}.demo-controls{display:flex;gap:8px}.demo-controls button{width:auto;cursor:pointer}
+
+.kenji-offer{box-sizing:border-box;width:min(560px,92vw);max-height:85dvh;overflow:auto;background:#0d2027;color:#f4f7f8;border:1px solid #e5c58a;border-radius:20px;padding:24px}.kenji-offer::backdrop{background:rgba(0,0,0,.7)}.offer-close{float:right;min-width:44px;min-height:44px;background:transparent;color:#fff;border:1px solid #59747b;border-radius:10px;font-size:24px}.offer-options{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}.offer-options section{background:#17343d;border-radius:12px;padding:16px}.offer-options strong{color:#e5c58a;font-size:2rem}
