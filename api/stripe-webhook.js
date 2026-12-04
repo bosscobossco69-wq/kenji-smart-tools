@@ -154,7 +154,7 @@ function subscriptionData(subscription) {
     status: subscription.status,
     priceId: item?.price?.id || null,
     currency: item?.price?.currency || null,
-    interval: item?.price?.recurring?.interval || null,
+    interval: item?.price?.recurring?.interval === "month" && item?.price?.recurring?.interval_count === 3 ? "quarter" : item?.price?.recurring?.interval || null,
     currentPeriodStart: unixDate(Number.isFinite(item?.current_period_start)
       ? item.current_period_start : subscription.current_period_start),
     currentPeriodEnd: unixDate(Number.isFinite(item?.current_period_end)
