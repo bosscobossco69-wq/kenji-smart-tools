@@ -70,7 +70,7 @@ export default async function handler(req, res) {
   try {
     const { stripe, db, auth } = await getServices();
     const now = new Date();
-    const query = db.collectionGroup("billing").where("interval", "==", "year");
+    const query = db.collectionGroup("billing").where("interval", "in", ["year", "quarter"]);
     const pageSize = 200;
     let lastDoc = null;
     let scanned = 0;
@@ -111,6 +111,8 @@ export default async function handler(req, res) {
           const subscription = await stripe.subscriptions.retrieve(subscriptionId);
           assertStripeObject(subscription);
           const livePeriodStart = stripePeriodStart(subscription);
+          const recurring = subscription.items?.data?.[0]?.price?.recurring;
+          if (data.interval === "quarter" && (recurring?.interval !== "month" || recurring?.interval_count !== 3)) { skipped++; continue; }
           if (!["active", "trialing"].includes(subscription.status) ||
               !livePeriodStart || livePeriodStart.getTime() !== grantPeriodStart.getTime() ||
               (subscription.cancel_at_period_end && now >= periodEnd)) {
@@ -147,7 +149,7 @@ export default async function handler(req, res) {
             if (!Number.isSafeInteger(balance)) throw new Error("Invalid Credits balance.");
 
             tx.create(ledgerRef, {
-              type: "annual_subscription_monthly_grant",
+              type: data.interval === "quarter" ? "quarterly_subscription_monthly_grant" : "annual_subscription_monthly_grant",
               source: "scheduled_subscription_credit",
               stripeSubscriptionId: subscriptionId,
               planId,
