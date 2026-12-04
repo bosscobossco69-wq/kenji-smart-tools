@@ -1,0 +1,16 @@
+import assert from "node:assert/strict";
+import {normalizeLocale,chooseLocale,locales,applyLocale} from "../assets/kenji-i18n.mjs";
+assert.equal(locales.length,15);
+for(const [input,expected] of [["zh-TW","zh-Hant"],["zh-CN","zh-Hans"],["en-GB","en"],["es-CO","es"],["ar-AE","ar"],["xx",null]]) assert.equal(normalizeLocale(input),expected);
+assert.equal(chooseLocale({saved:"th",browserLanguages:["en"],available:["en","th"]}),"th");
+assert.equal(chooseLocale({saved:"th",browserLanguages:["es-CO"],available:["en","es"]}),"es");
+assert.equal(chooseLocale({browserLanguages:["ja"],available:["en"]}),"en");
+const element={dataset:{i18n:"hello"},textContent:""};
+const root={documentElement:{},querySelectorAll:()=>[element]};
+assert.equal(applyLocale("ar",{en:{hello:"Hello"},ar:{hello:"مرحبا"}},root),"ar");
+assert.equal(root.documentElement.dir,"rtl");
+assert.equal(element.textContent,"مرحبا");
+assert.equal(applyLocale("fr",{en:{hello:"Hello"},fr:{}},root),"fr");
+assert.equal(element.textContent,"Hello");
+assert.equal(root.documentElement.dir,"ltr");
+console.log("Locale foundation tests passed");
