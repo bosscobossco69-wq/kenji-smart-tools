@@ -480,9 +480,11 @@ export default async function handler(req, res) {
         // Preview-only offer. Trial/discount interaction must pass end-to-end tests before release.
         const couponId = process.env.VERCEL_ENV === "preview" ? process.env.STRIPE_FIRST_PERIOD_COUPON : null;
         let discount = {};
-        if (couponId) {
+        const priorSubscriptions = couponId ? await stripe.subscriptions.list({ customer: freshCustomerId, status: "all", limit: 1 }) : null;
+        if (couponId && priorSubscriptions.data.length === 0) {
           const coupon = await stripe.coupons.retrieve(couponId, { expand: ["applies_to"] });
           const productId = typeof price.product === "string" ? price.product : price.product?.id;
+          assertStripeObject(coupon);
           if (!coupon.valid || coupon.percent_off !== 40 || coupon.duration !== "once" ||
               !coupon.applies_to?.products?.includes(productId)) {
             throw new Error("The configured first-period coupon does not match this subscription.");
