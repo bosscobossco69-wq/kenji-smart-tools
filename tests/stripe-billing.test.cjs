@@ -12,6 +12,8 @@ function load(file, env = {}) {
     FieldValue: { increment: n => ({ increment: n }), serverTimestamp: () => 'timestamp', delete: () => null } });
   const helper = fs.readFileSync('lib/billing-environment.js', 'utf8').replace(/^export /gm, '');
   vm.runInContext(helper, context);
+  const trialCredits = fs.readFileSync('lib/subscription-trial-credits.mjs', 'utf8').replace(/^export /gm, '');
+  vm.runInContext(trialCredits, context);
   if (file === 'api/stripe-webhook.js' || file === 'lib/stripe-adjustments.js') {
     const adjustments = fs.readFileSync('lib/stripe-adjustments.js', 'utf8').replace(/^import .*;\n/gm, '').replace(/^export /gm, '');
     vm.runInContext(adjustments, context);
