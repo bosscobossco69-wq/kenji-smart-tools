@@ -174,7 +174,7 @@ async function refreshBalance(user){
   const data=await response.json();
   if(auth.currentUser?.uid!==user.uid)return;
   if(!response.ok)throw new Error(data.error||"Balance unavailable.");
-  const count=Number(data.creditBalance);
+  const count=Number(data.totalAvailableCredits ?? data.creditBalance);
   $("upgrade-notice").hidden=!(Number.isSafeInteger(count)&&count===0);
   label.textContent=Number.isSafeInteger(count)&&count>=0?"Available AI Credits: "+count.toLocaleString("en-US"):"Credit balance unavailable.";
  }catch{if(auth.currentUser?.uid===user.uid)label.textContent="Unable to refresh Credits balance. See Billing Center.";}
