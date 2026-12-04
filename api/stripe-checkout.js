@@ -477,6 +477,18 @@ export default async function handler(req, res) {
         const createAttempt = reservation.stripeCreateAttempt;
         const trialEnabled = process.env.STRIPE_SUBSCRIPTION_TRIAL_ENABLED === "true" &&
           !(await customerHasUsedTrial(stripe, freshCustomerId));
+        // Preview-only offer. Trial/discount interaction must pass end-to-end tests before release.
+        const couponId = process.env.VERCEL_ENV === "preview" ? process.env.STRIPE_FIRST_PERIOD_COUPON : null;
+        let discount = {};
+        if (couponId) {
+          const coupon = await stripe.coupons.retrieve(couponId, { expand: ["applies_to"] });
+          const productId = typeof price.product === "string" ? price.product : price.product?.id;
+          if (!coupon.valid || coupon.percent_off !== 40 || coupon.duration !== "once" ||
+              !coupon.applies_to?.products?.includes(productId)) {
+            throw new Error("The configured first-period coupon does not match this subscription.");
+          }
+          discount = { discounts: [{ coupon: couponId }] };
+        }
         const subscriptionData = {
           metadata: { firebaseUID: user.uid, orderId: reservation.orderId, planId, interval },
           ...(trialEnabled ? {
@@ -486,6 +498,7 @@ export default async function handler(req, res) {
         };
         const session = await stripe.checkout.sessions.create({
           mode: "subscription",
+          ...discount,
           ...(trialEnabled ? { payment_method_collection: "always" } : {}),
           customer: freshCustomerId,
           client_reference_id: user.uid,
