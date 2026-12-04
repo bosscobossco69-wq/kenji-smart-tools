@@ -6,17 +6,17 @@ import { getAuth } from "firebase-admin/auth";
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
 
 const PLAN_PRICE_ENV = {
-  lite: { monthly: "STRIPE_PRICE_LITE_MONTHLY", yearly: "STRIPE_PRICE_LITE_YEARLY" },
-  pro: { monthly: "STRIPE_PRICE_PRO_MONTHLY", yearly: "STRIPE_PRICE_PRO_YEARLY" },
-  pro_plus: { monthly: "STRIPE_PRICE_PRO_PLUS_MONTHLY", yearly: "STRIPE_PRICE_PRO_PLUS_YEARLY" },
-  ultra: { monthly: "STRIPE_PRICE_ULTRA_MONTHLY", yearly: "STRIPE_PRICE_ULTRA_YEARLY" }
+  lite: { monthly: "STRIPE_PRICE_LITE_MONTHLY", yearly: "STRIPE_PRICE_LITE_YEARLY", quarterly: "STRIPE_PRICE_LITE_QUARTERLY" },
+  pro: { monthly: "STRIPE_PRICE_PRO_MONTHLY", yearly: "STRIPE_PRICE_PRO_YEARLY", quarterly: "STRIPE_PRICE_PRO_QUARTERLY" },
+  pro_plus: { monthly: "STRIPE_PRICE_PRO_PLUS_MONTHLY", yearly: "STRIPE_PRICE_PRO_PLUS_YEARLY", quarterly: "STRIPE_PRICE_PRO_PLUS_QUARTERLY" },
+  ultra: { monthly: "STRIPE_PRICE_ULTRA_MONTHLY", yearly: "STRIPE_PRICE_ULTRA_YEARLY", quarterly: "STRIPE_PRICE_ULTRA_QUARTERLY" }
 };
 
 const PLAN_PRICE_AMOUNTS = {
-  lite: { monthly: 1000, yearly: 10000 },
-  pro: { monthly: 2000, yearly: 20000 },
-  pro_plus: { monthly: 6000, yearly: 60000 },
-  ultra: { monthly: 20000, yearly: 200000 }
+  lite: { monthly: 1000, yearly: 10000, quarterly: 3000 },
+  pro: { monthly: 2000, yearly: 20000, quarterly: 6000 },
+  pro_plus: { monthly: 6000, yearly: 60000, quarterly: 18000 },
+  ultra: { monthly: 20000, yearly: 200000, quarterly: 60000 }
 };
 
 const ACTIVE_SUBSCRIPTION_STATUSES = new Set([
@@ -208,10 +208,13 @@ export default async function handler(req, res) {
     const body = req.body && typeof req.body === "object" ? req.body : {};
     const planId = typeof body.planId === "string" ? body.planId : "";
     const interval = typeof body.interval === "string" ? body.interval : "";
-    if (!Object.hasOwn(PLAN_PRICE_ENV, planId) || !["monthly", "yearly"].includes(interval)) {
+    if (!Object.hasOwn(PLAN_PRICE_ENV, planId) || !["monthly", "yearly", "quarterly"].includes(interval)) {
       return res.status(400).json({ error: "Choose a valid plan and billing period." });
     }
 
+    if (interval === "quarterly" && (process.env.VERCEL_ENV === "production" || process.env.STRIPE_QUARTERLY_ENABLED !== "true")) {
+      return res.status(503).json({ error: "Quarterly subscriptions are not available yet." });
+    }
     const priceEnv = PLAN_PRICE_ENV[planId][interval];
     const priceId = process.env[priceEnv];
     if (!priceId || !priceId.startsWith("price_")) {
@@ -223,7 +226,7 @@ export default async function handler(req, res) {
     const expectedInterval = interval === "yearly" ? "year" : "month";
     const expectedAmount = PLAN_PRICE_AMOUNTS[planId][interval];
     if (!price.active || price.currency !== "usd" || price.type !== "recurring" ||
-        price.recurring?.interval !== expectedInterval || price.recurring?.interval_count !== 1 ||
+        price.recurring?.interval !== expectedInterval || price.recurring?.interval_count !== (interval === "quarterly" ? 3 : 1) ||
         price.unit_amount !== expectedAmount) {
       return res.status(409).json({ error: "The configured Stripe price does not match this plan and billing period." });
     }
