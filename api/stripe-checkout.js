@@ -477,7 +477,7 @@ export default async function handler(req, res) {
         const subscriptionData = {
           metadata: { firebaseUID: user.uid, orderId: reservation.orderId, planId, interval },
           ...(trialEnabled ? {
-            trial_period_days: 3,
+            trial_period_days: process.env.STRIPE_SUBSCRIPTION_TRIAL_DAYS === "7" ? 7 : 3,
             trial_settings: { end_behavior: { missing_payment_method: "cancel" } }
           } : {})
         };
