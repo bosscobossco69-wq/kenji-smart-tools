@@ -193,7 +193,14 @@ export default async function handler(req, res) {
     let marketing={enabled:false,sent:0};
     try { marketing=await runMarketingFollowups({db,auth}); }
     catch { console.warn("[kenji-marketing] Optional follow-up job skipped."); }
-    return res.status(200).json({ ok: true, scanned, granted, skipped, failed, retriedAlerts, marketing });
+    let trialReminders={enabled:false,sent:0};
+    try {
+      if(process.env.VERCEL_ENV==="preview" && process.env.STRIPE_TRIAL_REMINDER_ENABLED==="true"){
+        const {runTrialReminders}=await import("../lib/trial-reminder-job.mjs");
+        trialReminders=await runTrialReminders({stripe,db});
+      }
+    } catch { trialReminders={enabled:true,error:"job_failed"}; }
+    return res.status(200).json({ ok: true, scanned, granted, skipped, failed, retriedAlerts, marketing, trialReminders });
   } catch {
     return res.status(500).json({ error: "Annual Credits grant job failed." });
   }
