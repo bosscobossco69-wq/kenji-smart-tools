@@ -585,10 +585,10 @@ test('subscription and live payment gates remain explicit before deployment', ()
   assert.match(environment, /STRIPE_LIVE_CHECKOUT_ENABLED/);
 });
 
-test('three-day subscription trial is opt-in and requires payment method', () => {
+test('subscription trial is opt-in, defaults to three days and supports seven days', () => {
   const checkout = fs.readFileSync('api/stripe-checkout.js', 'utf8');
   assert.match(checkout, /STRIPE_SUBSCRIPTION_TRIAL_ENABLED === "true"/);
-  assert.match(checkout, /trial_period_days: 3/);
+  assert.match(checkout, /trial_period_days: process\.env\.STRIPE_SUBSCRIPTION_TRIAL_DAYS === "7" \? 7 : 3/);
   assert.match(checkout, /payment_method_collection: "always"/);
   assert.match(checkout, /missing_payment_method: "cancel"/);
   assert.match(checkout, /subscription_data: subscriptionData/);
