@@ -1,3 +1,4 @@
+import { TRIAL_CREDITS } from "../lib/subscription-trial-credits.mjs";
 import { notifyAdminSafely } from "../lib/admin-email-alerts.js";
 import { ADJUSTMENT_EVENTS, reconcileAdjustment } from "../lib/stripe-adjustments.js";
 import { billingCollection, billingDb, assertStripeKey, assertStripeObject } from "../lib/billing-environment.js";
@@ -780,9 +781,26 @@ export default async function handler(req, res) {
             }
           }
 
+          const trialEndMs = Number(subscription.trial_end || 0) * 1000;
+          const trialUpdate = {};
+          if (process.env.VERCEL_ENV === "preview" &&
+              process.env.STRIPE_TRIAL_CREDITS_ENABLED === "true" &&
+              subscription.status === "trialing" && incomingOrderId &&
+              Number.isSafeInteger(trialEndMs) && trialEndMs > Date.now() &&
+              !data.trialCreditGrantId) {
+            Object.assign(trialUpdate, {
+              trialCreditGrantId: subscription.id,
+              trialCreditBalance: TRIAL_CREDITS,
+              trialCreditExpiresAtMs: trialEndMs
+            });
+          } else if (data.trialCreditGrantId === subscription.id &&
+                     subscription.status !== "trialing") {
+            Object.assign(trialUpdate, { trialCreditBalance: 0, trialCreditExpiresAtMs: 0 });
+          }
           transaction.set(billingRef, {
             ...common,
             ...subscriptionData(subscription),
+            ...trialUpdate,
             active: ["active", "trialing"].includes(subscription.status),
             stripeSubscriptionId: subscription.id,
             stripeSubscriptionCreated: incomingCreated,
