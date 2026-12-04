@@ -266,11 +266,14 @@ async function grantSubscriptionInvoice({ db, invoice, subscription, uid }) {
   const credits = PLAN_CREDITS[planId];
   const item = subscription.items?.data?.[0];
   const interval = item?.price?.recurring?.interval;
+  const intervalCount = item?.price?.recurring?.interval_count ?? 1;
+  const quarterly = interval === "month" && intervalCount === 3;
+  const supportedPeriod = quarterly || (["month", "year"].includes(interval) && intervalCount === 1);
   const invoicePriceIds = (invoice.lines?.data || []).map(line =>
     line.price?.id || line.pricing?.price_details?.price
   ).filter(Boolean);
 
-  if (!orderId || !credits || !["month", "year"].includes(interval) ||
+  if (!orderId || !credits || !supportedPeriod ||
       !item?.price?.id || !invoicePriceIds.includes(item.price.id)) {
     throw new Error("Paid invoice does not match a supported subscription plan.");
   }
@@ -283,7 +286,7 @@ async function grantSubscriptionInvoice({ db, invoice, subscription, uid }) {
     const [orderSnap, ledgerSnap] = await Promise.all([tx.get(orderRef), tx.get(ledgerRef)]);
     if (!orderSnap.exists) throw new Error("Checkout order was not found for paid invoice.");
     const order = orderSnap.data();
-    const expectedInterval = interval === "year" ? "yearly" : "monthly";
+    const expectedInterval = quarterly ? "quarterly" : interval === "year" ? "yearly" : "monthly";
     if (order.uid !== uid || order.planId !== planId || order.interval !== expectedInterval ||
         order.priceId !== item.price.id || order.currency !== "usd") {
       throw new Error("Paid invoice does not match its pending Checkout order.");
@@ -296,7 +299,7 @@ async function grantSubscriptionInvoice({ db, invoice, subscription, uid }) {
       updatedAt: FieldValue.serverTimestamp()
     }, { merge: true });
     tx.create(ledgerRef, {
-      type: interval === "year" ? "annual_subscription_initial_grant" : "subscription_cycle_grant",
+      type: quarterly ? "quarterly_subscription_initial_grant" : interval === "year" ? "annual_subscription_initial_grant" : "subscription_cycle_grant",
       source: "stripe_invoice",
       stripeInvoiceId: invoice.id,
       stripeSubscriptionId: subscription.id,
@@ -307,7 +310,7 @@ async function grantSubscriptionInvoice({ db, invoice, subscription, uid }) {
       amountPaid: invoice.amount_paid ?? null,
       createdAt: FieldValue.serverTimestamp()
     });
-    if (interval === "year") {
+    if (interval === "year" || quarterly) {
       // Stripe API versions using the Basil model expose billing periods on subscription items.
       // Keep the subscription-level fallback for older API responses.
       const periodStartSeconds = Number.isFinite(item?.current_period_start)
