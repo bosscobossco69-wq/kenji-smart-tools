@@ -61,13 +61,18 @@ const examples = {
     "4 words"
   ]
 };
+const controls={"en":["Play","Pause","Replay"],"zh-Hans":["播放","暂停","重播"],"zh-Hant":["播放","暫停","重播"],"ms":["Main","Jeda","Main semula"],"th":["เล่น","หยุดชั่วคราว","เล่นอีกครั้ง"],"es":["Reproducir","Pausar","Repetir"],"id":["Putar","Jeda","Putar ulang"],"vi":["Phát","Tạm dừng","Phát lại"],"ja":["再生","一時停止","再生し直す"],"ko":["재생","일시 정지","다시 재생"],"fr":["Lire","Pause","Rejouer"],"de":["Abspielen","Pause","Erneut abspielen"],"pt":["Reproduzir","Pausar","Repetir"],"ar":["تشغيل","إيقاف مؤقت","إعادة التشغيل"],"hi":["चलाएँ","रोकें","फिर चलाएँ"]};
 export function mountDemo(root) {
  const output=root.querySelector("[data-demo-output]"), toggle=root.querySelector("[data-demo-toggle]"), replay=root.querySelector("[data-demo-replay]");
  let timer=null, step=0, frames=[];
+ const labels=()=>controls[document.documentElement.lang]||controls.en;
+ function updateControls(){toggle.textContent=labels()[timer===null?0:1];replay.textContent=labels()[2];}
+ new MutationObserver(updateControls).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
+ updateControls();
  const reduced=matchMedia("(prefers-reduced-motion: reduce)");
- function stop(){clearInterval(timer);timer=null;toggle.textContent="Play";}
+ function stop(){clearInterval(timer);timer=null;updateControls();}
  function render(){output.textContent=frames[step]||"";}
- function play(){stop();if(step>=frames.length-1)step=0;render();toggle.textContent="Pause";timer=setInterval(()=>{step++;render();if(step>=frames.length-1)stop();},1800);}
+ function play(){stop();if(step>=frames.length-1)step=0;render();timer=setInterval(()=>{step++;render();if(step>=frames.length-1)stop();},1800);updateControls();}
  toggle.addEventListener("click",()=>timer?stop():play());
  replay.addEventListener("click",()=>{stop();step=0;render();if(!reduced.matches)play();});
  document.addEventListener("visibilitychange",()=>{if(document.hidden)stop();});
