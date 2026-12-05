@@ -175,6 +175,14 @@ export default async function handler(req, res) {
     return res.status(200).json({
       creditDebt: Number.isSafeInteger(balance) && balance < 0 ? -balance : 0,
       billingEnvironment: billingMode(),
+      billingCapabilities: {
+        quarterlyConfigured: ["production", "preview"].includes(process.env.VERCEL_ENV) &&
+          process.env.STRIPE_QUARTERLY_ENABLED === "true" &&
+          ["LITE", "PRO", "PRO_PLUS", "ULTRA"].every(plan => /^price_[A-Za-z0-9]+$/.test(process.env["STRIPE_PRICE_" + plan + "_QUARTERLY"] || "")),
+        firstPeriodDiscountConfigured: Boolean(process.env.STRIPE_FIRST_PERIOD_COUPON) &&
+          (process.env.VERCEL_ENV === "preview" || (process.env.VERCEL_ENV === "production" && process.env.STRIPE_FIRST_PERIOD_COUPON_ENABLED === "true")),
+        trialConfigured: process.env.STRIPE_SUBSCRIPTION_TRIAL_ENABLED === "true"
+      },
       signupCreditStatus,
       creditBalance: Number.isFinite(balance) && balance >= 0 ? Math.floor(balance) : 0,
       trialCreditBalance: availableTrial(billing, Date.now()),
