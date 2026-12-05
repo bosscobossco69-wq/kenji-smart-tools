@@ -76,7 +76,7 @@ a{color:var(--cyan);text-decoration:none}.shell{width:min(1160px,calc(100% - 32p
 <div><h2 id="plans-title">Workspace plans · Subscribe</h2><div class="muted">Choose a recurring AI Credits plan below. Your selected available billing period applies at checkout. Plans renew automatically until cancelled; upcoming team features are not included.</div></div>
 <div class="switch" role="group" aria-label="Billing period">
 <button type="button" id="monthly" aria-pressed="true">Monthly</button>
-<button type="button" id="quarterly" aria-pressed="false" hidden>Quarterly</button>
+<button type="button" id="quarterly" aria-pressed="false" hidden>Quarterly (3 months)</button>
 <button type="button" id="annual" aria-pressed="false">Yearly <small>Save 2 months</small></button>
 </div>
 </div>
@@ -125,7 +125,7 @@ function setPeriod(period){
  const unit=period==="yearly"?"year":period==="quarterly"?"3 months":"month";
  el.replaceChildren();
  const line=(value)=>{const span=document.createElement("span");span.textContent=value;return span;};
- if(previewQuarterly){const old=line("$"+amount+" / "+unit);old.style.display="block";old.style.textDecoration="line-through";const renewal=line("Then $"+amount+" / "+unit);renewal.style.display="block";el.append(old,document.createTextNode("$"+Number((amount*0.6).toFixed(2))),line(" first paid period"),renewal);}
+ if(previewQuarterly){const old=line("US$"+amount+" / "+unit);old.style.display="block";old.style.textDecoration="line-through";const renewal=line("Then US$"+amount+" / "+unit+" (automatic renewal)");renewal.style.display="block";el.append(old,document.createTextNode("US$"+Number((amount*0.6).toFixed(2))),line(period==="yearly"?" for the first 12 months":period==="quarterly"?" for the first 3 months":" for the first month"),renewal);}
  else el.append(document.createTextNode("$"+amount),line(" / "+unit));
  });
 }
