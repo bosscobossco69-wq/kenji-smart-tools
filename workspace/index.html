@@ -7,7 +7,7 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <style>
 :root{color-scheme:dark;--bg:#07111f;--panel:#101d31;--line:rgba(160,190,225,.17);--text:#f3f7ff;--muted:#9aabc4;--cyan:#62e6f5;--green:#69e3b1}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 12% 0%,rgba(46,190,220,.13),transparent 34rem),linear-gradient(145deg,#07111f,#0a1425 55%,#0b1020);color:var(--text);font:15px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}.shell{width:min(1080px,calc(100% - 32px));margin:auto}a{color:inherit;text-decoration:none}.top{display:flex;justify-content:space-between;align-items:center;padding:22px 0;border-bottom:1px solid var(--line)}.brand{font-weight:850;letter-spacing:.05em}.brand span{color:var(--cyan)}.muted{color:var(--muted)}.hero{padding:54px 0 30px}.eyebrow{color:var(--cyan);font-size:.75rem;letter-spacing:.14em;text-transform:uppercase}.hero h1{font-size:clamp(2.3rem,6vw,4rem);line-height:1.05;margin:12px 0}.notice{border:1px solid rgba(98,230,245,.28);background:rgba(18,48,65,.42);padding:13px 16px;border-radius:13px;color:#c9eaf1;margin:20px 0 28px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.card{display:block;padding:24px;border:1px solid var(--line);border-radius:19px;background:linear-gradient(160deg,rgba(20,36,59,.96),rgba(12,24,42,.96));transition:transform .18s,border-color .18s}.card:hover{transform:translateY(-2px);border-color:rgba(98,230,245,.55)}.icon{font-size:1.6rem}.card h2{margin:12px 0 5px;font-size:1.2rem}.tag{display:inline-block;margin-top:16px;padding:4px 9px;border-radius:999px;background:rgba(105,227,177,.1);color:var(--green);font-size:.72rem;font-weight:750}.tag.preview{background:rgba(98,230,245,.1);color:var(--cyan)}.foot{padding:28px 0 38px;margin-top:32px;border-top:1px solid var(--line);font-size:.82rem;color:var(--muted)}@media(max-width:650px){.grid{grid-template-columns:1fr}.hero{padding-top:38px}.card{padding:20px}}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 12% 0%,rgba(46,190,220,.13),transparent 34rem),linear-gradient(145deg,#07111f,#0a1425 55%,#0b1020);color:var(--text);font:15px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}.shell{width:min(1080px,calc(100% - 32px));margin:auto}a{color:inherit;text-decoration:none}.top{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;padding:22px 0;border-bottom:1px solid var(--line)}.brand{font-weight:850;letter-spacing:.05em}.brand span{color:var(--cyan)}.muted{color:var(--muted)}.hero{padding:54px 0 30px}.eyebrow{color:var(--cyan);font-size:.75rem;letter-spacing:.14em;text-transform:uppercase}.hero h1{font-size:clamp(2.3rem,6vw,4rem);line-height:1.05;margin:12px 0}.notice{border:1px solid rgba(98,230,245,.28);background:rgba(18,48,65,.42);padding:13px 16px;border-radius:13px;color:#c9eaf1;margin:20px 0 28px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.card{display:block;padding:24px;border:1px solid var(--line);border-radius:19px;background:linear-gradient(160deg,rgba(20,36,59,.96),rgba(12,24,42,.96));transition:transform .18s,border-color .18s}.card:hover{transform:translateY(-2px);border-color:rgba(98,230,245,.55)}.icon{font-size:1.6rem}.card h2{margin:12px 0 5px;font-size:1.2rem}.tag{display:inline-block;margin-top:16px;padding:4px 9px;border-radius:999px;background:rgba(105,227,177,.1);color:var(--green);font-size:.72rem;font-weight:750}.tag.preview{background:rgba(98,230,245,.1);color:var(--cyan)}.foot{padding:28px 0 38px;margin-top:32px;border-top:1px solid var(--line);font-size:.82rem;color:var(--muted)}@media(max-width:650px){.grid{grid-template-columns:1fr}.hero{padding-top:38px}.card{padding:20px}}
 </style>
 
 <link rel="stylesheet" href="/assets/kenji-premium.css">
@@ -15,9 +15,9 @@
 <link rel="stylesheet" href="/assets/kenji-feedback.css">
 </head>
 <body><div class="shell">
-<header class="top"><a class="brand" href="/workspace/"><span>KENJI</span> AI WORKSPACE</a><nav class="workspace-nav" id="workspaceNav" aria-label="Workspace account navigation"><a class="nav-cta" href="/workspace/login.html">Sign in</a><a class="btn secondary" href="/workspace/signup.html">Create account</a><a class="muted" href="/">Main website ↗</a></nav></header>
+<header class="top"><a class="brand" href="/workspace/"><span>KENJI</span> AI WORKSPACE</a><nav class="workspace-nav" id="workspaceNav" aria-label="Workspace account navigation"><a class="nav-cta" href="/workspace/login.html" data-i18n="signin">Sign in</a><a class="btn secondary" href="/workspace/signup.html" data-i18n="signup">Create account</a><a class="muted" href="/" data-i18n="mainWebsite">Main website ↗</a></nav><div id="ai-language-picker"></div></header>
 <main>
-<section class="hero"><div class="eyebrow">AI Workspace</div><h1>One place for<br><span class="gradient-text">smarter work.</span></h1><p class="muted">A growing collection of AI-assisted tools for customer communication and team workflows.</p></section>
+<section class="hero"><a class="muted" data-i18n="freeWorkspace" href="/free-workspace.html">Free Workspace</a><div class="eyebrow" data-i18n="aiWorkspace">AI Workspace</div><h1>One place for<br><span class="gradient-text">smarter work.</span></h1><p class="muted">A growing collection of AI-assisted tools for customer communication and team workflows.</p></section>
 <div class="notice"><strong>Available now:</strong> Create a verified account to use AI Customer Reply with purchased Credits. On the production website, Stripe Checkout accepts real payments; preview deployments may use Stripe test mode. Credits are issued only after verified payment.</div>
 <section class="grid" aria-label="Workspace tools">
 <a class="card" href="/ai-customer-reply.html"><div class="icon">✦</div><h2>AI Customer Reply</h2><p class="muted">Draft customer responses in professional, friendly or direct tones.</p><span class="tag">AI tool · API required</span></a>
@@ -31,12 +31,18 @@ const nav=document.getElementById("workspaceNav");
 await authReady;
 onAuthStateChanged(auth,user=>{
  if(!nav)return;
- if(user && user.emailVerified){nav.innerHTML=`<a class="nav-cta" href="/workspace/account.html">My account</a><button class="btn secondary" id="workspaceSignOut" type="button">Sign out</button><a class="muted" href="/">Main website ↗</a>`;
+ if(user && user.emailVerified){nav.innerHTML=`<a class="nav-cta" href="/workspace/account.html" data-i18n="account">My account</a><button class="btn secondary" id="workspaceSignOut" type="button" data-i18n="signout">Sign out</button><a class="muted" href="/" data-i18n="mainWebsite">Main website ↗</a>`;
  document.getElementById("workspaceSignOut")?.addEventListener("click",async()=>{await signOut(auth);location.reload();});}
- else{nav.innerHTML=`<a class="nav-cta" href="/workspace/login.html">Sign in</a><a class="btn secondary" href="/workspace/signup.html">Create account</a><a class="muted" href="/">Main website ↗</a>`;}
+ else{nav.innerHTML=`<a class="nav-cta" href="/workspace/login.html" data-i18n="signin">Sign in</a><a class="btn secondary" href="/workspace/signup.html" data-i18n="signup">Create account</a><a class="muted" href="/" data-i18n="mainWebsite">Main website ↗</a>`;}
 });
 </script><script src="/assets/kenji-motion.js" defer></script>
 
 <script defer src="/_vercel/insights/script.js"></script>
 <script src="/assets/kenji-feedback.js" defer></script>
-</body></html>
+<script type="module">
+import {mountLanguageSelector} from "/assets/kenji-language-selector.mjs";
+import {commonLocales} from "/assets/kenji-common-locales.mjs";
+const mainWebsite={en:"Main website ↗","zh-Hans":"主网站 ↗","zh-Hant":"主網站 ↗",ms:"Laman utama ↗",th:"เว็บไซต์หลัก ↗",es:"Sitio principal ↗",id:"Situs utama ↗",vi:"Trang web chính ↗",ja:"メインサイト ↗",ko:"메인 사이트 ↗",fr:"Site principal ↗",de:"Hauptwebsite ↗",pt:"Site principal ↗",ar:"الموقع الرئيسي ↗",hi:"मुख्य वेबसाइट ↗"};
+const picker=mountLanguageSelector(document.querySelector("#ai-language-picker"),Object.fromEntries(Object.keys(commonLocales).map(k=>[k,{mainWebsite:mainWebsite[k]}])));
+new MutationObserver(()=>picker.dispatchEvent(new Event("change"))).observe(document.querySelector("#workspaceNav"),{childList:true});
+</script></body></html>
