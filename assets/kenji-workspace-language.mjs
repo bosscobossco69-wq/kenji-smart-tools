@@ -1,4 +1,5 @@
 import {mountLanguageSelector} from "./kenji-language-selector.mjs";
+import {getToolGuide} from "./kenji-tool-guides.mjs";
 import {freeTools,findFreeTool} from "./kenji-free-tools.mjs";
 import {commonLocales} from "./kenji-common-locales.mjs";
 const container=document.querySelector("#language-picker");
@@ -23,6 +24,8 @@ if(container){
   const title=document.querySelector("#tool-title"),frame=document.querySelector("#tool-frame");
   if(title)title.textContent=name(select.value);
   if(frame)frame.title=name(select.value);
+  const guide=document.querySelector("#guide-steps");
+  if(guide)guide.replaceChildren(...getToolGuide(select.value,languageSelect.value).map(step=>{const li=document.createElement("li");li.textContent=step;return li;}));
  }
  languageSelect.addEventListener("change",translateTools);
  document.querySelector("#tool-select")?.addEventListener("change",translateTools);
