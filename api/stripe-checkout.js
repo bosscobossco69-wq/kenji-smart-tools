@@ -212,7 +212,7 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: "Choose a valid plan and billing period." });
     }
 
-    if (interval === "quarterly" && (process.env.VERCEL_ENV === "production" || process.env.STRIPE_QUARTERLY_ENABLED !== "true")) {
+    if (interval === "quarterly" && (!["production", "preview"].includes(process.env.VERCEL_ENV) || process.env.STRIPE_QUARTERLY_ENABLED !== "true")) {
       return res.status(503).json({ error: "Quarterly subscriptions are not available yet." });
     }
     const priceEnv = PLAN_PRICE_ENV[planId][interval];
@@ -478,7 +478,7 @@ export default async function handler(req, res) {
         const trialEnabled = process.env.STRIPE_SUBSCRIPTION_TRIAL_ENABLED === "true" &&
           !(await customerHasUsedTrial(stripe, freshCustomerId));
         // Preview-only offer. Trial/discount interaction must pass end-to-end tests before release.
-        const couponId = process.env.VERCEL_ENV === "preview" ? process.env.STRIPE_FIRST_PERIOD_COUPON : null;
+        const couponId = (process.env.VERCEL_ENV === "preview" || (process.env.VERCEL_ENV === "production" && process.env.STRIPE_FIRST_PERIOD_COUPON_ENABLED === "true")) ? process.env.STRIPE_FIRST_PERIOD_COUPON : null;
         let discount = {};
         const priorSubscriptions = couponId ? await stripe.subscriptions.list({ customer: freshCustomerId, status: "all", limit: 1 }) : null;
         if (couponId && priorSubscriptions.data.length === 0) {
