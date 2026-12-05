@@ -1,3 +1,4 @@
+import { availableTrial } from "../lib/subscription-trial-credits.mjs";
 import { billingMode, billingCollection, billingDb, assertLegacyReviewed } from "../lib/billing-environment.js";
 import { cert, getApps, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
@@ -176,6 +177,9 @@ export default async function handler(req, res) {
       billingEnvironment: billingMode(),
       signupCreditStatus,
       creditBalance: Number.isFinite(balance) && balance >= 0 ? Math.floor(balance) : 0,
+      trialCreditBalance: availableTrial(billing, Date.now()),
+      trialCreditExpiresAtMs: availableTrial(billing, Date.now()) > 0 ? billing.trialCreditExpiresAtMs : null,
+      totalAvailableCredits: (Number.isFinite(balance) && balance >= 0 ? Math.floor(balance) : 0) + availableTrial(billing, Date.now()),
       subscriptionStatus,
       planActive: ["active", "trialing"].includes(subscriptionStatus),
       marketingConsent: marketingSnapshot.exists && marketingSnapshot.data()?.marketingConsent === true

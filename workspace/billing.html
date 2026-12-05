@@ -60,7 +60,7 @@ a{color:var(--cyan);text-decoration:none}.shell{width:min(1160px,calc(100% - 32p
 <section class="hero">
 <div class="eyebrow">Billing & Credits</div>
 <h1>Choose how your team works with AI.</h1>
-<p class="muted">Buy Credits for AI replies or choose a monthly or yearly AI Credits plan. Plans include AI Credits for reply drafting, not team seats or automated messaging.</p>
+<p class="muted">Buy Credits for AI replies or choose an available recurring AI Credits plan. Plans include AI Credits for reply drafting, not team seats or automated messaging.</p>
 </section>
 <section aria-labelledby="credits-title">
 <h2 id="credits-title">Buy Credits</h2><p class="muted">One-time purchase. No subscription or automatic renewal. Available now.</p>
@@ -73,18 +73,21 @@ a{color:var(--cyan);text-decoration:none}.shell{width:min(1160px,calc(100% - 32p
 </section>
 <section class="section" aria-labelledby="plans-title">
 <div class="row" style="margin-bottom:17px">
-<div><h2 id="plans-title">Workspace plans · Subscribe</h2><div class="muted">Choose a recurring AI Credits plan below. Your selected monthly or yearly billing period applies at checkout. Plans renew automatically until cancelled; upcoming team features are not included.</div></div>
+<div><h2 id="plans-title">Workspace plans · Subscribe</h2><div class="muted">Choose a recurring AI Credits plan below. Your selected available billing period applies at checkout. Plans renew automatically until cancelled; upcoming team features are not included.</div></div>
 <div class="switch" role="group" aria-label="Billing period">
 <button type="button" id="monthly" aria-pressed="true">Monthly</button>
+<button type="button" id="quarterly" aria-pressed="false" hidden>Quarterly</button>
 <button type="button" id="annual" aria-pressed="false">Yearly <small>Save 2 months</small></button>
 </div>
 </div>
+<aside id="preview-offer" hidden style="margin:16px 0;padding:20px;border:1px solid #E5C58A;border-radius:16px;background:#0D2027;color:#F4F7F8"><strong style="color:#E5C58A;font-size:24px">Save 40% on your first paid period</strong><p>Preview offer · 3-day trial for eligible accounts. Cancel before trial ends to avoid subscription charges. Regular pricing applies after the first discounted period. Confirm final terms at checkout.</p></aside>
+<div id="kenjiPromoBanner" role="status" hidden style="margin:12px 0;padding:10px;border:1px solid #E5C58A;border-radius:12px;color:#E5C58A"></div>
 <div class="plans" id="plans">
 <article class="card"><div class="plan-name">Free</div><div class="price">$0<span> / month</span></div><div class="credits">No automatic monthly Credits</div><ul class="features"><li>Free browser utilities — no account required</li><li>AI replies use purchased Credits</li></ul><button class="btn" disabled>Included plan</button></article>
-<article class="card"><div class="plan-name">Lite</div><div class="price" data-month="10" data-year="100">$10<span> / month</span></div><div class="credits">10,000 Credits / month</div><ul class="features"><li>AI replies using Credits</li></ul><button class="btn checkout-btn" type="button" data-plan="lite">Subscribe securely</button></article>
-<article class="card featured"><div class="tag">RECOMMENDED</div><div class="plan-name" style="margin-top:10px">Pro</div><div class="price" data-month="20" data-year="200">$20<span> / month</span></div><div class="credits">30,000 Credits / month</div><ul class="features"><li>AI replies using Credits</li></ul><button class="btn checkout-btn" type="button" data-plan="pro">Subscribe securely</button></article>
-<article class="card"><div class="plan-name">Pro+</div><div class="price" data-month="60" data-year="600">$60<span> / month</span></div><div class="credits">100,000 Credits / month</div><ul class="features"><li>AI replies using Credits</li></ul><button class="btn checkout-btn" type="button" data-plan="pro_plus">Subscribe securely</button></article>
-<article class="card"><div class="plan-name">Ultra</div><div class="price" data-month="200" data-year="2000">$200<span> / month</span></div><div class="credits">400,000 Credits / month</div><ul class="features"><li>AI replies using Credits</li></ul><button class="btn checkout-btn" type="button" data-plan="ultra">Subscribe securely</button></article>
+<article class="card plan-card" data-plan="lite"><div class="plan-name">Lite</div><div class="price" data-month="10" data-year="100">$10<span> / month</span></div><div class="credits">10,000 Credits / month</div><ul class="features"><li>AI replies using Credits</li></ul><button class="btn checkout-btn" type="button" data-plan="lite">Subscribe securely</button></article>
+<article class="card featured plan-card" data-plan="pro"><div class="tag">RECOMMENDED</div><div class="plan-name" style="margin-top:10px">Pro</div><div class="price" data-month="20" data-year="200">$20<span> / month</span></div><div class="credits">30,000 Credits / month</div><ul class="features"><li>AI replies using Credits</li></ul><button class="btn checkout-btn" type="button" data-plan="pro">Subscribe securely</button></article>
+<article class="card plan-card" data-plan="pro_plus"><div class="plan-name">Pro+</div><div class="price" data-month="60" data-year="600">$60<span> / month</span></div><div class="credits">100,000 Credits / month</div><ul class="features"><li>AI replies using Credits</li></ul><button class="btn checkout-btn" type="button" data-plan="pro_plus">Subscribe securely</button></article>
+<article class="card plan-card" data-plan="ultra"><div class="plan-name">Ultra</div><div class="price" data-month="200" data-year="2000">$200<span> / month</span></div><div class="credits">400,000 Credits / month</div><ul class="features"><li>AI replies using Credits</li></ul><button class="btn checkout-btn" type="button" data-plan="ultra">Subscribe securely</button></article>
 </div>
 </section>
 
@@ -110,9 +113,26 @@ a{color:var(--cyan);text-decoration:none}.shell{width:min(1160px,calc(100% - 32p
 <footer class="foot">KENJI AI Workspace · Billing Center</footer>
 </div>
 <script>
-const monthly=document.getElementById("monthly"),annual=document.getElementById("annual");
-function setPeriod(yearly){monthly.setAttribute("aria-pressed",String(!yearly));annual.setAttribute("aria-pressed",String(yearly));document.querySelectorAll(".price[data-month]").forEach(el=>{const amount=yearly?el.dataset.year:el.dataset.month;el.innerHTML="$"+amount+'<span> / '+(yearly?"year":"month")+"</span>";});}
-monthly.addEventListener("click",()=>setPeriod(false));annual.addEventListener("click",()=>setPeriod(true));
+const monthly=document.getElementById("monthly"),annual=document.getElementById("annual"),quarterly=document.getElementById("quarterly");
+// Fail closed until server-verified billing capabilities are available.
+const previewQuarterly=false;
+quarterly.hidden=!previewQuarterly;
+document.getElementById("preview-offer").hidden=!previewQuarterly;
+function setPeriod(period){
+ for(const [button,value] of [[monthly,"monthly"],[annual,"yearly"],[quarterly,"quarterly"]])button.setAttribute("aria-pressed",String(period===value));
+ document.querySelectorAll(".price[data-month]").forEach(el=>{
+ const amount=Number(period==="yearly"?el.dataset.year:period==="quarterly"?Number(el.dataset.month)*3:el.dataset.month);
+ const unit=period==="yearly"?"year":period==="quarterly"?"3 months":"month";
+ el.replaceChildren();
+ const line=(value)=>{const span=document.createElement("span");span.textContent=value;return span;};
+ if(previewQuarterly){const old=line("$"+amount+" / "+unit);old.style.display="block";old.style.textDecoration="line-through";const renewal=line("Then $"+amount+" / "+unit);renewal.style.display="block";el.append(old,document.createTextNode("$"+Number((amount*0.6).toFixed(2))),line(" first paid period"),renewal);}
+ else el.append(document.createTextNode("$"+amount),line(" / "+unit));
+ });
+}
+setPeriod("monthly");
+monthly.addEventListener("click",()=>setPeriod("monthly"));
+annual.addEventListener("click",()=>setPeriod("yearly"));
+quarterly.addEventListener("click",()=>{if(previewQuarterly)setPeriod("quarterly");});
 </script>
 <script type="module">
 import {auth,authReady,onAuthStateChanged,signOut} from "./firebase-auth.js";
@@ -120,6 +140,7 @@ const nav=document.getElementById("billingNav");
 const notice=document.getElementById("billingNotice");
 const monthlyButton=document.getElementById("monthly");
 const annualButton=document.getElementById("annual");
+const quarterlyButton=document.getElementById("quarterly");
 document.getElementById("manageBilling")?.addEventListener("click",async()=>{
  try{
   if(!currentUser?.emailVerified)throw new Error("Sign in and verify your email first.");
@@ -134,12 +155,13 @@ document.getElementById("manageBilling")?.addEventListener("click",async()=>{
 });
 let currentUser=null;
 let selectedPeriod=annualButton?.getAttribute("aria-pressed")==="true"?"yearly":"monthly";
-const pricingChoice=/^#(?:plan-(lite|pro|pro_plus|ultra)-(monthly|yearly)|pack-(mini|basic|pro|business))$/.exec(location.hash);
+const pricingChoice=/^#(?:plan-(lite|pro|pro_plus|ultra)-(monthly|yearly|quarterly)|pack-(mini|basic|pro|business))$/.exec(location.hash);
 function rememberChoice(hash){try{sessionStorage.setItem("kenji-return-to-tool","/workspace/billing.html"+hash);}catch{}}
 function signInFor(hash){rememberChoice(hash);location.assign("/workspace/login.html");}
 monthlyButton?.addEventListener("click",()=>{selectedPeriod="monthly";});
 annualButton?.addEventListener("click",()=>{selectedPeriod="yearly";});
-if(pricingChoice){if(pricingChoice[2]==="yearly")annualButton.click();else if(pricingChoice[2]==="monthly")monthlyButton.click();const chosen=pricingChoice[1]?document.querySelector(`.checkout-btn[data-plan="${pricingChoice[1]}"]`):document.querySelector(`.credit-pack-btn[data-pack="${pricingChoice[3]}"]`);if(chosen){chosen.closest(".card")?.style.setProperty("outline","2px solid #d9ba84");chosen.closest(".card")?.setAttribute("id",location.hash.slice(1));requestAnimationFrame(()=>chosen.scrollIntoView({block:"center"}));}}
+quarterlyButton?.addEventListener("click",()=>{if(!quarterlyButton.hidden)selectedPeriod="quarterly";});
+if(pricingChoice){if(pricingChoice[2]==="yearly")annualButton.click();else if(pricingChoice[2]==="monthly")monthlyButton.click();else if(pricingChoice[2]==="quarterly"&&!quarterlyButton.hidden)quarterlyButton.click();const chosen=pricingChoice[1]?document.querySelector(`.checkout-btn[data-plan="${pricingChoice[1]}"]`):document.querySelector(`.credit-pack-btn[data-pack="${pricingChoice[3]}"]`);if(chosen){chosen.closest(".card")?.style.setProperty("outline","2px solid #d9ba84");chosen.closest(".card")?.setAttribute("id",location.hash.slice(1));requestAnimationFrame(()=>chosen.scrollIntoView({block:"center"}));}}
 function setNotice(message,isError=false){if(!notice)return;notice.textContent=message;notice.style.borderColor=isError?"rgba(255,120,120,.55)":"var(--line)";}
 function setCheckoutFeedback(button,message,isError=false){
  let feedback=button.nextElementSibling;
@@ -202,5 +224,22 @@ onAuthStateChanged(auth,user=>{
 
 <script defer src="/_vercel/insights/script.js"></script>
 <script src="/assets/kenji-feedback.js" defer></script>
+<style>.plan-card.is-selected{border:2px solid #E5C58A!important;box-shadow:0 0 0 4px rgba(229,197,138,.16);}</style>
+<script>
+(function(){
+ const params=new URLSearchParams(location.search);
+ const aliases={lite:"lite",pro:"pro","pro-plus":"pro_plus",pro_plus:"pro_plus",ultra:"ultra"};
+ const raw=(params.get("plan")||"").toLowerCase();
+ const plan=Object.hasOwn(aliases,raw)?aliases[raw]:null;
+ const promo=params.get("promo")==="40off";
+ const banner=document.getElementById("kenjiPromoBanner");
+ const preview=location.hostname.endsWith(".vercel.app");
+ if(plan){
+ const card=document.querySelector('.plan-card[data-plan="'+plan+'"]');
+ if(card){card.classList.add("is-selected");const button=card.querySelector(".checkout-btn");if(button)button.setAttribute("aria-label","Subscribe to selected plan");requestAnimationFrame(()=>card.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"center"}));}
+ }
+ if(plan||promo){banner.hidden=false;banner.textContent=(plan?"Selected · "+({lite:"Lite",pro:"Pro",pro_plus:"Pro+",ultra:"Ultra"}[plan]):"Membership offer")+(promo?(preview?" · 40% offer requested; confirm at checkout":" · Check available offers at checkout"):"");}
+})();
+</script>
 </body>
 </html>

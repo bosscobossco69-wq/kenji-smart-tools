@@ -1,3 +1,14 @@
+import { availableTrial, allocateDebit, allocateRefund } from "../lib/subscription-trial-credits.mjs";
+function refundFields(state, ledger, now) {
+  const allocation = ledger.creditAllocation;
+  if (!allocation) return {creditBalance: FieldValue.increment(-ledger.credits)};
+  if (!Number.isSafeInteger(allocation.paidDebit) || allocation.paidDebit < 0 ||
+      !Number.isSafeInteger(allocation.trialDebit) || allocation.trialDebit < 0 ||
+      allocation.paidDebit + allocation.trialDebit !== -ledger.credits) throw new Error("Invalid credit allocation");
+  const refund = allocateRefund(state, allocation, now);
+  return {creditBalance: FieldValue.increment(refund.paid),
+    ...(refund.trial ? {trialCreditBalance: FieldValue.increment(refund.trial)} : {})};
+}
 import { notifyAdminSafely, errorAlertReference } from "../lib/admin-email-alerts.js";
 import { configuredTelegramPilot, safeTokenMatch, telegramMessage, postTelegramMessage, generateTelegramReply } from "../lib/telegram-pilot.js";
 import { memberLinkEnabled, memberLinkAction, consumeMemberLink, memberBinding, bindingMatches, privateMemberChat } from "../lib/telegram-member-link.js";
@@ -103,7 +114,7 @@ async function reserveCredits(db, uid, requestId, hash, telegram = false, member
           throw new Error("Invalid Telegram debit; refusing unsafe refund.");
         }
         tx.set(billingRef, {
-          creditBalance: FieldValue.increment(-existing.credits),
+          ...refundFields(billingSnap.data(), existing, nowMs),
           updatedAt: FieldValue.serverTimestamp()
         }, { merge: true });
         tx.set(ledgerRef, {
@@ -177,7 +188,8 @@ async function reserveCredits(db, uid, requestId, hash, telegram = false, member
 
     const current = billingSnap.exists ? Number(billingSnap.data()?.creditBalance ?? 0) : 0;
     const balance = Number.isFinite(current) && current >= 0 ? Math.floor(current) : 0;
-    if (balance < CREDIT_COST) {
+    const debit = allocateDebit({...billingSnap.data(), creditBalance: balance}, CREDIT_COST, nowMs);
+    if (!debit) {
       // Deduplicate even the free insufficient-Credits notice, without adding
       // a financial ledger entry or changing the balance.
       if (noticeRef) {
@@ -187,12 +199,14 @@ async function reserveCredits(db, uid, requestId, hash, telegram = false, member
     }
 
     tx.set(billingRef, {
-      creditBalance: balance - CREDIT_COST,
+      creditBalance: balance - debit.paidDebit,
+      ...(debit.trialDebit ? {trialCreditBalance: availableTrial(billingSnap.data(), nowMs) - debit.trialDebit} : {}),
       updatedAt: FieldValue.serverTimestamp()
     }, { merge: true });
     tx.set(ledgerRef, {
       type: "ai_reply_usage",
       credits: -CREDIT_COST,
+      creditAllocation: debit,
       requestHash: hash,
       status: "processing",
       leaseToken,
@@ -204,7 +218,7 @@ async function reserveCredits(db, uid, requestId, hash, telegram = false, member
       refundedAt: FieldValue.delete()
     }, { merge: true });
     if (cacheSnap.exists) tx.delete(cacheRef);
-    return { reserved: true, balance: balance - CREDIT_COST, leaseToken };
+    return { reserved: true, balance: balance + availableTrial(billingSnap.data(), nowMs) - CREDIT_COST, leaseToken };
   });
 }
 
@@ -223,10 +237,10 @@ async function refundCredits(db, uid, requestId, reason, leaseToken) {
         !Number.isSafeInteger(debitedCredits) || debitedCredits >= 0) {
       throw new Error("The original AI reply debit is invalid; refusing to issue an unsafe refund.");
     }
-    const refundAmount = Math.abs(debitedCredits);
+    const billingSnap = await tx.get(billingRef);
 
     tx.set(billingRef, {
-      creditBalance: FieldValue.increment(refundAmount),
+      ...refundFields(billingSnap.data(), ledger, Date.now()),
       updatedAt: FieldValue.serverTimestamp()
     }, { merge: true });
     tx.set(ledgerRef, {

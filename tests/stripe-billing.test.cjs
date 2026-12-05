@@ -12,6 +12,8 @@ function load(file, env = {}) {
     FieldValue: { increment: n => ({ increment: n }), serverTimestamp: () => 'timestamp', delete: () => null } });
   const helper = fs.readFileSync('lib/billing-environment.js', 'utf8').replace(/^export /gm, '');
   vm.runInContext(helper, context);
+  const trialCredits = fs.readFileSync('lib/subscription-trial-credits.mjs', 'utf8').replace(/^export /gm, '');
+  vm.runInContext(trialCredits, context);
   if (file === 'api/stripe-webhook.js' || file === 'lib/stripe-adjustments.js') {
     const adjustments = fs.readFileSync('lib/stripe-adjustments.js', 'utf8').replace(/^import .*;\n/gm, '').replace(/^export /gm, '');
     vm.runInContext(adjustments, context);
@@ -585,7 +587,7 @@ test('subscription and live payment gates remain explicit before deployment', ()
   assert.match(environment, /STRIPE_LIVE_CHECKOUT_ENABLED/);
 });
 
-test('three-day subscription trial is opt-in and requires payment method', () => {
+test('subscription trial is opt-in, defaults to three days and supports seven days', () => {
   const checkout = fs.readFileSync('api/stripe-checkout.js', 'utf8');
   assert.match(checkout, /STRIPE_SUBSCRIPTION_TRIAL_ENABLED === "true"/);
   assert.match(checkout, /trial_period_days: 3/);

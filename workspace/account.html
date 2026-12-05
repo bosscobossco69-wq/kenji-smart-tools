@@ -36,7 +36,7 @@ footer{margin-top:32px;color:var(--muted);font-size:.82rem}
 <article class="card"><h2>Account email</h2><div class="value" id="email">Checking…</div></article>
 <article class="card"><h2>Email verification</h2><div class="value" id="verified">Checking…</div></article>
 <article class="card"><h2>Workspace plan</h2><div class="value" id="planStatus">Checking…</div><p class="muted" id="planNote">Checking your subscription status.</p></article>
-<article class="card"><h2>AI Credits</h2><div class="value" id="creditBalance">Loading…</div><p class="muted">Available Credits in your Workspace account.</p><p class="muted" id="signupCreditNote" hidden></p></article>
+<article class="card"><h2>AI Credits</h2><div class="value" id="creditBalance">Loading…</div><p class="muted">Available Credits in your Workspace account.</p><p class="muted" id="trialCreditNote" hidden></p><p class="muted" id="signupCreditNote" hidden></p></article>
 </section>
 <section class="grid">
 <article class="card"><h2>Profile</h2><label for="displayName">Display name</label><p><input id="displayName" maxlength="80" style="width:100%;padding:11px;border-radius:9px;border:1px solid #405875;background:#091526;color:white"></p><button id="save" type="button">Save name</button></article>
@@ -75,7 +75,11 @@ const notice=(message,isError=false)=>{el("notice").textContent=message;el("noti
     const response=await fetch("/api/account-billing",{method:"GET",headers:{Authorization:"Bearer "+token},cache:"no-store"});
     const data=await response.json().catch(()=>({}));
     if(!response.ok)throw new Error(data.error||"Could not load billing details.");
-    const credits=Number(data.creditBalance);
+    const credits=Number(data.totalAvailableCredits ?? data.creditBalance);
+    const trial=Number(data.trialCreditBalance || 0);
+    const note=el("trialCreditNote");
+    note.hidden=!(Number.isFinite(trial)&&trial>0);
+    note.textContent=note.hidden?"":`${trial.toLocaleString("en-US")} trial Credits · ${Number(data.creditBalance || 0).toLocaleString("en-US")} regular Credits · Trial expires ${new Date(data.trialCreditExpiresAtMs).toLocaleString()}`;
     el("creditBalance").textContent=(Number.isFinite(credits)?Math.max(0,Math.floor(credits)):0).toLocaleString("en-US");
     const signupNotes={granted:"Your one-time free trial Credits have been added. No payment or subscription is required.",not_configured:"Signup Credits are not currently enabled.",already_granted:"The one-time signup Credits were already issued.",existing_billing:"Existing billing activity or status prevents a new signup grant.",date_unavailable:"Account creation date could not be verified.",account_unavailable:"This account is not eligible for a signup grant."};
     const signupNote=signupNotes[data.signupCreditStatus];
@@ -95,6 +99,7 @@ const notice=(message,isError=false)=>{el("notice").textContent=message;el("noti
     el("planNote").textContent=active?"Your subscription is active.":"No active subscription is linked to this account.";if(f.auth.currentUser?.uid===user.uid){window.dispatchEvent(new CustomEvent("kenji:feedback-success",{detail:{feature:"account"}}));}
    }catch(error){
     el("creditBalance").textContent="Unavailable";
+    el("trialCreditNote").hidden=true;
     el("planStatus").textContent="Unable to verify";
     el("planNote").textContent="Billing details could not be loaded. Please refresh or contact support.";
    }
