@@ -113,7 +113,7 @@ html.workspace-embed .ai-reply-page{background:#07111f}html.workspace-embed .ai-
 <div class="chat-panel">
 <div class="chat-top"><div class="chat-mark" aria-hidden="true">KJ</div><div><h2>AI &amp; K J</h2><p>Customer reply assistant · Drafts for your review</p></div></div>
 <div id="chat-log" class="chat-log" role="log" aria-label="Conversation" aria-live="polite" aria-relevant="additions"><div class="bubble assistant">Hello! Paste a customer question or tell me how you'd like to reply. I'll help you draft a response.<small>English customer replies · 1 AI Credit per successful response</small></div></div>
-<div class="chat-controls"><span class="notice" style="margin:0">Replies are drafts. Check facts before sending to customers.</span><button class="secondary" id="clear-chat" type="button">New chat</button></div>
+<div class="chat-controls"><button class="secondary" id="history-toggle" type="button" aria-expanded="false">History</button><div id="chat-history" hidden style="flex-basis:100%"><label for="history-search">Search conversations</label><input id="history-search" type="search" style="width:100%;padding:10px" placeholder="Search history"><div id="history-list"></div><button type="button" class="secondary" id="history-delete">Delete saved conversations</button></div><span class="notice" style="margin:0">Replies are drafts. Check facts before sending to customers.</span><button class="secondary" id="clear-chat" type="button">New chat</button></div>
 <form id="chat-form" class="chat-form"><label for="chat-input" class="sr-only">Message AI &amp; K J</label><textarea id="chat-input" maxlength="1200" rows="1" placeholder="Message AI &amp; K J..." aria-label="Message AI & K J" required></textarea><div class="composer-footer"><span class="composer-hint">Enter to send · Shift+Enter for new line</span><button id="send-chat" class="primary" type="submit" aria-label="Send message" title="Send message">↑</button></div></form>
 <div class="chat-meta">
 <p id="credit-balance" class="notice" aria-live="polite">Sign in to check your available AI Credits.</p>
@@ -143,6 +143,14 @@ let currentUser=null;
 let pending=false;
 let turns=[];
 let pendingRequest=null;
+let conversationId=null;
+const historyKey=()=>currentUser?.emailVerified?"kenji.chat.history.v1."+currentUser.uid:null;
+function readHistory(){try{const key=historyKey();const data=key?JSON.parse(localStorage.getItem(key)||"[]"):[];return Array.isArray(data)?data.filter(x=>x&&typeof x.id==="string"&&Array.isArray(x.turns)):[];}catch{return [];}}
+function saveHistory(){const key=historyKey();if(!key||!turns.length)return;try{conversationId ||= crypto.randomUUID();const entries=readHistory().filter(x=>x.id!==conversationId);entries.unshift({id:conversationId,title:turns[0].user.slice(0,80),turns:turns.slice(-4),updated:Date.now()});localStorage.setItem(key,JSON.stringify(entries.slice(0,30)));renderHistory();}catch{setStatus("Reply ready; local history could not be saved.",true);}}
+function renderHistory(){const list=$("history-list");list.replaceChildren();const q=$("history-search").value.toLowerCase();for(const entry of readHistory()){if(!JSON.stringify(entry.turns).toLowerCase().includes(q))continue;const b=document.createElement("button");b.type="button";b.className="secondary";b.style.cssText="display:block;width:100%;text-align:start;margin:6px 0;overflow-wrap:anywhere";b.textContent=entry.title;b.addEventListener("click",()=>{if(pending||!historyKey())return;conversationId=entry.id;pendingRequest=null;turns=entry.turns.slice(-4);log.replaceChildren();for(const turn of turns){bubble("user",turn.user);bubble("assistant",turn.reply,true);}input.value="";resizeComposer();setStatus("Saved conversation opened.");});list.append(b);}}
+$("history-toggle").addEventListener("click",()=>{const panel=$("chat-history");panel.hidden=!panel.hidden;$("history-toggle").setAttribute("aria-expanded",String(!panel.hidden));if(!panel.hidden)renderHistory();});
+$("history-search").addEventListener("input",renderHistory);
+$("history-delete").addEventListener("click",()=>{const key=historyKey();if(!key||pending||!confirm("Delete all saved conversations for this account on this browser?"))return;try{localStorage.removeItem(key);resetChat();renderHistory();}catch{setStatus("Unable to delete local history.",true);}});
 const setStatus=(text,error=false)=>{$("status").textContent=text;$("status").style.color=error?"#ffabab":"#d6b88c";};
 function bubble(kind,message,copyable=false){
  const node=document.createElement("div");node.className="bubble "+kind;
@@ -159,7 +167,7 @@ function bubble(kind,message,copyable=false){
  log.append(node);log.scrollTop=log.scrollHeight;return node;
 }
 function resetChat(){
- turns=[];pendingRequest=null;log.replaceChildren();
+ turns=[];pendingRequest=null;conversationId=null;log.replaceChildren();
  bubble("assistant","Hello! Paste a customer question or tell me how you'd like to reply. I'll help you draft a response.");
  input.value="";resizeComposer();setStatus("New chat started.");
 }
@@ -183,7 +191,7 @@ await authReady;
 onAuthStateChanged(auth,user=>{
  const previousUid=currentUser?.uid;
  currentUser=user;
- if(previousUid&&previousUid!==user?.uid)resetChat();
+ if(previousUid&&previousUid!==user?.uid){resetChat();$("history-search").value="";$("chat-history").hidden=true;$("history-toggle").setAttribute("aria-expanded","false");}renderHistory();
  setSending(pending);
  void refreshBalance(user);
  if(!user?.emailVerified)setStatus("Sign in with a verified email to chat.",true);
@@ -220,7 +228,7 @@ async function submitMessage(){
   if(auth.currentUser?.uid!==userUid){throw new Error("Account changed. Start a new chat.");}
   placeholder.remove();bubble("assistant",data.reply,true);
   turns.push({user:message,reply:data.reply});if(turns.length>4)turns=turns.slice(-4);
-  pendingRequest=null;setStatus("Reply ready. "+(data.cached?"No additional Credit used.":(data.creditCost||1)+" AI Credit used."));window.dispatchEvent(new CustomEvent("kenji:feedback-success",{detail:{feature:"ai_reply"}}));
+  pendingRequest=null;setStatus("Reply ready. "+(data.cached?"No additional Credit used.":(data.creditCost||1)+" AI Credit used."));saveHistory();window.dispatchEvent(new CustomEvent("kenji:feedback-success",{detail:{feature:"ai_reply"}}));
  }catch(error){
   placeholder.querySelector(".bubble-text").textContent="Reply unavailable: "+(error.message||"Please retry.");placeholder.classList.add("error");
   input.value=message;resizeComposer();sent.remove();
