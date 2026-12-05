@@ -145,9 +145,10 @@ let turns=[];
 let pendingRequest=null;
 let conversationId=null;
 const historyKey=()=>currentUser?.emailVerified?"kenji.chat.history.v1."+currentUser.uid:null;
+function publishHistory(){if(window.parent!==window)window.parent.postMessage({type:"kenji:history",entries:readHistory().map(({id,title})=>({id,title})),activeId:conversationId},location.origin);}
 function readHistory(){try{const key=historyKey();const data=key?JSON.parse(localStorage.getItem(key)||"[]"):[];return Array.isArray(data)?data.filter(x=>x&&typeof x.id==="string"&&Array.isArray(x.turns)):[];}catch{return [];}}
 function saveHistory(){const key=historyKey();if(!key||!turns.length)return;try{conversationId ||= crypto.randomUUID();const entries=readHistory().filter(x=>x.id!==conversationId);entries.unshift({id:conversationId,title:turns[0].user.slice(0,80),turns:turns.slice(-4),updated:Date.now()});localStorage.setItem(key,JSON.stringify(entries.slice(0,30)));renderHistory();}catch{setStatus("Reply ready; local history could not be saved.",true);}}
-function renderHistory(){const list=$("history-list");list.replaceChildren();const q=$("history-search").value.toLowerCase();for(const entry of readHistory()){if(!JSON.stringify(entry.turns).toLowerCase().includes(q))continue;const b=document.createElement("button");b.type="button";b.className="secondary";b.style.cssText="display:block;width:100%;text-align:start;margin:6px 0;overflow-wrap:anywhere";b.textContent=entry.title;b.addEventListener("click",()=>{if(pending||!historyKey())return;conversationId=entry.id;pendingRequest=null;turns=entry.turns.slice(-4);log.replaceChildren();for(const turn of turns){bubble("user",turn.user);bubble("assistant",turn.reply,true);}input.value="";resizeComposer();setStatus("Saved conversation opened.");});list.append(b);}}
+function renderHistory(){publishHistory();const list=$("history-list");list.replaceChildren();const q=$("history-search").value.toLowerCase();for(const entry of readHistory()){if(!JSON.stringify(entry.turns).toLowerCase().includes(q))continue;const b=document.createElement("button");b.type="button";b.className="secondary";b.style.cssText="display:block;width:100%;text-align:start;margin:6px 0;overflow-wrap:anywhere";b.textContent=entry.title;b.addEventListener("click",()=>{if(pending||!historyKey())return;conversationId=entry.id;pendingRequest=null;turns=entry.turns.slice(-4);log.replaceChildren();for(const turn of turns){bubble("user",turn.user);bubble("assistant",turn.reply,true);}input.value="";resizeComposer();setStatus("Saved conversation opened.");});list.append(b);}}
 $("history-toggle").addEventListener("click",()=>{const panel=$("chat-history");panel.hidden=!panel.hidden;$("history-toggle").setAttribute("aria-expanded",String(!panel.hidden));if(!panel.hidden)renderHistory();});
 $("history-search").addEventListener("input",renderHistory);
 $("history-delete").addEventListener("click",()=>{const key=historyKey();if(!key||pending||!confirm("Delete all saved conversations for this account on this browser?"))return;try{localStorage.removeItem(key);resetChat();renderHistory();}catch{setStatus("Unable to delete local history.",true);}});
@@ -169,7 +170,7 @@ function bubble(kind,message,copyable=false){
 function resetChat(){
  turns=[];pendingRequest=null;conversationId=null;log.replaceChildren();
  bubble("assistant","Hello! Paste a customer question or tell me how you'd like to reply. I'll help you draft a response.");
- input.value="";resizeComposer();setStatus("New chat started.");
+ input.value="";resizeComposer();setStatus("New chat started.");publishHistory();
 }
 function setSending(busy){pending=busy;send.disabled=busy||!currentUser?.emailVerified;send.textContent=busy?"…":"↑";send.setAttribute("aria-label",busy?"Sending message":"Send message");}
 async function refreshBalance(user){
@@ -187,6 +188,7 @@ async function refreshBalance(user){
   label.textContent=Number.isSafeInteger(count)&&count>=0?"Available AI Credits: "+count.toLocaleString("en-US"):"Credit balance unavailable.";
  }catch{if(auth.currentUser?.uid===user.uid)label.textContent="Unable to refresh Credits balance. See Billing Center.";}
 }
+window.addEventListener("message",event=>{if(event.origin!==location.origin||event.source!==window.parent||!currentUser?.emailVerified||pending)return;const data=event.data;if(data?.type==="kenji:new-chat"){resetChat();}else if(data?.type==="kenji:history-request"){publishHistory();}else if(data?.type==="kenji:open-chat"){const entry=readHistory().find(x=>x.id===data.id);if(!entry)return;conversationId=entry.id;pendingRequest=null;turns=entry.turns.slice(-4);log.replaceChildren();for(const turn of turns){bubble("user",turn.user);bubble("assistant",turn.reply,true);}input.value="";resizeComposer();publishHistory();}});
 await authReady;
 onAuthStateChanged(auth,user=>{
  const previousUid=currentUser?.uid;
