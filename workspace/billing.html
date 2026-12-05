@@ -115,8 +115,14 @@ a{color:var(--cyan);text-decoration:none}.shell{width:min(1160px,calc(100% - 32p
 <script>
 const monthly=document.getElementById("monthly"),annual=document.getElementById("annual"),quarterly=document.getElementById("quarterly");
 // Fail closed until server-verified billing capabilities are available.
+let quarterlyAvailable=false;
 const previewQuarterly=false;
-quarterly.hidden=!previewQuarterly;
+quarterly.hidden=!quarterlyAvailable;
+window.addEventListener("kenji:billing-capabilities",event=>{
+ quarterlyAvailable=event.detail?.quarterlyConfigured===true;
+ quarterly.hidden=!quarterlyAvailable;
+ if(!quarterlyAvailable && quarterly.getAttribute("aria-pressed")==="true")monthly.click();
+});
 document.getElementById("preview-offer").hidden=!previewQuarterly;
 function setPeriod(period){
  for(const [button,value] of [[monthly,"monthly"],[annual,"yearly"],[quarterly,"quarterly"]])button.setAttribute("aria-pressed",String(period===value));
@@ -132,7 +138,7 @@ function setPeriod(period){
 setPeriod("monthly");
 monthly.addEventListener("click",()=>setPeriod("monthly"));
 annual.addEventListener("click",()=>setPeriod("yearly"));
-quarterly.addEventListener("click",()=>{if(previewQuarterly)setPeriod("quarterly");});
+quarterly.addEventListener("click",()=>{if(quarterlyAvailable)setPeriod("quarterly");});
 </script>
 <script type="module">
 import {auth,authReady,onAuthStateChanged,signOut} from "./firebase-auth.js";
@@ -211,8 +217,21 @@ document.querySelectorAll(".credit-pack-btn").forEach(button=>button.addEventLis
  }catch(error){showCheckoutError(button,error.message||"Unable to start Credits checkout. Please try again.");button.dataset.loading="false";button.textContent="Buy Credits securely";refreshCheckoutButtons();}
 }));
 await authReady;
-onAuthStateChanged(auth,user=>{
+let billingCapabilityRequest=0;
+onAuthStateChanged(auth,async user=>{
+ const request=++billingCapabilityRequest;
  currentUser=user;
+ window.dispatchEvent(new CustomEvent("kenji:billing-capabilities",{detail:{}}));
+ if(user?.emailVerified){
+  try{
+   const token=await user.getIdToken(true);
+   const response=await fetch("/api/account-billing",{headers:{Authorization:"Bearer "+token},cache:"no-store"});
+   const data=await response.json();
+   if(request!==billingCapabilityRequest || currentUser?.uid!==user.uid)return;
+   if(response.ok){window.dispatchEvent(new CustomEvent("kenji:billing-capabilities",{detail:data.billingCapabilities||{}}));if(pricingChoice?.[2]==="quarterly"&&!quarterlyButton.hidden)quarterlyButton.click();}
+  }catch{}
+ }
+ if(request!==billingCapabilityRequest)return;
  if(pricingChoice&&!user){signInFor(location.hash);return;}
  if(pricingChoice&&user&&!user.emailVerified){rememberChoice(location.hash);setNotice("Verify your email in My account before purchasing.");}
  if(!nav)return;
@@ -233,12 +252,12 @@ onAuthStateChanged(auth,user=>{
  const plan=Object.hasOwn(aliases,raw)?aliases[raw]:null;
  const promo=params.get("promo")==="40off";
  const banner=document.getElementById("kenjiPromoBanner");
- const preview=location.hostname.endsWith(".vercel.app");
+ 
  if(plan){
  const card=document.querySelector('.plan-card[data-plan="'+plan+'"]');
  if(card){card.classList.add("is-selected");const button=card.querySelector(".checkout-btn");if(button)button.setAttribute("aria-label","Subscribe to selected plan");requestAnimationFrame(()=>card.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"center"}));}
  }
- if(plan||promo){banner.hidden=false;banner.textContent=(plan?"Selected · "+({lite:"Lite",pro:"Pro",pro_plus:"Pro+",ultra:"Ultra"}[plan]):"Membership offer")+(promo?(preview?" · 40% offer requested; confirm at checkout":" · Check available offers at checkout"):"");}
+ if(plan||promo){banner.hidden=false;banner.textContent=(plan?"Selected · "+({lite:"Lite",pro:"Pro",pro_plus:"Pro+",ultra:"Ultra"}[plan]):"Membership offer")+(promo?" · Check available offers at checkout":"");}
 })();
 </script>
 </body>
