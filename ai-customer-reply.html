@@ -76,7 +76,7 @@ body.ai-reply-page{min-height:100vh;margin:0;background:#09151f;color:#f4efe6;fo
 .ai-reply-page .chat-form textarea:disabled{opacity:.65}
 @media(max-width:600px){.ai-reply-page .hero{padding:24px 0 16px}.ai-reply-page .chat-log{height:49vh;min-height:240px;padding:14px}.ai-reply-page .bubble{max-width:96%}.ai-reply-page .chat-top{padding:12px}.ai-reply-page .chat-form{margin:10px 10px 8px;padding:10px 12px 8px;border-radius:22px}.ai-reply-page .composer-hint{font-size:.7rem}}
 
-</style>
+html.workspace-embed .ai-reply-page{background:#07111f}html.workspace-embed .ai-shell{width:100%;max-width:none}html.workspace-embed header.nav,html.workspace-embed .hero,html.workspace-embed main>section[aria-labelledby]{display:none}html.workspace-embed .chat-layout{max-width:none;margin:0;padding:0}html.workspace-embed .chat-panel{border-radius:16px;background:#101d31}html.workspace-embed .chat-log{height:clamp(240px,calc(100dvh - 310px),650px)}html.workspace-embed .chat-form{position:sticky;bottom:0;z-index:2;background:#101d31}html.workspace-embed .chat-meta{padding-bottom:8px}html.workspace-embed .chat-meta p{margin:6px 0}</style>
   <link rel="stylesheet" href="/assets/kenji-brand-system.css">
 
 <script type="application/ld+json">
@@ -101,7 +101,7 @@ body.ai-reply-page{min-height:100vh;margin:0;background:#09151f;color:#f4efe6;fo
 </script>
 <link rel="stylesheet" href="/assets/kenji-feedback.css">
 <link rel="stylesheet" href="/assets/kenji-member-gate.css">
-</head>
+<script>if(new URLSearchParams(location.search).get("workspace")==="1" && window.parent!==window)document.documentElement.classList.add("workspace-embed");</script></head>
 <body class="ai-reply-page">
 <header class="ai-shell nav">
 <a class="brand" href="/workspace/"><b>KENJI</b> AI WORKSPACE</a>
