@@ -73,6 +73,7 @@ a{color:var(--cyan);text-decoration:none}.shell{width:min(1160px,calc(100% - 32p
 </section>
 <section class="section" aria-labelledby="plans-title">
 <div class="row" style="margin-bottom:17px">
+<section id="membershipIntro" hidden style="margin:16px 0;padding:20px;border:1px solid #C9A66B;border-radius:16px;background:#142D33;color:white"><h2>Welcome to AI Mode</h2><p>Explore membership plans and choose the billing period that suits you. Annual plans offer lower equivalent monthly pricing. Any available trial and discount will be confirmed at checkout. Subscriptions renew automatically until cancelled.</p><a href="/workspace/" style="color:#E5C58A;text-decoration:underline">Skip for now · Continue to AI Workspace</a></section>
 <div><h2 id="plans-title">Workspace plans · Subscribe</h2><div class="muted">Choose a recurring AI Credits plan below. Your selected available billing period applies at checkout. Plans renew automatically until cancelled; upcoming team features are not included.</div></div>
 <div class="switch" role="group" aria-label="Billing period">
 <button type="button" id="monthly" aria-pressed="true">Monthly</button>
@@ -143,6 +144,7 @@ quarterly.addEventListener("click",()=>{if(quarterlyAvailable)setPeriod("quarter
 <script type="module">
 import {auth,authReady,onAuthStateChanged,signOut} from "./firebase-auth.js";
 const nav=document.getElementById("billingNav");
+if(new URLSearchParams(location.search).get("onboarding")==="1"){document.getElementById("membershipIntro").hidden=false;document.getElementById("annual").click();}
 const notice=document.getElementById("billingNotice");
 const monthlyButton=document.getElementById("monthly");
 const annualButton=document.getElementById("annual");
