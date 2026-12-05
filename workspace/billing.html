@@ -60,7 +60,7 @@ a{color:var(--cyan);text-decoration:none}.shell{width:min(1160px,calc(100% - 32p
 <section class="hero">
 <div class="eyebrow">Billing & Credits</div>
 <h1>Choose how your team works with AI.</h1>
-<p class="muted">Buy Credits for AI replies or choose a monthly or yearly AI Credits plan. Plans include AI Credits for reply drafting, not team seats or automated messaging.</p>
+<p class="muted">Buy Credits for AI replies or choose an available recurring AI Credits plan. Plans include AI Credits for reply drafting, not team seats or automated messaging.</p>
 </section>
 <section aria-labelledby="credits-title">
 <h2 id="credits-title">Buy Credits</h2><p class="muted">One-time purchase. No subscription or automatic renewal. Available now.</p>
@@ -73,7 +73,7 @@ a{color:var(--cyan);text-decoration:none}.shell{width:min(1160px,calc(100% - 32p
 </section>
 <section class="section" aria-labelledby="plans-title">
 <div class="row" style="margin-bottom:17px">
-<div><h2 id="plans-title">Workspace plans · Subscribe</h2><div class="muted">Choose a recurring AI Credits plan below. Your selected monthly or yearly billing period applies at checkout. Plans renew automatically until cancelled; upcoming team features are not included.</div></div>
+<div><h2 id="plans-title">Workspace plans · Subscribe</h2><div class="muted">Choose a recurring AI Credits plan below. Your selected available billing period applies at checkout. Plans renew automatically until cancelled; upcoming team features are not included.</div></div>
 <div class="switch" role="group" aria-label="Billing period">
 <button type="button" id="monthly" aria-pressed="true">Monthly</button>
 <button type="button" id="quarterly" aria-pressed="false" hidden>Quarterly</button>
@@ -114,7 +114,8 @@ a{color:var(--cyan);text-decoration:none}.shell{width:min(1160px,calc(100% - 32p
 </div>
 <script>
 const monthly=document.getElementById("monthly"),annual=document.getElementById("annual"),quarterly=document.getElementById("quarterly");
-const previewQuarterly=location.hostname.endsWith(".vercel.app");
+// Fail closed until server-verified billing capabilities are available.
+const previewQuarterly=false;
 quarterly.hidden=!previewQuarterly;
 document.getElementById("preview-offer").hidden=!previewQuarterly;
 function setPeriod(period){
