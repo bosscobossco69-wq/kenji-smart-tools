@@ -404,3 +404,12 @@ html body .kenji-official-brand img.kenji-official-logo{display:block!important;
     align-self: center !important;
   }
 }
+
+/* Dark account surfaces: override legacy paper cards without changing document previews. */
+html body.account-page main .grid:nth-of-type(2) .card{background:#17343d!important;background-image:none!important;border:1px solid #36525b!important;box-shadow:none!important;color:#f4f7f8!important}
+html body.account-page main .grid:nth-of-type(2) .card :is(h1,h2,h3,label,span,small,strong){color:#f4f7f8!important;-webkit-text-fill-color:#f4f7f8!important}
+html body.account-page main .grid:nth-of-type(2) .card :is(p,.muted){color:#b8cdd1!important;-webkit-text-fill-color:#b8cdd1!important}
+html body.account-page main .grid:nth-of-type(2) .card :is(input:not([type=checkbox]),textarea){background:#0d2027!important;color:#f4f7f8!important;-webkit-text-fill-color:#f4f7f8!important;border-color:#59747b!important;color-scheme:dark}
+html body.account-page main .grid:nth-of-type(2) .card button{background:#142d33!important;background-image:none!important;color:#f4f7f8!important;-webkit-text-fill-color:#f4f7f8!important;border:1px solid #a48b5e!important}
+@media(max-width:760px){html body.account-page main{width:calc(100% - 24px)!important;max-width:none!important;padding:12px!important;margin:18px auto!important}html body.account-page main .grid{grid-template-columns:minmax(0,1fr)!important}}
+html body.kenji-home-3d #home.hero{background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;outline:none!important}
