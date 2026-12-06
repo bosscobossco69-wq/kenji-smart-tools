@@ -196,6 +196,30 @@ if(checkoutResult==="success" || checkoutResult==="credits-success"){
 }else if(checkoutResult==="cancelled"){
  setNotice("Checkout was cancelled. No Credits were added.");
 }
+let offerCheckSequence=0;
+async function refreshPersonalOffers(){
+ const sequence=++offerCheckSequence;
+ const user=currentUser, period=selectedPeriod;
+ const buttons=[...document.querySelectorAll(".checkout-btn")];
+ for(const button of buttons){delete button.dataset.trialEligible;if(button.dataset.loading!=="true")button.textContent=offerConfigured?"Check free trial eligibility":"Subscribe securely";}
+ if(!offerConfigured||!user?.emailVerified)return;
+ try{
+ const token=await user.getIdToken();
+ await Promise.all(buttons.map(async button=>{
+ try{
+ const response=await fetch("/api/stripe-checkout",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({action:"offer_eligibility",planId:button.dataset.plan,interval:period})});
+ const data=await response.json();
+ if(sequence!==offerCheckSequence||currentUser?.uid!==user.uid||selectedPeriod!==period||button.dataset.loading==="true")return;
+ const eligible=response.ok&&data.trialEligible===true&&data.discountEligible===true;
+ button.dataset.trialEligible=String(eligible);
+ button.textContent=eligible?"Start Free Trial":"Subscribe securely";
+ button.setAttribute("aria-label",button.textContent+" · "+button.dataset.plan);
+ }catch{}
+ }));
+ }catch{}
+}
+window.addEventListener("kenji:billing-capabilities",()=>{void refreshPersonalOffers();});
+for(const button of [monthlyButton,annualButton,quarterlyButton])button.addEventListener("click",()=>{void refreshPersonalOffers();});
 function refreshCheckoutButtons(){document.querySelectorAll(".checkout-btn,.credit-pack-btn").forEach(button=>{button.disabled=button.dataset.loading==="true";button.style.cursor=button.disabled?"not-allowed":"pointer";button.style.opacity=button.disabled?".65":"1";});}
 document.querySelectorAll(".checkout-btn").forEach(button=>button.addEventListener("click",async()=>{
  if(!currentUser){signInFor("#plan-"+button.dataset.plan+"-"+selectedPeriod);return;}if(!currentUser.emailVerified){rememberChoice("#plan-"+button.dataset.plan+"-"+selectedPeriod);showCheckoutError(button,"Please verify your email address before checkout. Open your account to finish verification.");return;}
@@ -203,7 +227,7 @@ document.querySelectorAll(".checkout-btn").forEach(button=>button.addEventListen
  button.dataset.loading="true";button.textContent="Creating secure checkout…";setCheckoutFeedback(button,"Connecting securely to Stripe…");refreshCheckoutButtons();
  try{
   const idToken=await currentUser.getIdToken(true);
-  const response=await fetch("/api/stripe-checkout",{method:"POST",headers:{"Content-Type":"application/json","Authorization":`Bearer ${idToken}`},body:JSON.stringify({planId:button.dataset.plan,interval:requestedPeriod})});
+  const response=await fetch("/api/stripe-checkout",{method:"POST",headers:{"Content-Type":"application/json","Authorization":`Bearer ${idToken}`},body:JSON.stringify({planId:button.dataset.plan,interval:requestedPeriod,requireWelcomeOffer:button.dataset.trialEligible==="true"})});
   const result=await response.json().catch(()=>({}));
   if(!response.ok || typeof result.url!=="string")throw new Error(result.error||"Checkout is not configured for this plan yet.");
   if(!result.url.startsWith("https://checkout.stripe.com/"))throw new Error("Stripe returned an unexpected checkout address.");
