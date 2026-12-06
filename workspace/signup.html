@@ -6,6 +6,8 @@
 <script>document.getElementById("passwordToggle").addEventListener("click",function(){const p=document.getElementById("password");const visible=p.type==="password";p.type=visible?"text":"password";this.setAttribute("aria-pressed",String(visible));this.setAttribute("aria-label",visible?"Hide password":"Show password");});</script>
 <script type="module">
 import {auth,authReady,signInWithEmailAndPassword,sendEmailVerification,signOut,GoogleAuthProvider,signInWithPopup,reload,friendlyAuthError} from "./firebase-auth.js";
+let returnTarget;
+function freeReturn(){if(returnTarget)return returnTarget;try{const p=sessionStorage.getItem("kenji-free-return");sessionStorage.removeItem("kenji-free-return");if(p&&/^\/(?:browser-tools|age-calculator|case-converter|json-formatter|password-generator|percentage-calculator|tip-calculator|unit-converter|word-counter)\.html(?:[?#]|$)/.test(p))return returnTarget=p;}catch{}return returnTarget="/workspace/account.html";}
 const form=document.getElementById("signupForm"),button=document.getElementById("submitButton"),message=document.getElementById("formMessage"),googleButton=document.getElementById("googleButton");
 let humanToken="",widgetId=null;
 const humanStatus=document.getElementById("humanStatus");
@@ -44,7 +46,7 @@ googleButton.addEventListener("click",async()=>{
   await reload(credential.user);
   if(!credential.user.email||!credential.user.emailVerified){await signOut(auth);showMessage("Google did not return a verified email address. If you already registered with email and password, sign in using those details. Do not create another account. If you use Google, try the correct Google account or contact support.",true);return;}
   track("Signup Google Authenticated");
-  location.assign("/workspace/account.html");
+  location.replace(freeReturn());
  }catch(error){if(error?.code==="auth/account-exists-with-different-credential"){showMessage("Google did not return a verified email address. If you already registered with email and password, sign in using those details. Do not create another account. If you use Google, try the correct Google account or contact support.",true);}else{showMessage(friendlyAuthError(error),true);}}
  finally{googleButton.disabled=false;googleButton.removeAttribute("aria-busy");}
 });
