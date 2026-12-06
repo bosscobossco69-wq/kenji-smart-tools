@@ -9,12 +9,13 @@ import {auth,authReady,onAuthStateChanged,signInWithEmailAndPassword,sendEmailVe
 const form=document.getElementById("loginForm"),button=document.getElementById("submitButton"),message=document.getElementById("formMessage"),resend=document.getElementById("resendButton");
 let unverifiedUser=null;
 const googleButton=document.getElementById("googleButton");
+function freeReturn(){try{const p=sessionStorage.getItem("kenji-free-return");sessionStorage.removeItem("kenji-free-return");if(p&&/^\/(?:browser-tools|age-calculator|case-converter|json-formatter|password-generator|percentage-calculator|tip-calculator|unit-converter|word-counter)\.html(?:[?#]|$)/.test(p))return p;}catch{}return "/workspace/account.html";}
 await authReady;
 onAuthStateChanged(auth,user=>{
  if(user && user.emailVerified){
   message.textContent="You are already signed in. Opening your account…";
   message.hidden=false;
-  location.replace("/workspace/account.html");
+  location.replace(freeReturn());
  }
 });
 function showMessage(text,isError=false){message.textContent=text;message.hidden=false;message.classList.toggle("error",isError);}
@@ -52,7 +53,7 @@ googleButton.addEventListener("click",async()=>{
    finally{await signOut(auth);}
    showMessage("A verification email has been sent. Open the email, verify your address, then return and continue with Google.");return;
   }
-  location.assign("/workspace/account.html");
+  location.assign(freeReturn());
  }catch(error){
   const raw=typeof error?.code==="string"?error.code:"";
   const code=/^auth\/[a-z0-9-]{1,80}$/.test(raw)?raw:"unknown";
