@@ -139,7 +139,7 @@ function setPeriod(period){
  else el.append(document.createTextNode("US$"+amount),line(" / "+unit));
  });
 }
-window.addEventListener("kenji:billing-capabilities",event=>{offerConfigured=event.detail?.trialConfigured===true && event.detail?.firstPeriodDiscountConfigured===true;setPeriod(quarterly.getAttribute("aria-pressed")==="true"?"quarterly":annual.getAttribute("aria-pressed")==="true"?"yearly":"monthly");});
+window.addEventListener("kenji:billing-capabilities",event=>{offerConfigured=event.detail?.trialConfigured===true && event.detail?.firstPeriodDiscountConfigured===true;setPeriod(quarterly.getAttribute("aria-pressed")==="true"?"quarterly":annual.getAttribute("aria-pressed")==="true"?"yearly":"monthly");document.querySelectorAll(".checkout-btn").forEach(button=>{if(button.dataset.loading!=="true"){button.textContent=offerConfigured?"Check free trial eligibility":"Subscribe securely";button.setAttribute("aria-label",button.textContent+" · "+button.dataset.plan);}});});
 setPeriod("monthly");
 monthly.addEventListener("click",()=>setPeriod("monthly"));
 annual.addEventListener("click",()=>setPeriod("yearly"));
@@ -208,7 +208,7 @@ document.querySelectorAll(".checkout-btn").forEach(button=>button.addEventListen
   if(!response.ok || typeof result.url!=="string")throw new Error(result.error||"Checkout is not configured for this plan yet.");
   if(!result.url.startsWith("https://checkout.stripe.com/"))throw new Error("Stripe returned an unexpected checkout address.");
   window.location.assign(result.url);
- }catch(error){showCheckoutError(button,error.message||"Unable to start checkout. Please try again.");button.dataset.loading="false";button.textContent="Continue to secure checkout";refreshCheckoutButtons();}
+ }catch(error){showCheckoutError(button,error.message||"Unable to start checkout. Please try again.");button.dataset.loading="false";button.textContent=offerConfigured?"Check free trial eligibility":"Continue to secure checkout";refreshCheckoutButtons();}
 }));
 document.querySelectorAll(".credit-pack-btn").forEach(button=>button.addEventListener("click",async()=>{
  if(!currentUser){signInFor("#pack-"+button.dataset.pack);return;}if(!currentUser.emailVerified){rememberChoice("#pack-"+button.dataset.pack);showCheckoutError(button,"Please verify your email address before buying Credits. Open your account to finish verification.");return;}
