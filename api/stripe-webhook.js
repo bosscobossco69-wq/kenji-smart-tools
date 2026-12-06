@@ -264,11 +264,12 @@ async function grantSubscriptionInvoice({ db, invoice, subscription, uid }) {
   const metadata = subscription.metadata || {};
   const orderId = metadata.orderId;
   const planId = metadata.planId;
-  const credits = PLAN_CREDITS[planId];
+  const baseCredits = PLAN_CREDITS[planId];
   const item = subscription.items?.data?.[0];
   const interval = item?.price?.recurring?.interval;
   const intervalCount = item?.price?.recurring?.interval_count ?? 1;
   const quarterly = interval === "month" && intervalCount === 3;
+  const credits = baseCredits * (interval === "year" ? 120 : quarterly ? 110 : 100) / 100;
   const supportedPeriod = quarterly || (["month", "year"].includes(interval) && intervalCount === 1);
   const invoicePriceIds = (invoice.lines?.data || []).map(line =>
     line.price?.id || line.pricing?.price_details?.price
@@ -323,6 +324,7 @@ async function grantSubscriptionInvoice({ db, invoice, subscription, uid }) {
         nextCreditGrantAt: addUtcMonth(periodStart),
         annualCreditGrantSubscriptionId: subscription.id,
         annualCreditGrantPlanId: planId,
+        annualCreditGrantAmount: credits,
         annualCreditGrantPeriodStart: periodStart,
         annualCreditGrantAnchorDay: periodStart.getUTCDate()
       }, { merge: true });
