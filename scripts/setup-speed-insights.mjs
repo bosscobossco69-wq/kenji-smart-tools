@@ -103,3 +103,46 @@ const offerMarker="<!-- KENJI_TOOL_MEMBERSHIP -->";
 const previewOffer=process.env.VERCEL_ENV==="preview" && process.env.STRIPE_FIRST_PERIOD_COUPON==="kenji_first40_sandbox" && process.env.STRIPE_QUARTERLY_ENABLED==="true";
 const offerHtml=offerMarker+`<style>html body #kenji-tool-offer{display:flex;justify-content:center;margin:8px auto 20px;padding:0;border:0;background:none}html body #kenji-tool-offer a{display:inline-flex!important;align-items:center;gap:6px;min-height:36px;padding:5px 10px!important;border:1px solid #e5c58a!important;border-radius:10px!important;background:#17343d!important;color:#e5c58a!important;-webkit-text-fill-color:#e5c58a!important;font:700 12px/1.2 system-ui!important;text-decoration:none!important;white-space:nowrap}html body #kenji-tool-offer strong{font-size:16px;color:#e5c58a!important;-webkit-text-fill-color:#e5c58a!important;border-right:1px solid #a48b5e;padding-right:6px}html body #kenji-tool-offer a:focus-visible{outline:2px solid #fff;outline-offset:3px}html body .related-tools{border:0!important;border-top:1px solid #36525b!important;padding-top:12px!important}</style><aside id="kenji-tool-offer" aria-label="Optional AI membership"><a data-membership-offer href="/workspace/billing.html?plan=pro" target="_top" aria-label="${previewOffer?'Preview 40% off first paid period':'Explore AI membership'}"><strong>✧ AI</strong>${previewOffer?'40% OFF':'OFFERS'}</a></aside><script type="module">import {mountMembershipOffer} from '/assets/kenji-membership-offer.mjs';</script>`;
 for(const path of offerPages){let html=readFileSync(path,"utf8");if(html.includes(offerMarker))continue;if(!/<\/body>/i.test(html))throw Error("Missing body in "+path);writeFileSync(path,html.replace(/<\/body>/i,offerHtml+"</body>"),"utf8");}
+
+/* Compact guides and responsive standalone tool surfaces. */
+const quickSteps={
+"age-calculator.html":["Enter your birth date.","Choose the reference date if needed.","Calculate your age."],
+"tip-calculator.html":["Enter the bill amount.","Choose a tip percentage and party size.","Review the total and share per person."],
+"percentage-calculator.html":["Choose a calculation.","Enter the numbers.","Review the result."],
+"word-counter.html":["Paste or type your text.","Review the live statistics.","Copy statistics if needed."],
+"json-formatter.html":["Paste your JSON.","Choose a formatting action.","Review and copy the output."],
+"password-generator.html":["Choose length and character options.","Generate a password.","Copy it securely."],
+"unit-converter.html":["Choose the units.","Enter a value.","Read the converted result."],
+"case-converter.html":["Paste your text.","Choose a letter case.","Copy the converted text."]};
+const compactMarker="<!-- KENJI_COMPACT_TOOL -->";
+const compactCss=`<style>
+html body.kenji-compact-tool:has(main>.seo-guide) main>.card{background:#17343d!important;background-image:none!important;border:1px solid #36525b!important;box-shadow:none!important;color:#f4f7f8!important}
+html body.kenji-compact-tool:has(main>.seo-guide) main>.card :is(h1,h2,h3,label,p,span,small,strong,b,.hint,output,.value){color:#f4f7f8!important;-webkit-text-fill-color:#f4f7f8!important}
+html body.kenji-compact-tool:has(main>.seo-guide) main>.card :is(input:not([type=checkbox]):not([type=radio]),select,textarea){background:#0d2027!important;color:#f4f7f8!important;-webkit-text-fill-color:#f4f7f8!important;border-color:#59747b!important;color-scheme:dark}
+html body.kenji-compact-tool:has(main>.seo-guide) main>.card :is(input,textarea)::placeholder{color:#b8cdd1!important}
+html body.kenji-compact-tool:has(main>.seo-guide) main>.card .result{background:#102a32!important;color:#f4f7f8!important;border-color:#36525b!important}
+html body.kenji-compact-tool:has(main>.seo-guide) main>.card .result :is(b,strong,output,.value){color:#e5c58a!important;-webkit-text-fill-color:#e5c58a!important}
+html body.kenji-compact-tool .seo-guide{padding:16px!important;margin:16px 0!important}
+html body.kenji-compact-tool .seo-guide summary{cursor:pointer;color:#e5c58a!important;padding:12px 0;font-weight:700}
+html body.kenji-compact-tool .seo-guide details{border-top:1px solid #36525b}
+html body.kenji-compact-tool .seo-guide h2{font-size:18px!important}
+html body.kenji-compact-tool .seo-guide li{line-height:1.5}
+#kenji-standalone-dock{display:none}
+@media(max-width:760px){html body.kenji-compact-tool{width:100%!important;max-width:none!important;min-width:0!important;margin:0!important;padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))!important}html body.kenji-compact-tool main{width:calc(100% - 24px)!important;max-width:none!important;min-width:0!important;margin:16px auto!important;padding:0!important;box-sizing:border-box!important}html body.kenji-compact-tool main>.card{padding:16px!important}#kenji-standalone-dock{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));position:fixed;bottom:0;left:0;right:0;z-index:30;background:#102a32;border-top:1px solid #36525b;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}#kenji-standalone-dock a{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:48px;color:#b8cdd1!important;font-size:12px;text-decoration:none}#kenji-standalone-dock a[aria-current]{color:#e5c58a!important;background:#25434a;border-radius:8px}}
+</style>`;
+for(const path of offerPages){
+ let html=readFileSync(path,"utf8");if(html.includes(compactMarker))continue;
+ html=html.replace(/<body([^>]*)>/i,(_,attrs)=>'<body'+(/class="/.test(attrs)?attrs.replace(/class="/,'class="kenji-compact-tool '):attrs+' class="kenji-compact-tool"')+'>');
+ const steps=quickSteps[path];
+ if(steps)html=html.replace(/(<section class="seo-guide"[^>]*>)([\s\S]*?)(<\/section>)/,(_,open,body,close)=>{
+ const related=body.match(/<p class="related-tools"[\s\S]*?<\/p>/);
+ const content=related?body.replace(related[0],""):body;
+ const faqIndex=content.search(/<h2[^>]*>Frequently asked questions<\/h2>/i);
+ const guide=faqIndex<0?content:content.slice(0,faqIndex);
+ const faq=faqIndex<0?"":content.slice(faqIndex);
+ return open+'<h2>How to use</h2><ol>'+steps.map(s=>'<li>'+s+'</li>').join("")+'</ol><details><summary>Detailed guide</summary>'+guide+'</details>'+(faq?'<details><summary>FAQ</summary>'+faq+'</details>':'')+(related?related[0]:'')+close;
+ });
+ const dock='<nav id="kenji-standalone-dock" aria-label="Workspace navigation"><a href="/" target="_top">⌂<span>Home</span></a><a href="/free-workspace.html" target="_top" aria-current="page">▦<span>Tools</span></a><a href="/workspace/" target="_top">✧<span>AI Mode</span></a><a href="/workspace/account.html" target="_top">◎<span>Account</span></a></nav><script>if(window.self!==window.top){document.getElementById("kenji-standalone-dock").remove();document.body.style.setProperty("padding-bottom","0","important");}</script>';
+ html=html.replace(/<\/head>/i,compactMarker+compactCss+"</head>").replace(/<\/body>/i,dock+"</body>");
+ writeFileSync(path,html,"utf8");
+}
