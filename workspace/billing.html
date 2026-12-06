@@ -117,7 +117,7 @@ a{color:var(--cyan);text-decoration:none}.shell{width:min(1160px,calc(100% - 32p
 const monthly=document.getElementById("monthly"),annual=document.getElementById("annual"),quarterly=document.getElementById("quarterly");
 // Fail closed until server-verified billing capabilities are available.
 let quarterlyAvailable=false;
-const previewQuarterly=false;
+const previewQuarterly=false; // Never infer personal offer eligibility from configuration flags.
 quarterly.hidden=!quarterlyAvailable;
 window.addEventListener("kenji:billing-capabilities",event=>{
  quarterlyAvailable=event.detail?.quarterlyConfigured===true;
@@ -125,6 +125,9 @@ window.addEventListener("kenji:billing-capabilities",event=>{
  if(!quarterlyAvailable && quarterly.getAttribute("aria-pressed")==="true")monthly.click();
 });
 document.getElementById("preview-offer").hidden=!previewQuarterly;
+const welcomeOffer=document.querySelector("#membershipIntro p:nth-of-type(2)");
+if(welcomeOffer) welcomeOffer.hidden=true;
+window.addEventListener("kenji:billing-capabilities",event=>{if(welcomeOffer) welcomeOffer.hidden=!(event.detail?.trialConfigured===true && event.detail?.firstPeriodDiscountConfigured===true);});
 function setPeriod(period){
  for(const [button,value] of [[monthly,"monthly"],[annual,"yearly"],[quarterly,"quarterly"]])button.setAttribute("aria-pressed",String(period===value));
  document.querySelectorAll(".price[data-month]").forEach(el=>{
