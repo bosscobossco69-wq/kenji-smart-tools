@@ -1,4 +1,4 @@
-// Turnstile verification foundation. No account creation is performed here.
+// Verification foundation only; never treat this response as authorization to create an account.
 const allowedHosts = new Set(["kenjismarttools.com","kenji-smart-tools.vercel.app"]);
 export default async function handler(req,res) {
   res.setHeader("Cache-Control","no-store");
@@ -17,7 +17,7 @@ export default async function handler(req,res) {
     const response=await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify",{method:"POST",body:new URLSearchParams({secret,response:token}),signal:AbortSignal.timeout(8000)});
     if(!response.ok) return res.status(503).json({error:"Verification unavailable."});
     const result=await response.json();
-    if(result.success!==true||result.action!=="signup"||(!preview&&result.hostname!==host)) return res.status(403).json({error:"Verification failed. Please try again."});
+    if(result.success!==true||result.action!=="signup"||(result.hostname!==host && !(preview && process.env.TURNSTILE_TEST_MODE==="true" && result.hostname==="localhost"))) return res.status(403).json({error:"Verification failed. Please try again."});
     return res.status(200).json({verified:true});
   }catch{return res.status(503).json({error:"Verification unavailable."});}
 }
