@@ -10,7 +10,7 @@ export default async function handler(req,res) {
   if(preview ? host!==process.env.VERCEL_URL : !allowedHosts.has(host)) return res.status(403).json({error:"Invalid host."});
   const sitekey=process.env.TURNSTILE_SITE_KEY, secret=process.env.TURNSTILE_SECRET_KEY;
   if(!sitekey||!secret) return res.status(503).json({error:"Verification unavailable."});
-  if(req.method==="GET") return res.status(200).json({sitekey});
+  if(req.method==="GET") return res.status(200).json({sitekey,registrationEnabled:process.env.TURNSTILE_SERVER_SIGNUP_ENABLED==="true"});
   if(req.method!=="POST"){res.setHeader("Allow","GET, POST");return res.status(405).json({error:"Method not allowed."});}
   if(req.headers.origin!=="https://"+host||req.headers["content-type"]?.split(";")[0]!=="application/json") return res.status(403).json({error:"Invalid request."});
   const token=req.body?.token;
