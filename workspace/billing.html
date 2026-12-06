@@ -124,7 +124,7 @@ html body .shell{width:min(620px,calc(100% - 28px));margin:auto}html body .top{p
 <div class="compact-summary" id="planSummary"><strong id="selectedSummary"></strong><div id="unitCost"></div><ul id="selectedBenefits"></ul><p id="selectedOffer" hidden></p><button type="button" class="compact-cta" id="planPay">Continue</button></div>
 </section>
 
-<details class="billing-support"><summary>Billing Support &amp; Terms</summary><section class="section" aria-labelledby="manage-title">
+<div class="compact-paymarks" aria-label="Payment methods may vary at checkout"><svg viewBox="0 0 300 34" role="img" aria-label="Visa, Mastercard, American Express, Apple Pay, Google Pay" style="width:min(100%,300px);height:auto"><g fill="#fff"><rect width="52" height="32" rx="5"/><rect x="59" width="52" height="32" rx="5"/><rect x="118" width="52" height="32" rx="5"/><rect x="177" width="57" height="32" rx="5"/><rect x="241" width="59" height="32" rx="5"/></g><text x="26" y="22" text-anchor="middle" font-family="Arial" font-size="17" font-weight="900" font-style="italic" fill="#1434cb">VISA</text><circle cx="79" cy="16" r="11" fill="#eb001b"/><circle cx="91" cy="16" r="11" fill="#f79e1b" fill-opacity=".92"/><rect x="119" y="1" width="50" height="30" rx="4" fill="#006fcf"/><text x="144" y="21" text-anchor="middle" font-family="Arial" font-size="12" font-weight="900" fill="white">AMEX</text><text x="205" y="20" text-anchor="middle" font-family="Arial" font-size="11" font-weight="700" fill="#111">Apple Pay</text><g font-family="Arial" font-size="16" font-weight="700"><text x="248" y="22" fill="#4285f4">G</text><text x="261" y="22" fill="#5f6368">Pay</text></g></svg></div><p style="text-align:center;font-size:11px;color:#b8cdd1;margin:4px 0">Secure checkout powered by Stripe · Available methods vary</p><details class="billing-support"><summary>Billing Support &amp; Terms</summary><section class="section" aria-labelledby="manage-title">
 <h2 id="manage-title">Billing support</h2>
 <p class="muted">Manage or cancel an existing subscription through Stripe. If the portal is unavailable, <a href="mailto:support@kenjismarttools.com?subject=Billing%20support">contact billing support</a>. For refunds include your receipt ID; never send card details. Refunded or disputed purchases may remove the related Credits. See our <a href="/terms.html">Terms</a> for details.</p>
 <button class="btn" type="button" id="manageBilling">Manage or cancel subscription</button>
@@ -217,9 +217,9 @@ function setCheckoutFeedback(button,message,isError=false){
   feedback.style.cssText="margin:12px 0 0;font-size:14px;line-height:1.5;overflow-wrap:anywhere;";
   button.insertAdjacentElement("afterend",feedback);
  }
- feedback.textContent=message;
+ feedback.textContent=message; const compact=button.classList.contains("checkout-btn")?document.getElementById("planPay"):document.getElementById("packPay"); if(compact){let status=compact.nextElementSibling;if(!status||!status.classList.contains("compact-feedback")){status=document.createElement("p");status.className="compact-feedback";status.setAttribute("role","status");compact.after(status);}status.textContent=message;status.style.color=isError?"#ffb8ad":"#e5c798";}
  feedback.style.color=isError?"#ffb8ad":"#e5c798";
- if(isError)feedback.scrollIntoView({block:"nearest",behavior:"smooth"});
+ if(isError&&!compact)feedback.scrollIntoView({block:"nearest",behavior:"smooth"});
 }
 function showCheckoutError(button,message){setNotice(message,true);setCheckoutFeedback(button,message,true);}
 const checkoutResult=new URLSearchParams(location.search).get("checkout");
