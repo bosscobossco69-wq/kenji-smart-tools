@@ -24,9 +24,27 @@ footer{margin-top:32px;color:var(--muted);font-size:.82rem}
   <link rel="stylesheet" href="/assets/kenji-brand-system.css">
 <link rel="stylesheet" href="/assets/kenji-feedback.css">
 <link rel="stylesheet" href="/assets/kenji-member-gate.css">
-</head>
+<style>
+/* Figma account refresh */
+html:root{color-scheme:dark!important;--bg:#0d2027;--panel:#17343d;--panel2:#17343d;--text:#f4f7f8;--muted:#b8cdd1;--line:#36525b;--cyan:#142d33;--green:#9ce2dc}
+html body{background:#0d2027!important;color:#f4f7f8!important}
+html body .top{background:#142d33!important;color:#fff!important;padding:18px 20px!important;flex-wrap:wrap;border-radius:12px}
+html body .top :is(a,span){color:#f4f7f5!important;-webkit-text-fill-color:#f4f7f5!important}
+html body .card{background:#17343d!important;border:1px solid #36525b!important;box-shadow:none!important;color:#f4f7f8!important;border-radius:16px!important}
+html body :is(h1,h2,.plan-name,.price,.value,label){color:#f4f7f8!important;-webkit-text-fill-color:#f4f7f8!important}
+html body :is(.muted,.features,.price span,.foot,footer){color:#b8cdd1!important;-webkit-text-fill-color:#b8cdd1!important}
+html body :is(.btn,.button,button.secondary,button#save){background:#142d33!important;color:#fff!important;-webkit-text-fill-color:#fff!important;min-height:44px;border:1px solid #142d33!important;border-radius:10px!important;box-shadow:none!important}
+html body button:disabled{opacity:.55}
+html body #notice{background:#25434a!important;color:#f4f7f8!important}
+html body #displayName{background:#17343d!important;color:#f4f7f8!important;border-color:#36525b!important}
+html body #creditBalance{font-size:2rem}
+html body .grid{gap:18px}
+html body .account-action{display:inline-block;margin-top:12px;color:#f4f7f8!important;text-decoration:underline;font-weight:650}
+@media(max-width:600px){html body .grid{grid-template-columns:1fr}}
+</style>
+<style>html body.account-page main .grid>article.card{background:#17343d!important;background-image:none!important;border:1px solid #36525b!important;color:#f4f7f8!important;box-shadow:none!important}html body.account-page main .grid>article.card :is(h2,label,label span,.value){color:#f4f7f8!important;-webkit-text-fill-color:#f4f7f8!important}html body.account-page main .grid>article.card p{color:#b8cdd1!important;-webkit-text-fill-color:#b8cdd1!important}html body.account-page main .grid>article.card button{background:#142d33!important;background-image:none!important;border:1px solid #a48b5e!important;color:#f4f7f8!important;-webkit-text-fill-color:#f4f7f8!important;min-height:44px}html body.account-page main .grid>article.card a{color:#e5c58a!important;-webkit-text-fill-color:#e5c58a!important} @media(max-width:760px){html body.account-page main{width:calc(100% - 32px)!important;max-width:none!important;margin:24px auto!important;box-sizing:border-box!important;min-width:0!important}html body.account-page main .grid{grid-template-columns:minmax(0,1fr)!important}}</style><style>.kenji-unified-dock{display:none}@media(max-width:760px){html body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))!important}.kenji-unified-dock{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));position:fixed;z-index:40;bottom:0;left:0;right:0;background:#0D2027!important;border-top:1px solid #36525B;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));gap:4px}.kenji-unified-dock a{display:flex!important;flex-direction:column;align-items:center;justify-content:center;min-height:48px;font-size:11px!important;color:#B8CDD1!important;-webkit-text-fill-color:currentColor!important;text-decoration:none;border-radius:8px}.kenji-unified-dock a span{font-size:20px;line-height:1.2}.kenji-unified-dock a[aria-current=page]{background:#17343D!important;color:#E5C58A!important}}</style><style>html body details.kenji-info{margin:8px 0!important;padding:0!important;border:1px solid #36525B!important;border-radius:10px!important;background:#17343D!important;color:#B8CDD1!important}html body details.kenji-info>summary{display:flex;align-items:center;gap:8px;cursor:pointer;padding:10px 12px!important;font:600 13px/1.4 system-ui!important;color:#E5C58A!important;-webkit-text-fill-color:#E5C58A!important;list-style:none}html body details.kenji-info>summary::-webkit-details-marker{display:none}html body details.kenji-info>summary::after{content:"+";margin-left:auto}html body details.kenji-info[open]>summary::after{content:"−"}html body details.kenji-info>div{padding:0 12px 12px;font-size:13px;line-height:1.5;color:#B8CDD1!important}html body details.kenji-info>div p{color:#B8CDD1!important;-webkit-text-fill-color:#B8CDD1!important}</style></head>
 <body class="account-page">
-<header class="top"><a class="brand" href="/workspace/"><span>KENJI</span> AI WORKSPACE</a><nav><a href="/workspace/">Workspace home</a></nav></header>
+<header class="top"><a class="brand" href="/workspace/" aria-label="KenJi SMART TOOLS"><img src="/assets/kenji-brand.png.png" alt="KenJi SMART TOOLS" width="208" height="69" style="display:block;width:208px;max-width:100%;height:auto;object-fit:contain"></a><nav><a href="/workspace/">Workspace home</a></nav></header>
 <main>
 <div class="eyebrow">Account dashboard</div>
 <h1>Welcome, <span id="name">there</span>.</h1>
@@ -35,13 +53,13 @@ footer{margin-top:32px;color:var(--muted);font-size:.82rem}
 <section class="grid">
 <article class="card"><h2>Account email</h2><div class="value" id="email">Checking…</div></article>
 <article class="card"><h2>Email verification</h2><div class="value" id="verified">Checking…</div></article>
-<article class="card"><h2>Workspace plan</h2><div class="value" id="planStatus">Checking…</div><p class="muted" id="planNote">Checking your subscription status.</p></article>
-<article class="card"><h2>AI Credits</h2><div class="value" id="creditBalance">Loading…</div><p class="muted">Available Credits in your Workspace account.</p><p class="muted" id="signupCreditNote" hidden></p></article>
+<article class="card"><h2>Workspace plan</h2><div class="value" id="planStatus">Checking…</div><p class="muted" id="planNote">Checking your subscription status.</p><a class="account-action" href="/workspace/billing.html">Manage membership</a></article>
+<article class="card"><h2>AI Credits</h2><div class="value" id="creditBalance">Loading…</div><p class="muted">Available Credits in your Workspace account.</p><p class="muted" id="trialCreditNote" hidden></p><p class="muted" id="signupCreditNote" hidden></p><a class="account-action" href="/workspace/billing.html#credits-title">View credit packs</a></article>
 </section>
 <section class="grid">
 <article class="card"><h2>Profile</h2><label for="displayName">Display name</label><p><input id="displayName" maxlength="80" style="width:100%;padding:11px;border-radius:9px;border:1px solid #405875;background:#091526;color:white"></p><button id="save" type="button">Save name</button></article>
 <article class="card"><h2>Email preferences</h2>
-<p class="muted">Optional product news and promotions. You can decline without affecting account access, paid Credits or essential receipts.</p>
+<details class="kenji-info"><summary>ⓘ Email preferences</summary><div><p class="muted">Optional product news and promotions. You can decline without affecting account access, paid Credits or essential receipts.</p></div></details>
 <label style="display:flex;align-items:flex-start;gap:9px"><input type="checkbox" id="marketingConsent" style="margin-top:6px" disabled> <span>Receive optional product updates and offers</span></label>
 <p><button id="saveMarketing" class="secondary" type="button" disabled>Save email preference</button></p>
 <p class="muted" id="marketingStatus" role="status">Loading preference…</p></article>
@@ -75,7 +93,11 @@ const notice=(message,isError=false)=>{el("notice").textContent=message;el("noti
     const response=await fetch("/api/account-billing",{method:"GET",headers:{Authorization:"Bearer "+token},cache:"no-store"});
     const data=await response.json().catch(()=>({}));
     if(!response.ok)throw new Error(data.error||"Could not load billing details.");
-    const credits=Number(data.creditBalance);
+    const credits=Number(data.totalAvailableCredits ?? data.creditBalance);
+    const trial=Number(data.trialCreditBalance || 0);
+    const note=el("trialCreditNote");
+    note.hidden=!(Number.isFinite(trial)&&trial>0);
+    note.textContent=note.hidden?"":`${trial.toLocaleString("en-US")} trial Credits · ${Number(data.creditBalance || 0).toLocaleString("en-US")} regular Credits · Trial expires ${new Date(data.trialCreditExpiresAtMs).toLocaleString()}`;
     el("creditBalance").textContent=(Number.isFinite(credits)?Math.max(0,Math.floor(credits)):0).toLocaleString("en-US");
     const signupNotes={granted:"Your one-time free trial Credits have been added. No payment or subscription is required.",not_configured:"Signup Credits are not currently enabled.",already_granted:"The one-time signup Credits were already issued.",existing_billing:"Existing billing activity or status prevents a new signup grant.",date_unavailable:"Account creation date could not be verified.",account_unavailable:"This account is not eligible for a signup grant."};
     const signupNote=signupNotes[data.signupCreditStatus];
@@ -91,10 +113,23 @@ const notice=(message,isError=false)=>{el("notice").textContent=message;el("noti
     const debt=Number(data.creditDebt||0);
     if(debt>0)notice("Credits debt: "+debt.toLocaleString("en-US")+" after a refund or payment dispute. New Credits first offset this debt.",true);
     const active=data.planActive===true;
+    if(f.auth.currentUser?.uid!==user.uid)return;
+    const createdAt=Date.parse(user.metadata?.creationTime||"");
+    const onboardingKey="kenji.membershipIntro.v1."+user.uid;
+    if(!active && Number.isFinite(createdAt) && Date.now()-createdAt>=0 && Date.now()-createdAt<7*86400000){
+      try{
+        if(!localStorage.getItem(onboardingKey)){
+          localStorage.setItem(onboardingKey,"shown");
+          location.replace("/workspace/billing.html?onboarding=1");
+          return;
+        }
+      }catch{}
+    }
     el("planStatus").textContent=active?"Active":"Not activated";
     el("planNote").textContent=active?"Your subscription is active.":"No active subscription is linked to this account.";if(f.auth.currentUser?.uid===user.uid){window.dispatchEvent(new CustomEvent("kenji:feedback-success",{detail:{feature:"account"}}));}
    }catch(error){
     el("creditBalance").textContent="Unavailable";
+    el("trialCreditNote").hidden=true;
     el("planStatus").textContent="Unable to verify";
     el("planNote").textContent="Billing details could not be loaded. Please refresh or contact support.";
    }
@@ -136,4 +171,4 @@ const notice=(message,isError=false)=>{el("notice").textContent=message;el("noti
 <script defer src="/_vercel/insights/script.js"></script>
 <script src="/assets/kenji-member-gate.js" defer></script>
 <script src="/assets/kenji-feedback.js" defer></script>
-</body></html>
+<nav class="kenji-unified-dock" aria-label="Main navigation"><a href="/"><span aria-hidden="true">⌂</span>Home</a><a href="/workspace/"><span aria-hidden="true">▦</span>Workspace</a><a href="/workspace/billing.html"><span aria-hidden="true">♔</span>Membership</a><a href="/workspace/account.html" aria-current="page"><span aria-hidden="true">◎</span>Account</a></nav></body></html>

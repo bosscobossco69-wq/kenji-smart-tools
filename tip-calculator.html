@@ -52,10 +52,10 @@ footer{text-align:center;color:#8a8fa3;font-size:13px;padding:24px 16px}
 }
 </script>
 <link rel="stylesheet" href="/assets/kenji-feedback.css">
-</head>
+<style>main[hidden]{display:none!important}</style></head>
 <body>
 <header><a href="/">KENJI Smart Tools</a></header>
-<main>
+<main hidden inert>
 <h1>Tip Calculator</h1>
 <p class="sub">Calculate tip and split the bill between any number of people.</p>
 
@@ -95,7 +95,7 @@ footer{text-align:center;color:#8a8fa3;font-size:13px;padding:24px 16px}
 <p class="related-tools"><strong>Related tools:</strong> <a href="/percentage-calculator.html">Percentage Calculator</a> · <a href="/age-calculator.html">Age Calculator</a> · <a href="/">All tools</a></p>
 </section>
 </main>
-<footer>&copy; 2026 KENJI Smart Tools &middot; <a href="/">All tools</a> &middot; <a href="/privacy.html">Privacy</a> &middot; <a href="/terms.html">Terms</a> &middot; Free · No account required</footer>
+<footer>&copy; 2026 KENJI Smart Tools &middot; <a href="/">All tools</a> &middot; <a href="/privacy.html">Privacy</a> &middot; <a href="/terms.html">Terms</a> &middot; Free · Free verified account required</footer>
 <script>
 function calc(){const b=+document.getElementById('bill').value||0,t=+document.getElementById('tip').value,
  p=Math.max(1,+document.getElementById('ppl').value||1),tip=b*t/100;
@@ -107,5 +107,5 @@ calc();
 </script>
 <script defer src="/_vercel/insights/script.js"></script>
 <script src="/assets/kenji-feedback.js" defer></script>
-</body>
+<script type="module" src="/assets/kenji-free-auth.mjs"></script></body>
 </html>

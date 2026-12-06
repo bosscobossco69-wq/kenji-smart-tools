@@ -1,0 +1,29 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {reminderEligible,reminderDetails} from "../lib/trial-reminder.mjs";
+import {sendTrialReminder} from "../lib/trial-reminder-email.mjs";
+const now=1700000000000;
+const sub={id:"sub_test",customer:"cus_test",status:"trialing",trial_end:now/1000+36*3600,livemode:false};
+const invoice={customer:"cus_test",subscription:"sub_test",currency:"usd",amount_due:1200,livemode:false};
+test("only second-day window and uncancelled trial",()=>{
+ assert.equal(reminderEligible(sub,now),true);
+ for(const hours of [12,24,49,72]) assert.equal(reminderEligible({...sub,trial_end:now/1000+hours*3600},now),false);
+ assert.equal(reminderEligible({...sub,cancel_at_period_end:true},now),false);
+ assert.equal(reminderEligible({...sub,status:"active"},now),false);
+});
+test("invoice must match subscription and customer",()=>{
+ assert.equal(reminderDetails(sub,invoice,now).amountDue,1200);
+ for(const change of [{customer:"other"},{subscription:"other"},{amount_due:0},{currency:"eur"}]) assert.equal(reminderDetails(sub,{...invoice,...change},now),null);
+});
+test("email restricted to preview and designated recipient",async()=>{
+ const env={VERCEL_ENV:"preview",STRIPE_TRIAL_REMINDER_ENABLED:"true",STRIPE_TRIAL_REMINDER_TEST_EMAIL:"test@example.com",RESEND_API_KEY:"fake",RESEND_FROM_EMAIL:"sender@example.com"};
+ let calls=0;
+ const fetcher=async(url,options)=>{calls++;assert.equal(options.headers["Idempotency-Key"],"trial-reminder-sub_test");assert.match(JSON.parse(options.body).text,/\$12\.00/);return {ok:true,json:async()=>({id:"fake_message"})}};
+ const args={subscription:sub,invoice,email:"test@example.com",now,env,fetcher};
+ assert.equal((await sendTrialReminder({...args,env:{...env,VERCEL_ENV:"production"}})).status,"disabled");
+ assert.equal((await sendTrialReminder({...args,email:"other@example.com"})).status,"skipped");
+ assert.equal((await sendTrialReminder({...args,invoice:{...invoice,livemode:true}})).status,"skipped");
+ assert.equal(calls,0);
+ assert.equal((await sendTrialReminder(args)).status,"sent");
+ assert.equal(calls,1);
+});

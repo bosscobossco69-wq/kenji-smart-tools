@@ -18,8 +18,8 @@ for(const gate of gates){gate.querySelector("h2").textContent=text[0];gate.query
 let epoch=0,lastUid=null,unlocked=false;
 function paint(ok,message){unlocked=ok;for(const el of locked){el.hidden=!ok;el.inert=!ok;}for(const gate of gates){gate.hidden=ok;gate.querySelector("[data-kenji-gate-status]").textContent=message||"";}}
 paint(false,text[4]);
-(async()=>{try{const f=await import("/workspace/firebase-auth.js");await f.authReady;f.onAuthStateChanged(f.auth,async user=>{const v=++epoch;const uid=user?.uid||null;if(lastUid&&lastUid!==uid&&unlocked){paint(false,text[6]);location.reload();return;}lastUid=uid;paint(false,user?text[5]:text[6]);if(!user?.emailVerified)return;
- try{const token=await user.getIdToken();const r=await fetch("/api/member-feedback",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({action:"eligibility"}),cache:"no-store"});if(!r.ok)throw Error("Access unavailable");if(v!==epoch||f.auth.currentUser?.uid!==uid)return;
+(async()=>{try{const f=await import("/workspace/firebase-auth.js");await f.authReady;f.onAuthStateChanged(f.auth,async user=>{const v=++epoch;const uid=user?.uid||null;if(lastUid&&lastUid!==uid&&unlocked){paint(false,text[6]);location.reload();return;}lastUid=uid;paint(false,user?.emailVerified?text[4]:user?text[5]:text[6]);for(const gate of gates){const actions=gate.querySelector(".ku-actions");if(actions)actions.hidden=!!user;}if(!user?.emailVerified)return;
+ try{const token=await user.getIdToken();const r=await fetch("/api/account-billing",{headers:{Authorization:"Bearer "+token},cache:"no-store"});if(!r.ok)throw Error("Access unavailable");if(v!==epoch||f.auth.currentUser?.uid!==uid)return;
  if(location.pathname==="/workspace/account.html"){let dest=null;try{dest=sessionStorage.getItem(key);sessionStorage.removeItem(key);}catch{}if(typeof dest==="string"&&(paths.has(dest)||dest==="/#tools"||dest==="/index.html#tools"||/^\/workspace\/billing\.html#(?:plan-(?:lite|pro|pro_plus|ultra)-(?:monthly|yearly)|pack-(?:mini|basic|pro|business))$/.test(dest))){location.replace(dest);return;}}
  paint(true);
  }catch{if(v===epoch)paint(false,text[7]);}

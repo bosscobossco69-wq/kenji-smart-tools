@@ -59,6 +59,8 @@ function fixture(opts={}) {
     billingCollection:()=> "billing_live",assertLegacyReviewed:async()=>{},
     FieldValue:{increment:value=>({op:"increment",value}),delete:()=>({op:"delete"}),serverTimestamp:()=>new Date()},
     mockServices:{db,auth:{getUser:async()=>({email:"owner@example.com",emailVerified:true})}}});
+  const trialCredits=fs.readFileSync(new URL('../lib/subscription-trial-credits.mjs',import.meta.url),'utf8').replace(/^export /gm,'');
+  vm.runInContext(trialCredits,ctx);
   const source=fs.readFileSync(new URL("../api/generate-reply.js",import.meta.url),"utf8")
     .replace(/^import .*;\n/gm,"").replace("export default async function","async function");
   vm.runInContext(source,ctx);

@@ -52,43 +52,91 @@ a{color:var(--cyan);text-decoration:none}.shell{width:min(1160px,calc(100% - 32p
 </style>
 <style>@media screen{body .switch button#annual:not([aria-pressed=true]),body .switch button#annual:not([aria-pressed=true]) small,body .switch button#monthly:not([aria-pressed=true]),body .switch button#monthly:not([aria-pressed=true]) small{color:#f4efe8!important;-webkit-text-fill-color:#f4efe8!important}body .switch button[aria-pressed=true]{color:#132129!important;-webkit-text-fill-color:#132129!important}}</style>
 <link rel="stylesheet" href="/assets/kenji-feedback.css">
-</head>
+<style>
+/* Figma membership refresh */
+html:root{color-scheme:dark!important;--bg:#0d2027;--panel:#17343d;--panel2:#17343d;--text:#f4f7f8;--muted:#b8cdd1;--line:#36525b;--cyan:#142d33;--green:#9ce2dc}
+html body{background:#0d2027!important;color:#f4f7f8!important}
+html body .top{background:#142d33!important;color:#fff!important;padding:18px 20px!important;flex-wrap:wrap;border-radius:12px}
+html body .top :is(a,span){color:#f4f7f5!important;-webkit-text-fill-color:#f4f7f5!important}
+html body .card{background:#17343d!important;border:1px solid #36525b!important;box-shadow:none!important;color:#f4f7f8!important;border-radius:16px!important}
+html body :is(h1,h2,.plan-name,.price,.value,label){color:#f4f7f8!important;-webkit-text-fill-color:#f4f7f8!important}
+html body :is(.muted,.features,.price span,.foot,footer){color:#b8cdd1!important;-webkit-text-fill-color:#b8cdd1!important}
+html body :is(.btn,.button,button.secondary,button#save){background:#142d33!important;color:#fff!important;-webkit-text-fill-color:#fff!important;min-height:44px;border:1px solid #142d33!important;border-radius:10px!important;box-shadow:none!important}
+html body button:disabled{opacity:.55}
+html body .plans{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+html body .plans>.card:first-child{grid-column:1/-1}
+html body .plan-card{display:flex;flex-direction:column}
+html body .plan-card .btn{margin-top:auto}
+html body .card.featured{border:2px solid #a78145!important}
+html body .tag{background:#f2e7d3!important;color:#634b25!important;border-color:#c9a66b!important;align-self:flex-start}
+html body .credits{color:#9ce2dc!important}
+html body .switch{background:#17343d!important;flex-wrap:wrap;border-radius:12px}
+html body .switch button{background:#142d33!important;color:#fff!important;min-height:44px}
+html body .switch button[aria-pressed=true]{background:#c9a66b!important;color:#102027!important;-webkit-text-fill-color:#f4f7f8!important}
+html body .switch button[aria-pressed=true] small{color:#f4f7f8!important;-webkit-text-fill-color:#f4f7f8!important}
+html body .note{background:#17343d!important;color:#b8cdd1!important;border-color:#36525b!important}
+html body .note strong{color:#f4f7f8!important}
+html body #membershipIntro h2{color:#fff!important;-webkit-text-fill-color:#fff!important}
+html body #kenjiPromoBanner{color:#634b25!important}
+@media(max-width:900px){html body .plans{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){html body .plans,html body .packs{grid-template-columns:1fr}html body .switch{width:100%}html body .switch button{flex:1 1 auto}}
+</style>
+<style>
+html body .shell{width:min(620px,calc(100% - 28px));margin:auto}html body .top{padding:8px 0!important;background:transparent!important;gap:8px}html body .top .brand img{width:150px!important}#billingNav{font-size:12px}html body .hero{padding:12px 0 6px}html body .hero h1{font:700 24px/1.2 system-ui;margin:3px 0} .hero p,.hero .eyebrow{display:none} .billing-modes,.switch{display:flex!important;gap:4px;padding:4px;margin:6px 0;background:#11282c;border-radius:10px} .billing-modes button,.switch button{flex:1;min-height:38px!important;padding:5px!important;font:600 13px system-ui;border:0!important;border-radius:7px!important;background:#17343d;color:#fff}html body .billing-modes button[aria-pressed=true],html body .switch button[aria-pressed=true]{background:#e5c58a!important;color:#0d2027!important;-webkit-text-fill-color:#0d2027!important}html body .switch button[aria-pressed=true] small{color:#0d2027!important;-webkit-text-fill-color:#0d2027!important}html body .plans,html body .packs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}html body .plans>.card:first-child{grid-column:auto}html body .plans>.featured{grid-column:1/-1}html body .plans>.card,html body #creditView .pack{padding:10px!important;border:1px solid #36525b!important;cursor:pointer;gap:3px}html body .plans>.card.is-selected,html body .pack.is-selected{border:2px solid #e5c58a!important;background:#214149!important}html body .price{font:800 24px/1.2 system-ui;margin:4px 0!important}html body .price span{font-size:11px}html body .plans .features,html body .plans .btn,html body #creditView .pack .btn{display:none!important}html body .section{padding:8px 0}#planView>.row{display:block;margin:0!important}#planView>.row>div:first-of-type>.muted{display:none}#plans-title,#credits-title{font:700 18px system-ui;margin:6px 0}#creditView>p{font-size:12px;margin:5px 0}#preview-offer,#kenjiPromoBanner{font-size:12px} .compact-summary{margin:10px 0;padding:12px;background:#11282c;border:1px solid #36525b;border-radius:12px;font-size:13px}.compact-summary ul{list-style:none;padding:0;margin:5px 0}.compact-summary li:before{content:"✓ ";color:#69e3b1}.compact-summary p{margin:6px 0}.compact-cta{width:100%;min-height:44px;border:0;border-radius:9px;background:#e5c58a!important;color:#0d2027!important;-webkit-text-fill-color:#0d2027!important;font-weight:800;cursor:pointer}.compact-cta:disabled{opacity:.55}.billing-support{font-size:13px;margin:10px 0}.billing-support summary{cursor:pointer;color:#e5c58a}.note{margin:8px 0!important;padding:8px!important;font-size:12px!important}.foot{padding:8px 0!important}.plan-tag{font-size:11px;color:#b8cdd1}.compact-paymarks{display:flex;justify-content:center;gap:6px;margin:10px 0}.compact-paymarks span{background:white;border-radius:4px;padding:4px 8px;font-size:12px;font-weight:800} [hidden]{display:none!important}
+</style><style>.kenji-unified-dock{display:none}@media(max-width:760px){html body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))!important}.kenji-unified-dock{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));position:fixed;z-index:40;bottom:0;left:0;right:0;background:#0D2027!important;border-top:1px solid #36525B;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));gap:4px}.kenji-unified-dock a{display:flex!important;flex-direction:column;align-items:center;justify-content:center;min-height:48px;font-size:11px!important;color:#B8CDD1!important;-webkit-text-fill-color:currentColor!important;text-decoration:none;border-radius:8px}.kenji-unified-dock a span{font-size:20px;line-height:1.2}.kenji-unified-dock a[aria-current=page]{background:#17343D!important;color:#E5C58A!important}}</style><style>
+html body #plans>.card,html body #creditView .pack{position:relative!important;color:#F4F7F8!important;-webkit-text-fill-color:#F4F7F8!important}
+html body #plans>.card :is(.plan-name,.price),html body #creditView .pack :is(.plan-name,.price){color:#F4F7F8!important;-webkit-text-fill-color:#F4F7F8!important}
+html body #plans>.card :is(p,.plan-tag,.muted,.price span,.checkout-notice,.checkout-feedback),html body #creditView .pack :is(p,.plan-tag,.muted){color:#B8CDD1!important;-webkit-text-fill-color:#B8CDD1!important}
+html body #plans>.card .credits,html body #creditView .pack .credits{color:#8DE0BF!important;-webkit-text-fill-color:#8DE0BF!important}
+html body #plans>.card.is-selected::after,html body #creditView .pack.is-selected::after{content:"✓";position:absolute;top:10px;right:10px;width:25px;height:25px;display:grid;place-items:center;border-radius:50%;background:#75DDB5;color:#0D2027!important;-webkit-text-fill-color:#0D2027!important;font:800 17px/1 system-ui;pointer-events:none}
+html body #plans>.card .tag{color:#E5C58A!important;-webkit-text-fill-color:#E5C58A!important}
+html body #planPay:not(:disabled),html body #packPay:not(:disabled){background:#75DDB5!important;color:#0D2027!important;-webkit-text-fill-color:#0D2027!important;border:1px solid #75DDB5!important;box-shadow:none!important}
+html body #planPay:disabled,html body #packPay:disabled{background:#36525B!important;color:#B8CDD1!important;-webkit-text-fill-color:#B8CDD1!important;opacity:1!important}
+html body .switch button[aria-pressed=true],html body .billing-modes button[aria-pressed=true]{background:#75DDB5!important;color:#0D2027!important;-webkit-text-fill-color:#0D2027!important}
+html body .switch button[aria-pressed=true] small{color:#0D2027!important;-webkit-text-fill-color:#0D2027!important}
+html body #plans>.card.is-selected :is(div,p,span)[role=status],html body #plans>.card.is-selected [role=alert]{color:#B8CDD1!important;-webkit-text-fill-color:#B8CDD1!important}
+</style><style>html body details.kenji-info{margin:8px 0!important;padding:0!important;border:1px solid #36525B!important;border-radius:10px!important;background:#17343D!important;color:#B8CDD1!important}html body details.kenji-info>summary{display:flex;align-items:center;gap:8px;cursor:pointer;padding:10px 12px!important;font:600 13px/1.4 system-ui!important;color:#E5C58A!important;-webkit-text-fill-color:#E5C58A!important;list-style:none}html body details.kenji-info>summary::-webkit-details-marker{display:none}html body details.kenji-info>summary::after{content:"+";margin-left:auto}html body details.kenji-info[open]>summary::after{content:"−"}html body details.kenji-info>div{padding:0 12px 12px;font-size:13px;line-height:1.5;color:#B8CDD1!important}html body details.kenji-info>div p{color:#B8CDD1!important;-webkit-text-fill-color:#B8CDD1!important}</style><style>html body{max-width:100%;overflow-x:hidden}html body .shell{width:100%!important;max-width:760px!important;margin-inline:auto!important;box-sizing:border-box}html body #plans{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}html body #plans>.card{min-width:0!important;padding:12px!important;overflow-wrap:anywhere}html body #plans>.featured{grid-column:1/-1!important}html body #plans>.card .price{font-size:clamp(20px,5vw,30px)!important}html body #plans>.card .credits{font-size:12px!important}html body #plans>.card .plan-name{font-size:17px!important}html body .compact-summary{min-width:0;overflow-wrap:anywhere}html body #planSummary details:not([open])>div{display:none!important}</style></head>
 <body>
 <div class="shell">
-<header class="top"><a class="brand" href="/workspace/">KENJI <span>AI WORKSPACE</span></a><nav id="billingNav"><a href="/workspace/login.html">Sign in</a> · <a href="/workspace/">Workspace home</a> · <a href="/">Main website</a></nav></header>
+<header class="top"><a class="brand" href="/workspace/" aria-label="KenJi SMART TOOLS"><img src="/assets/kenji-brand.png.png" alt="KenJi SMART TOOLS" width="208" height="69" style="display:block;width:208px;max-width:100%;height:auto;object-fit:contain"></a><nav id="billingNav"><a href="/workspace/login.html">Sign in</a> · <a href="/workspace/">Workspace home</a> · <a href="/">Main website</a></nav></header>
 <main>
 <section class="hero">
 <div class="eyebrow">Billing & Credits</div>
-<h1>Choose how your team works with AI.</h1>
-<p class="muted">Buy Credits for AI replies or choose a monthly or yearly AI Credits plan. Plans include AI Credits for reply drafting, not team seats or automated messaging.</p>
+<h1>Find your AI membership.</h1>
+<p class="muted">Choose a plan or buy AI Credits.</p>
 </section>
-<section aria-labelledby="credits-title">
+<div class="billing-modes" role="group" aria-label="Billing mode"><button type="button" id="modePlans" aria-pressed="true">Plans</button><button type="button" id="modeCredits" aria-pressed="false">Buy Credits</button></div><section id="creditView" aria-labelledby="credits-title" hidden>
 <h2 id="credits-title">Buy Credits</h2><p class="muted">One-time purchase. No subscription or automatic renewal. Available now.</p>
 <div class="packs" style="margin-top:17px">
 <article class="card pack"><div class="plan-name">Mini Pack</div><div class="price">$5</div><div class="credits">10,000 Credits</div><button class="btn credit-pack-btn" type="button" data-pack="mini">Buy Credits securely</button></article>
 <article class="card pack"><div class="plan-name">Basic Pack</div><div class="price">$20</div><div class="credits">50,000 Credits</div><button class="btn credit-pack-btn" type="button" data-pack="basic">Buy Credits securely</button></article>
 <article class="card pack"><div class="plan-name">Pro Pack</div><div class="price">$35</div><div class="credits">100,000 Credits</div><button class="btn credit-pack-btn" type="button" data-pack="pro">Buy Credits securely</button></article>
 <article class="card pack"><div class="plan-name">Business Pack</div><div class="price">$150</div><div class="credits">500,000 Credits</div><button class="btn credit-pack-btn" type="button" data-pack="business">Buy Credits securely</button></article>
-</div>
+</div><div class="compact-summary"><strong id="packSummary"></strong><p id="packValue"></p><button type="button" class="compact-cta" id="packPay">Checkout</button></div>
 </section>
-<section class="section" aria-labelledby="plans-title">
+<section id="planView" class="section" aria-labelledby="plans-title">
 <div class="row" style="margin-bottom:17px">
-<div><h2 id="plans-title">Workspace plans · Subscribe</h2><div class="muted">Choose a recurring AI Credits plan below. Your selected monthly or yearly billing period applies at checkout. Plans renew automatically until cancelled; upcoming team features are not included.</div></div>
+<section id="membershipIntro" hidden style="margin:16px 0;padding:20px;border:1px solid #C9A66B;border-radius:16px;background:#142D33;color:white"><h2>Welcome to AI Mode</h2><p>Choose your AI membership. Annual plans offer lower equivalent monthly pricing.</p><details class="kenji-info"><summary>ⓘ Trial & offer terms</summary><div><p><strong>Welcome offer, when eligible:</strong> 3-day free trial, US$0.00 due today, then 40% off the first paid billing period. A valid payment method is required. Regular pricing applies to subsequent renewals. Cancel before the trial ends to avoid subscription charges. Availability and final terms are confirmed in Stripe Checkout.</p></div></details><a href="/workspace/" style="color:#E5C58A;text-decoration:underline">Skip for now · Continue to AI Workspace</a></section>
+<div><h2 id="plans-title">Workspace plans · Subscribe</h2><details class="kenji-info"><summary>ⓘ Subscription terms</summary><div><p>Plans renew automatically until cancelled. The selected billing period applies at checkout. Upcoming team features are not included.</p></div></details></div>
 <div class="switch" role="group" aria-label="Billing period">
 <button type="button" id="monthly" aria-pressed="true">Monthly</button>
-<button type="button" id="annual" aria-pressed="false">Yearly <small>Save 2 months</small></button>
+<button type="button" id="quarterly" aria-pressed="false" hidden>Quarterly +10% Credits</button>
+<button type="button" id="annual" aria-pressed="false">Yearly <small>Save 2 months · +20% Credits</small></button>
 </div>
 </div>
+<aside id="preview-offer" hidden style="margin:16px 0;padding:20px;border:1px solid #E5C58A;border-radius:16px;background:#0D2027;color:#F4F7F8"><strong style="color:#E5C58A;font-size:24px">Save 40% on your first paid period</strong><p>3-day trial for eligible accounts. Cancel before trial ends to avoid subscription charges. Regular pricing applies after the first discounted period. Confirm final terms at checkout.</p></aside>
+<div id="kenjiPromoBanner" role="status" hidden style="margin:12px 0;padding:10px;border:1px solid #E5C58A;border-radius:12px;color:#E5C58A"></div>
 <div class="plans" id="plans">
-<article class="card"><div class="plan-name">Free</div><div class="price">$0<span> / month</span></div><div class="credits">No automatic monthly Credits</div><ul class="features"><li>Free browser utilities — no account required</li><li>AI replies use purchased Credits</li></ul><button class="btn" disabled>Included plan</button></article>
-<article class="card"><div class="plan-name">Lite</div><div class="price" data-month="10" data-year="100">$10<span> / month</span></div><div class="credits">10,000 Credits / month</div><ul class="features"><li>AI replies using Credits</li></ul><button class="btn checkout-btn" type="button" data-plan="lite">Subscribe securely</button></article>
-<article class="card featured"><div class="tag">RECOMMENDED</div><div class="plan-name" style="margin-top:10px">Pro</div><div class="price" data-month="20" data-year="200">$20<span> / month</span></div><div class="credits">30,000 Credits / month</div><ul class="features"><li>AI replies using Credits</li></ul><button class="btn checkout-btn" type="button" data-plan="pro">Subscribe securely</button></article>
-<article class="card"><div class="plan-name">Pro+</div><div class="price" data-month="60" data-year="600">$60<span> / month</span></div><div class="credits">100,000 Credits / month</div><ul class="features"><li>AI replies using Credits</li></ul><button class="btn checkout-btn" type="button" data-plan="pro_plus">Subscribe securely</button></article>
-<article class="card"><div class="plan-name">Ultra</div><div class="price" data-month="200" data-year="2000">$200<span> / month</span></div><div class="credits">400,000 Credits / month</div><ul class="features"><li>AI replies using Credits</li></ul><button class="btn checkout-btn" type="button" data-plan="ultra">Subscribe securely</button></article>
+<article class="card"><div class="plan-name">Free</div><div class="price">$0<span> / month</span></div><div class="credits">No automatic monthly Credits</div><ul class="features"><li>Free browser utilities — free verified account required</li><li>AI replies use purchased Credits</li></ul><button class="btn" disabled>Included plan</button></article>
+<article class="card plan-card" data-plan="lite"><div class="plan-name">Lite</div><div class="price" data-month="10" data-year="100">$10<span> / month</span></div><div class="credits">10,000 Credits / month</div><ul class="features"><li>AI replies using Credits</li></ul><button class="btn checkout-btn" type="button" data-plan="lite">Subscribe securely</button></article>
+<article class="card featured plan-card" data-plan="pro"><div class="tag">RECOMMENDED</div><div class="plan-name" style="margin-top:10px">Pro</div><div class="price" data-month="20" data-year="200">$20<span> / month</span></div><div class="credits">30,000 Credits / month</div><ul class="features"><li>AI replies using Credits</li></ul><button class="btn checkout-btn" type="button" data-plan="pro">Subscribe securely</button></article>
+<article class="card plan-card" data-plan="pro_plus"><div class="plan-name">Pro+</div><div class="price" data-month="60" data-year="600">$60<span> / month</span></div><div class="credits">100,000 Credits / month</div><ul class="features"><li>AI replies using Credits</li></ul><button class="btn checkout-btn" type="button" data-plan="pro_plus">Subscribe securely</button></article>
+<article class="card plan-card" data-plan="ultra"><div class="plan-name">Ultra</div><div class="price" data-month="200" data-year="2000">$200<span> / month</span></div><div class="credits">400,000 Credits / month</div><ul class="features"><li>AI replies using Credits</li></ul><button class="btn checkout-btn" type="button" data-plan="ultra">Subscribe securely</button></article>
 </div>
+<div class="compact-summary" id="planSummary"><strong id="selectedSummary"></strong><details class="kenji-info"><summary id="benefitTitle">ⓘ Plan benefits</summary><div><div id="unitCost"></div><ul id="selectedBenefits"></ul></div></details><p id="selectedOffer" hidden></p><button type="button" class="compact-cta" id="planPay">Continue</button></div>
 </section>
 
-<section class="section" aria-labelledby="manage-title">
+<div class="compact-paymarks" aria-label="Payment methods may vary at checkout"><svg viewBox="0 0 300 34" role="img" aria-label="Visa, Mastercard, American Express, Apple Pay, Google Pay" style="width:min(100%,300px);height:auto"><g fill="#fff"><rect width="52" height="32" rx="5"/><rect x="59" width="52" height="32" rx="5"/><rect x="118" width="52" height="32" rx="5"/><rect x="177" width="57" height="32" rx="5"/><rect x="241" width="59" height="32" rx="5"/></g><text x="26" y="22" text-anchor="middle" font-family="Arial" font-size="17" font-weight="900" font-style="italic" fill="#1434cb">VISA</text><circle cx="79" cy="16" r="11" fill="#eb001b"/><circle cx="91" cy="16" r="11" fill="#f79e1b" fill-opacity=".92"/><rect x="119" y="1" width="50" height="30" rx="4" fill="#006fcf"/><text x="144" y="21" text-anchor="middle" font-family="Arial" font-size="12" font-weight="900" fill="white">AMEX</text><text x="205" y="20" text-anchor="middle" font-family="Arial" font-size="11" font-weight="700" fill="#111">Apple Pay</text><g font-family="Arial" font-size="16" font-weight="700"><text x="248" y="22" fill="#4285f4">G</text><text x="261" y="22" fill="#5f6368">Pay</text></g></svg></div><p style="text-align:center;font-size:11px;color:#b8cdd1;margin:4px 0">Secure checkout powered by Stripe · Available methods vary</p><details class="billing-support"><summary>Billing Support &amp; Terms</summary><section class="section" aria-labelledby="manage-title">
 <h2 id="manage-title">Billing support</h2>
 <p class="muted">Manage or cancel an existing subscription through Stripe. If the portal is unavailable, <a href="mailto:support@kenjismarttools.com?subject=Billing%20support">contact billing support</a>. For refunds include your receipt ID; never send card details. Refunded or disputed purchases may remove the related Credits. See our <a href="/terms.html">Terms</a> for details.</p>
 <button class="btn" type="button" id="manageBilling">Manage or cancel subscription</button>
@@ -103,23 +151,52 @@ a{color:var(--cyan);text-decoration:none}.shell{width:min(1160px,calc(100% - 32p
 <article class="card"><div class="plan-name">Credit &amp; debit cards</div><p class="muted">Pay securely with eligible cards, including Visa and Mastercard, through Stripe Checkout.</p><a class="btn" href="#credits-title">Choose a Credits pack</a></article>
 <article class="card"><div class="plan-name">Link by Stripe</div><p class="muted">Use saved payment details for faster checkout when Link is available.</p><a class="btn" href="#credits-title">Choose a Credits pack</a></article>
 </div>
-<p class="muted">Payment methods shown at checkout depend on your device, browser, region, saved payment details and purchase eligibility. If a wallet is unavailable, use an eligible card. For billing assistance, contact <a href="mailto:support@kenjismarttools.com?subject=Billing%20support">billing support</a>. Never share passwords, card details or verification codes.</p>
+<details class="kenji-info"><summary>ⓘ Payment information</summary><div><p class="muted">Payment methods shown at checkout depend on your device, browser, region, saved payment details and purchase eligibility. If a wallet is unavailable, use an eligible card. For billing assistance, contact <a href="mailto:support@kenjismarttools.com?subject=Billing%20support">billing support</a>. Never share passwords, card details or verification codes.</p></div></details>
 </section>
-<div class="note" id="billingNotice" role="status" aria-live="polite"><strong style="color:#e8f3ff">Secure Stripe Checkout.</strong><br>Checkout requires a signed-in, email-verified account. Credits packs are one-time purchases. Subscription plans renew automatically at the chosen interval until cancelled. Any trial, if offered, will be shown in Stripe Checkout before you confirm. Credits are added only after verified Stripe payment events.</div>
+</details><div class="note" id="billingNotice" role="status" aria-live="polite"><strong style="color:#e8f3ff">Secure Stripe Checkout.</strong><br>Checkout requires a signed-in, email-verified account. Credits packs are one-time purchases. Subscription plans renew automatically at the chosen interval until cancelled. Any trial, if offered, will be shown in Stripe Checkout before you confirm. Credits are added only after verified Stripe payment events.</div>
 </main>
 <footer class="foot">KENJI AI Workspace · Billing Center</footer>
 </div>
 <script>
-const monthly=document.getElementById("monthly"),annual=document.getElementById("annual");
-function setPeriod(yearly){monthly.setAttribute("aria-pressed",String(!yearly));annual.setAttribute("aria-pressed",String(yearly));document.querySelectorAll(".price[data-month]").forEach(el=>{const amount=yearly?el.dataset.year:el.dataset.month;el.innerHTML="$"+amount+'<span> / '+(yearly?"year":"month")+"</span>";});}
-monthly.addEventListener("click",()=>setPeriod(false));annual.addEventListener("click",()=>setPeriod(true));
+const monthly=document.getElementById("monthly"),annual=document.getElementById("annual"),quarterly=document.getElementById("quarterly");
+// Fail closed until server-verified billing capabilities are available.
+let quarterlyAvailable=false;
+let offerConfigured=false; // Configuration is not personal eligibility.
+quarterly.hidden=!quarterlyAvailable;
+window.addEventListener("kenji:billing-capabilities",event=>{
+ quarterlyAvailable=event.detail?.quarterlyConfigured===true;
+ quarterly.hidden=!quarterlyAvailable;
+ if(!quarterlyAvailable && quarterly.getAttribute("aria-pressed")==="true")monthly.click();
+});
+document.getElementById("preview-offer").hidden=true;
+const welcomeOffer=document.querySelector("#membershipIntro p:nth-of-type(2)");
+if(welcomeOffer) welcomeOffer.hidden=true;
+window.addEventListener("kenji:billing-capabilities",event=>{if(welcomeOffer) welcomeOffer.hidden=!(event.detail?.trialConfigured===true && event.detail?.firstPeriodDiscountConfigured===true);});
+function setPeriod(period){
+ for(const [button,value] of [[monthly,"monthly"],[annual,"yearly"],[quarterly,"quarterly"]])button.setAttribute("aria-pressed",String(period===value));
+ document.querySelectorAll(".price[data-month]").forEach(el=>{
+ const amount=Number(period==="yearly"?el.dataset.year:period==="quarterly"?Number(el.dataset.month)*3:el.dataset.month);
+ const unit=period==="yearly"?"year":period==="quarterly"?"3 months":"month";
+ el.replaceChildren();
+ const line=(value)=>{const span=document.createElement("span");span.textContent=value;return span;};
+ if(false && offerConfigured){const old=line("US$"+amount+" / "+unit);old.style.display="block";old.style.textDecoration="line-through";const renewal=line("Then US$"+amount+" / "+unit+" (automatic renewal)");renewal.style.display="block";el.append(document.createTextNode("US$"+amount),line(" / "+unit));const example=line("If eligible: US$0.00 today, then US$"+(amount*0.6).toFixed(2)+(period==="yearly"?" for the first 12 months":period==="quarterly"?" for the first 3 months":" for the first month")+".");example.style.display="block";el.append(example,renewal);}
+ else el.append(document.createTextNode("US$"+amount),line(" / "+unit));
+ });
+}
+window.addEventListener("kenji:billing-capabilities",event=>{offerConfigured=event.detail?.trialConfigured===true && event.detail?.firstPeriodDiscountConfigured===true;setPeriod(quarterly.getAttribute("aria-pressed")==="true"?"quarterly":annual.getAttribute("aria-pressed")==="true"?"yearly":"monthly");document.querySelectorAll(".checkout-btn").forEach(button=>{if(button.dataset.loading!=="true"){button.textContent=offerConfigured?"Check free trial eligibility":"Subscribe securely";button.setAttribute("aria-label",button.textContent+" · "+button.dataset.plan);}});});
+setPeriod("monthly");
+monthly.addEventListener("click",()=>setPeriod("monthly"));
+annual.addEventListener("click",()=>setPeriod("yearly"));
+quarterly.addEventListener("click",()=>{if(quarterlyAvailable)setPeriod("quarterly");});
 </script>
 <script type="module">
 import {auth,authReady,onAuthStateChanged,signOut} from "./firebase-auth.js";
 const nav=document.getElementById("billingNav");
+if(new URLSearchParams(location.search).get("onboarding")==="1"){document.getElementById("membershipIntro").hidden=false;document.getElementById("annual").click();}
 const notice=document.getElementById("billingNotice");
 const monthlyButton=document.getElementById("monthly");
 const annualButton=document.getElementById("annual");
+const quarterlyButton=document.getElementById("quarterly");
 document.getElementById("manageBilling")?.addEventListener("click",async()=>{
  try{
   if(!currentUser?.emailVerified)throw new Error("Sign in and verify your email first.");
@@ -134,12 +211,13 @@ document.getElementById("manageBilling")?.addEventListener("click",async()=>{
 });
 let currentUser=null;
 let selectedPeriod=annualButton?.getAttribute("aria-pressed")==="true"?"yearly":"monthly";
-const pricingChoice=/^#(?:plan-(lite|pro|pro_plus|ultra)-(monthly|yearly)|pack-(mini|basic|pro|business))$/.exec(location.hash);
+const pricingChoice=/^#(?:plan-(lite|pro|pro_plus|ultra)-(monthly|yearly|quarterly)|pack-(mini|basic|pro|business))$/.exec(location.hash);
 function rememberChoice(hash){try{sessionStorage.setItem("kenji-return-to-tool","/workspace/billing.html"+hash);}catch{}}
 function signInFor(hash){rememberChoice(hash);location.assign("/workspace/login.html");}
 monthlyButton?.addEventListener("click",()=>{selectedPeriod="monthly";});
 annualButton?.addEventListener("click",()=>{selectedPeriod="yearly";});
-if(pricingChoice){if(pricingChoice[2]==="yearly")annualButton.click();else if(pricingChoice[2]==="monthly")monthlyButton.click();const chosen=pricingChoice[1]?document.querySelector(`.checkout-btn[data-plan="${pricingChoice[1]}"]`):document.querySelector(`.credit-pack-btn[data-pack="${pricingChoice[3]}"]`);if(chosen){chosen.closest(".card")?.style.setProperty("outline","2px solid #d9ba84");chosen.closest(".card")?.setAttribute("id",location.hash.slice(1));requestAnimationFrame(()=>chosen.scrollIntoView({block:"center"}));}}
+quarterlyButton?.addEventListener("click",()=>{if(!quarterlyButton.hidden)selectedPeriod="quarterly";});
+if(pricingChoice){if(pricingChoice[2]==="yearly")annualButton.click();else if(pricingChoice[2]==="monthly")monthlyButton.click();else if(pricingChoice[2]==="quarterly"&&!quarterlyButton.hidden)quarterlyButton.click();const chosen=pricingChoice[1]?document.querySelector(`.checkout-btn[data-plan="${pricingChoice[1]}"]`):document.querySelector(`.credit-pack-btn[data-pack="${pricingChoice[3]}"]`);if(chosen){chosen.closest(".card")?.style.setProperty("outline","2px solid #d9ba84");chosen.closest(".card")?.setAttribute("id",location.hash.slice(1));requestAnimationFrame(()=>chosen.scrollIntoView({block:"center"}));}}
 function setNotice(message,isError=false){if(!notice)return;notice.textContent=message;notice.style.borderColor=isError?"rgba(255,120,120,.55)":"var(--line)";}
 function setCheckoutFeedback(button,message,isError=false){
  let feedback=button.nextElementSibling;
@@ -151,9 +229,9 @@ function setCheckoutFeedback(button,message,isError=false){
   feedback.style.cssText="margin:12px 0 0;font-size:14px;line-height:1.5;overflow-wrap:anywhere;";
   button.insertAdjacentElement("afterend",feedback);
  }
- feedback.textContent=message;
+ feedback.textContent=message; const compact=button.classList.contains("checkout-btn")?document.getElementById("planPay"):document.getElementById("packPay"); if(compact){let status=compact.nextElementSibling;if(!status||!status.classList.contains("compact-feedback")){status=document.createElement("p");status.className="compact-feedback";status.setAttribute("role","status");compact.after(status);}status.textContent=message;status.style.color=isError?"#ffb8ad":"#e5c798";}
  feedback.style.color=isError?"#ffb8ad":"#e5c798";
- if(isError)feedback.scrollIntoView({block:"nearest",behavior:"smooth"});
+ if(isError&&!compact)feedback.scrollIntoView({block:"nearest",behavior:"smooth"});
 }
 function showCheckoutError(button,message){setNotice(message,true);setCheckoutFeedback(button,message,true);}
 const checkoutResult=new URLSearchParams(location.search).get("checkout");
@@ -162,6 +240,30 @@ if(checkoutResult==="success" || checkoutResult==="credits-success"){
 }else if(checkoutResult==="cancelled"){
  setNotice("Checkout was cancelled. No Credits were added.");
 }
+let offerCheckSequence=0;
+async function refreshPersonalOffers(){
+ const sequence=++offerCheckSequence;
+ const user=currentUser, period=selectedPeriod;
+ const buttons=[...document.querySelectorAll(".checkout-btn")];
+ for(const button of buttons){delete button.dataset.trialEligible;if(button.dataset.loading!=="true")button.textContent=offerConfigured?"Check free trial eligibility":"Subscribe securely";}
+ if(!offerConfigured||!user?.emailVerified)return;
+ try{
+ const token=await user.getIdToken();
+ await Promise.all(buttons.map(async button=>{
+ try{
+ const response=await fetch("/api/stripe-checkout",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({action:"offer_eligibility",planId:button.dataset.plan,interval:period})});
+ const data=await response.json();
+ if(sequence!==offerCheckSequence||currentUser?.uid!==user.uid||selectedPeriod!==period||button.dataset.loading==="true")return;
+ const eligible=response.ok&&data.trialEligible===true&&data.discountEligible===true;
+ button.dataset.trialEligible=String(eligible);
+ button.textContent=eligible?"Start Free Trial":"Subscribe securely";
+ button.setAttribute("aria-label",button.textContent+" · "+button.dataset.plan);
+ }catch{}
+ }));
+ }catch{}
+}
+window.addEventListener("kenji:billing-capabilities",()=>{void refreshPersonalOffers();});
+for(const button of [monthlyButton,annualButton,quarterlyButton])button.addEventListener("click",()=>{void refreshPersonalOffers();});
 function refreshCheckoutButtons(){document.querySelectorAll(".checkout-btn,.credit-pack-btn").forEach(button=>{button.disabled=button.dataset.loading==="true";button.style.cursor=button.disabled?"not-allowed":"pointer";button.style.opacity=button.disabled?".65":"1";});}
 document.querySelectorAll(".checkout-btn").forEach(button=>button.addEventListener("click",async()=>{
  if(!currentUser){signInFor("#plan-"+button.dataset.plan+"-"+selectedPeriod);return;}if(!currentUser.emailVerified){rememberChoice("#plan-"+button.dataset.plan+"-"+selectedPeriod);showCheckoutError(button,"Please verify your email address before checkout. Open your account to finish verification.");return;}
@@ -169,12 +271,12 @@ document.querySelectorAll(".checkout-btn").forEach(button=>button.addEventListen
  button.dataset.loading="true";button.textContent="Creating secure checkout…";setCheckoutFeedback(button,"Connecting securely to Stripe…");refreshCheckoutButtons();
  try{
   const idToken=await currentUser.getIdToken(true);
-  const response=await fetch("/api/stripe-checkout",{method:"POST",headers:{"Content-Type":"application/json","Authorization":`Bearer ${idToken}`},body:JSON.stringify({planId:button.dataset.plan,interval:requestedPeriod})});
+  const response=await fetch("/api/stripe-checkout",{method:"POST",headers:{"Content-Type":"application/json","Authorization":`Bearer ${idToken}`},body:JSON.stringify({planId:button.dataset.plan,interval:requestedPeriod,requireWelcomeOffer:button.dataset.trialEligible==="true"})});
   const result=await response.json().catch(()=>({}));
   if(!response.ok || typeof result.url!=="string")throw new Error(result.error||"Checkout is not configured for this plan yet.");
   if(!result.url.startsWith("https://checkout.stripe.com/"))throw new Error("Stripe returned an unexpected checkout address.");
   window.location.assign(result.url);
- }catch(error){showCheckoutError(button,error.message||"Unable to start checkout. Please try again.");button.dataset.loading="false";button.textContent="Continue to secure checkout";refreshCheckoutButtons();}
+ }catch(error){showCheckoutError(button,error.message||"Unable to start checkout. Please try again.");button.dataset.loading="false";button.textContent=offerConfigured?"Check free trial eligibility":"Continue to secure checkout";refreshCheckoutButtons();}
 }));
 document.querySelectorAll(".credit-pack-btn").forEach(button=>button.addEventListener("click",async()=>{
  if(!currentUser){signInFor("#pack-"+button.dataset.pack);return;}if(!currentUser.emailVerified){rememberChoice("#pack-"+button.dataset.pack);showCheckoutError(button,"Please verify your email address before buying Credits. Open your account to finish verification.");return;}
@@ -189,8 +291,21 @@ document.querySelectorAll(".credit-pack-btn").forEach(button=>button.addEventLis
  }catch(error){showCheckoutError(button,error.message||"Unable to start Credits checkout. Please try again.");button.dataset.loading="false";button.textContent="Buy Credits securely";refreshCheckoutButtons();}
 }));
 await authReady;
-onAuthStateChanged(auth,user=>{
+let billingCapabilityRequest=0;
+onAuthStateChanged(auth,async user=>{
+ const request=++billingCapabilityRequest;
  currentUser=user;
+ window.dispatchEvent(new CustomEvent("kenji:billing-capabilities",{detail:{}}));
+ if(user?.emailVerified){
+  try{
+   const token=await user.getIdToken(true);
+   const response=await fetch("/api/account-billing",{headers:{Authorization:"Bearer "+token},cache:"no-store"});
+   const data=await response.json();
+   if(request!==billingCapabilityRequest || currentUser?.uid!==user.uid)return;
+   if(response.ok){window.dispatchEvent(new CustomEvent("kenji:billing-capabilities",{detail:data.billingCapabilities||{}}));if(pricingChoice?.[2]==="quarterly"&&!quarterlyButton.hidden)quarterlyButton.click();}
+  }catch{}
+ }
+ if(request!==billingCapabilityRequest)return;
  if(pricingChoice&&!user){signInFor(location.hash);return;}
  if(pricingChoice&&user&&!user.emailVerified){rememberChoice(location.hash);setNotice("Verify your email in My account before purchasing.");}
  if(!nav)return;
@@ -202,5 +317,26 @@ onAuthStateChanged(auth,user=>{
 
 <script defer src="/_vercel/insights/script.js"></script>
 <script src="/assets/kenji-feedback.js" defer></script>
-</body>
+<style>.plan-card.is-selected{border:2px solid #E5C58A!important;box-shadow:0 0 0 4px rgba(229,197,138,.16);}</style>
+<script>
+(function(){
+ const params=new URLSearchParams(location.search);
+ const aliases={lite:"lite",pro:"pro","pro-plus":"pro_plus",pro_plus:"pro_plus",ultra:"ultra"};
+ const raw=(params.get("plan")||"").toLowerCase();
+ const plan=Object.hasOwn(aliases,raw)?aliases[raw]:null;
+ const promo=params.get("promo")==="40off";
+ const banner=document.getElementById("kenjiPromoBanner");
+ 
+ if(plan){
+ const card=document.querySelector('.plan-card[data-plan="'+plan+'"]');
+ if(card){card.classList.add("is-selected");const button=card.querySelector(".checkout-btn");if(button)button.setAttribute("aria-label","Subscribe to selected plan");requestAnimationFrame(()=>card.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"center"}));}
+ }
+ if(plan||promo){banner.hidden=false;banner.textContent=(plan?"Selected · "+({lite:"Lite",pro:"Pro",pro_plus:"Pro+",ultra:"Ultra"}[plan]):"Membership offer")+(promo?" · Check available offers at checkout":"");}
+})();
+</script>
+<script>
+(()=>{const $=id=>document.getElementById(id), cards=[...document.querySelectorAll('#plans>.card')], packs=[...document.querySelectorAll('#creditView .pack')];const info=[['Starter',0,0,['12 free browser tools','Free verified account required','Optional AI Credit purchases']],['Light Use',10,10000,['10,000 monthly AI Credits','Multilingual AI customer replies','For everyday communication']],['Daily Work',20,30000,['30,000 monthly AI Credits','3× Lite Credits for 2× the price','Write, translate and refine replies']],['Power User',60,100000,['100,000 monthly AI Credits','For high-volume daily replies','40% lower monthly unit cost than Lite']],['Business',200,400000,['400,000 monthly AI Credits','For high-volume workflows','Lowest monthly subscription unit cost']]];let p=2,k=2;const amounts=[5,20,35,150],credits=[10000,50000,100000,500000];function mode(m){$('planView').hidden=m!=='plans';$('creditView').hidden=m!=='credits';$('modePlans').setAttribute('aria-pressed',String(m==='plans'));$('modeCredits').setAttribute('aria-pressed',String(m==='credits'));}function render(){const annual=$('annual').getAttribute('aria-pressed')==='true',quarter=$('quarterly').getAttribute('aria-pressed')==='true',f=annual?10:quarter?3:1,n=annual?12:quarter?3:1,unit=annual?'year':quarter?'3 months':'month',a=info[p],b=cards[p].querySelector('button'),bonus=annual?120:quarter?110:100,monthlyCredits=a[2]*bonus/100;cards.forEach((c,i)=>{if(i){const el=c.querySelector('.credits'),value=(info[i][2]*bonus/100).toLocaleString('en-US')+' Credits / month';if(el.textContent!==value)el.textContent=value;}});cards.forEach((c,i)=>{c.classList.toggle('is-selected',i===p);c.setAttribute('aria-pressed',String(i===p))});packs.forEach((c,i)=>{c.classList.toggle('is-selected',i===k);c.setAttribute('aria-pressed',String(i===k))});$('selectedSummary').textContent=cards[p].querySelector('.plan-name').textContent+' · US$'+a[1]*f+' / '+unit;$('benefitTitle').textContent='ⓘ '+cards[p].querySelector('.plan-name').textContent+' benefits';$('unitCost').textContent=p?'US$'+(a[1]*f/(monthlyCredits*n/1000)).toFixed(2)+' / 1,000 Credits':'No subscription required';$('selectedBenefits').replaceChildren(...a[3].map((v,i)=>i===0&&p?monthlyCredits.toLocaleString('en-US')+' monthly AI Credits'+(bonus>100?' (+'+(bonus-100)+'% bonus)':''):v).map(v=>{const li=document.createElement('li');li.textContent=v;return li}));const eligible=!!p&&b?.dataset.trialEligible==='true';$('selectedOffer').hidden=!eligible;$('selectedOffer').textContent=eligible?'3-day free trial · Confirm any welcome discount and renewal price at secure checkout. Cancel before trial ends to avoid subscription charges.':'';$('planPay').disabled=!p||!b||b.disabled;$('planPay').textContent=!p?'Included Free Plan':b.textContent.trim()+' · '+cards[p].querySelector('.plan-name').textContent;$('packSummary').textContent=packs[k].querySelector('.plan-name').textContent+' · '+credits[k].toLocaleString('en-US')+' Credits';$('packValue').textContent='US$'+(amounts[k]/(credits[k]/1000)).toFixed(2)+' / 1,000 Credits · No automatic renewal';const pb=packs[k].querySelector('button');$('packPay').disabled=pb.disabled;$('packPay').textContent=pb.dataset.loading==='true'?'Creating secure checkout…':'Checkout · US$'+amounts[k];}
+function bind(c,fn){c.tabIndex=0;c.setAttribute('role','button');c.addEventListener('click',e=>{if(!e.target.closest('button'))fn()});c.addEventListener('keydown',e=>{if(e.target===c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();fn()}})}
+cards.forEach((c,i)=>{const tag=document.createElement('div');tag.className='plan-tag';tag.textContent=info[i][0];c.querySelector('.plan-name').after(tag);bind(c,()=>{p=i;render()})});packs.forEach((c,i)=>bind(c,()=>{k=i;render()}));$('modePlans').onclick=()=>mode('plans');$('modeCredits').onclick=()=>mode('credits');$('planPay').onclick=()=>cards[p].querySelector('button').click();$('packPay').onclick=()=>packs[k].querySelector('button').click();const hash=location.hash,query=new URLSearchParams(location.search),requested=hash.match(/^#plan-([^ -]+)-/)?.[1]||query.get('plan')?.replace('pro-plus','pro_plus');const idx=cards.findIndex(c=>c.dataset.plan===requested&&requested);if(idx>=0)p=idx;const packId=hash.match(/^#pack-(.+)$/)?.[1];const pi=packs.findIndex(c=>c.querySelector('button').dataset.pack===packId);if(pi>=0){k=pi;mode('credits')}else mode('plans');new MutationObserver(render).observe($('plans'),{subtree:true,childList:true,attributes:true,attributeFilter:['data-trial-eligible','data-loading','disabled']});new MutationObserver(render).observe($('creditView').querySelector('.packs'),{subtree:true,childList:true,attributes:true,attributeFilter:['data-loading','disabled']});new MutationObserver(render).observe($('planView').querySelector('.switch'),{subtree:true,attributes:true,attributeFilter:['aria-pressed']});render();})();
+</script><nav class="kenji-unified-dock" aria-label="Main navigation"><a href="/"><span aria-hidden="true">⌂</span>Home</a><a href="/workspace/"><span aria-hidden="true">▦</span>Workspace</a><a href="/workspace/billing.html" aria-current="page"><span aria-hidden="true">♔</span>Membership</a><a href="/workspace/account.html"><span aria-hidden="true">◎</span>Account</a></nav></body>
 </html>

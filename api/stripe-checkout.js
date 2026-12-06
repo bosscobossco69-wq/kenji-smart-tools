@@ -6,17 +6,17 @@ import { getAuth } from "firebase-admin/auth";
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
 
 const PLAN_PRICE_ENV = {
-  lite: { monthly: "STRIPE_PRICE_LITE_MONTHLY", yearly: "STRIPE_PRICE_LITE_YEARLY" },
-  pro: { monthly: "STRIPE_PRICE_PRO_MONTHLY", yearly: "STRIPE_PRICE_PRO_YEARLY" },
-  pro_plus: { monthly: "STRIPE_PRICE_PRO_PLUS_MONTHLY", yearly: "STRIPE_PRICE_PRO_PLUS_YEARLY" },
-  ultra: { monthly: "STRIPE_PRICE_ULTRA_MONTHLY", yearly: "STRIPE_PRICE_ULTRA_YEARLY" }
+  lite: { monthly: "STRIPE_PRICE_LITE_MONTHLY", yearly: "STRIPE_PRICE_LITE_YEARLY", quarterly: "STRIPE_PRICE_LITE_QUARTERLY" },
+  pro: { monthly: "STRIPE_PRICE_PRO_MONTHLY", yearly: "STRIPE_PRICE_PRO_YEARLY", quarterly: "STRIPE_PRICE_PRO_QUARTERLY" },
+  pro_plus: { monthly: "STRIPE_PRICE_PRO_PLUS_MONTHLY", yearly: "STRIPE_PRICE_PRO_PLUS_YEARLY", quarterly: "STRIPE_PRICE_PRO_PLUS_QUARTERLY" },
+  ultra: { monthly: "STRIPE_PRICE_ULTRA_MONTHLY", yearly: "STRIPE_PRICE_ULTRA_YEARLY", quarterly: "STRIPE_PRICE_ULTRA_QUARTERLY" }
 };
 
 const PLAN_PRICE_AMOUNTS = {
-  lite: { monthly: 1000, yearly: 10000 },
-  pro: { monthly: 2000, yearly: 20000 },
-  pro_plus: { monthly: 6000, yearly: 60000 },
-  ultra: { monthly: 20000, yearly: 200000 }
+  lite: { monthly: 1000, yearly: 10000, quarterly: 3000 },
+  pro: { monthly: 2000, yearly: 20000, quarterly: 6000 },
+  pro_plus: { monthly: 6000, yearly: 60000, quarterly: 18000 },
+  ultra: { monthly: 20000, yearly: 200000, quarterly: 60000 }
 };
 
 const ACTIVE_SUBSCRIPTION_STATUSES = new Set([
@@ -208,10 +208,13 @@ export default async function handler(req, res) {
     const body = req.body && typeof req.body === "object" ? req.body : {};
     const planId = typeof body.planId === "string" ? body.planId : "";
     const interval = typeof body.interval === "string" ? body.interval : "";
-    if (!Object.hasOwn(PLAN_PRICE_ENV, planId) || !["monthly", "yearly"].includes(interval)) {
+    if (!Object.hasOwn(PLAN_PRICE_ENV, planId) || !["monthly", "yearly", "quarterly"].includes(interval)) {
       return res.status(400).json({ error: "Choose a valid plan and billing period." });
     }
 
+    if (interval === "quarterly" && (!["production", "preview"].includes(process.env.VERCEL_ENV) || process.env.STRIPE_QUARTERLY_ENABLED !== "true")) {
+      return res.status(503).json({ error: "Quarterly subscriptions are not available yet." });
+    }
     const priceEnv = PLAN_PRICE_ENV[planId][interval];
     const priceId = process.env[priceEnv];
     if (!priceId || !priceId.startsWith("price_")) {
@@ -223,7 +226,7 @@ export default async function handler(req, res) {
     const expectedInterval = interval === "yearly" ? "year" : "month";
     const expectedAmount = PLAN_PRICE_AMOUNTS[planId][interval];
     if (!price.active || price.currency !== "usd" || price.type !== "recurring" ||
-        price.recurring?.interval !== expectedInterval || price.recurring?.interval_count !== 1 ||
+        price.recurring?.interval !== expectedInterval || price.recurring?.interval_count !== (interval === "quarterly" ? 3 : 1) ||
         price.unit_amount !== expectedAmount) {
       return res.status(409).json({ error: "The configured Stripe price does not match this plan and billing period." });
     }
@@ -261,6 +264,21 @@ export default async function handler(req, res) {
       return res.status(409).json({
         error: "This account already has a subscription. Manage the current plan before starting another checkout."
       });
+    }
+
+    // Authenticated eligibility check; does not create a Checkout session.
+    if (body.action === "offer_eligibility") {
+      const prior = await stripe.subscriptions.list({customer:customerId,status:"all",limit:1});
+      const first = prior.data.length === 0;
+      const couponId = (process.env.VERCEL_ENV === "preview" || (process.env.VERCEL_ENV === "production" && process.env.STRIPE_FIRST_PERIOD_COUPON_ENABLED === "true")) ? process.env.STRIPE_FIRST_PERIOD_COUPON : null;
+      let discountEligible = false;
+      if (first && couponId) {
+        const coupon = await stripe.coupons.retrieve(couponId,{expand:["applies_to"]});
+        assertStripeObject(coupon);
+        const productId = typeof price.product === "string" ? price.product : price.product?.id;
+        discountEligible = coupon.valid === true && coupon.percent_off === 40 && coupon.duration === "once" && coupon.applies_to?.products?.includes(productId) === true;
+      }
+      return res.status(200).json({trialEligible:first && process.env.STRIPE_SUBSCRIPTION_TRIAL_ENABLED === "true",discountEligible,regularAmount:price.unit_amount,currency:price.currency,interval});
     }
 
     const clearPendingCheckout = async (expectedOrderId, blockingSubscription = null) => {
@@ -403,7 +421,8 @@ export default async function handler(req, res) {
       if (reservation.sessionId) {
         const existingSession = await stripe.checkout.sessions.retrieve(reservation.sessionId);
         if (existingSession.status === "open" && typeof existingSession.url === "string") {
-          return res.status(200).json({ url: existingSession.url, reused: true });
+          if (body.requireWelcomeOffer === true) return res.status(409).json({error:"An existing checkout is open. Verify its offer terms before continuing."});
+        return res.status(200).json({ url: existingSession.url, reused: true });
         }
         if (existingSession.status === "complete") {
           return res.status(409).json({
@@ -438,6 +457,7 @@ export default async function handler(req, res) {
           status: "checkout_created",
           updatedAt: FieldValue.serverTimestamp()
         }, { merge: true });
+        if (body.requireWelcomeOffer === true) return res.status(409).json({error:"An existing checkout is open. Verify its offer terms before continuing."});
         return res.status(200).json({ url: recoveredSession.url, reused: true });
       }
       if (recoveredSession?.status === "complete") {
@@ -472,8 +492,27 @@ export default async function handler(req, res) {
 
       try {
         const createAttempt = reservation.stripeCreateAttempt;
-        const trialEnabled = process.env.STRIPE_SUBSCRIPTION_TRIAL_ENABLED === "true" &&
+        const priorSubscriptions = await stripe.subscriptions.list({ customer: freshCustomerId, status: "all", limit: 1 });
+        const firstSubscription = priorSubscriptions.data.length === 0;
+        const trialEnabled = process.env.STRIPE_SUBSCRIPTION_TRIAL_ENABLED === "true" && firstSubscription &&
           !(await customerHasUsedTrial(stripe, freshCustomerId));
+        // Welcome offer is limited to the first subscription; production discount requires explicit enablement.
+        const couponId = (process.env.VERCEL_ENV === "preview" || (process.env.VERCEL_ENV === "production" && process.env.STRIPE_FIRST_PERIOD_COUPON_ENABLED === "true")) ? process.env.STRIPE_FIRST_PERIOD_COUPON : null;
+        let discount = {};
+        if (couponId && firstSubscription) {
+          const coupon = await stripe.coupons.retrieve(couponId, { expand: ["applies_to"] });
+          const productId = typeof price.product === "string" ? price.product : price.product?.id;
+          assertStripeObject(coupon);
+          if (!coupon.valid || coupon.percent_off !== 40 || coupon.duration !== "once" ||
+              !coupon.applies_to?.products?.includes(productId)) {
+            throw new Error("The configured first-period coupon does not match this subscription.");
+          }
+          discount = { discounts: [{ coupon: couponId }] };
+        }
+        if (body.requireWelcomeOffer === true && (!trialEnabled || !discount.discounts?.length)) {
+          await clearPendingCheckout(reservation.orderId);
+          return res.status(409).json({error:"Welcome offer eligibility changed. Refresh the billing page before continuing."});
+        }
         const subscriptionData = {
           metadata: { firebaseUID: user.uid, orderId: reservation.orderId, planId, interval },
           ...(trialEnabled ? {
@@ -483,6 +522,7 @@ export default async function handler(req, res) {
         };
         const session = await stripe.checkout.sessions.create({
           mode: "subscription",
+          ...discount,
           ...(trialEnabled ? { payment_method_collection: "always" } : {}),
           customer: freshCustomerId,
           client_reference_id: user.uid,
@@ -532,7 +572,8 @@ export default async function handler(req, res) {
             status: "checkout_created",
             updatedAt: FieldValue.serverTimestamp()
           }, { merge: true });
-          return res.status(200).json({ url: recoveredAfterError.url, reused: true });
+          if (body.requireWelcomeOffer === true) return res.status(409).json({error:"An existing checkout is open. Verify its offer terms before continuing."});
+        return res.status(200).json({ url: recoveredAfterError.url, reused: true });
         }
         if (recoveredAfterError?.status === "complete") {
           await orderRef.set({

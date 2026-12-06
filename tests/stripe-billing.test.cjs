@@ -12,6 +12,8 @@ function load(file, env = {}) {
     FieldValue: { increment: n => ({ increment: n }), serverTimestamp: () => 'timestamp', delete: () => null } });
   const helper = fs.readFileSync('lib/billing-environment.js', 'utf8').replace(/^export /gm, '');
   vm.runInContext(helper, context);
+  const trialCredits = fs.readFileSync('lib/subscription-trial-credits.mjs', 'utf8').replace(/^export /gm, '');
+  vm.runInContext(trialCredits, context);
   if (file === 'api/stripe-webhook.js' || file === 'lib/stripe-adjustments.js') {
     const adjustments = fs.readFileSync('lib/stripe-adjustments.js', 'utf8').replace(/^import .*;\n/gm, '').replace(/^export /gm, '');
     vm.runInContext(adjustments, context);
@@ -76,19 +78,19 @@ for (const [name, patch, orderPatch] of [
   assert.equal(db.read(billing), undefined);
   assert.equal(db.read('users/u/creditLedger/stripe_pack_o'), undefined);
 });
-for (const interval of ['month', 'year']) test(`${interval} subscription grants once per paid invoice`, async () => {
+for (const interval of ['month', 'quarter', 'year']) test(`${interval} subscription grants once per paid invoice`, async () => {
   const c = load('api/stripe-webhook.js');
-  const db = store({ 'billingOrders/o': { uid: 'u', planId: 'lite', interval: interval === 'year' ? 'yearly' : 'monthly', priceId: 'price_1', currency: 'usd' } });
-  const subscription = { id: 'sub_1', metadata: { orderId: 'o', planId: 'lite' }, items: { data: [{ current_period_start: 1769817600, price: { id: 'price_1', recurring: { interval } } }] } };
+  const db = store({ 'billingOrders/o': { uid: 'u', planId: 'lite', interval: interval === 'year' ? 'yearly' : interval === 'quarter' ? 'quarterly' : 'monthly', priceId: 'price_1', currency: 'usd' } });
+  const subscription = { id: 'sub_1', metadata: { orderId: 'o', planId: 'lite' }, items: { data: [{ current_period_start: 1769817600, price: { id: 'price_1', recurring: { interval: interval === 'quarter' ? 'month' : interval, interval_count: interval === 'quarter' ? 3 : 1 } } }] } };
   const invoice = { id: 'in_1', status: 'paid', currency: 'usd', billing_reason: 'subscription_cycle', lines: { data: [{ price: { id: 'price_1' } }] } };
   for (let i = 0; i < 2; i++) await c.grantSubscriptionInvoice({ db, invoice, subscription, uid: 'u' });
-  assert.equal(db.read(billing).creditBalance, 10000);
-  assert.equal(db.read('users/u/creditLedger/stripe_invoice_in_1').credits, 10000);
-  if (interval === 'year') assert.ok(db.read(billing).nextCreditGrantAt instanceof Date);
+  assert.equal(db.read(billing).creditBalance, interval === 'year' ? 12000 : interval === 'quarter' ? 11000 : 10000);
+  assert.equal(db.read('users/u/creditLedger/stripe_invoice_in_1').credits, interval === 'year' ? 12000 : interval === 'quarter' ? 11000 : 10000);
+  if (interval !== 'month') { assert.ok(db.read(billing).nextCreditGrantAt instanceof Date); assert.equal(db.read(billing).annualCreditGrantAmount, interval === 'year' ? 12000 : 11000); }
   await assert.rejects(c.grantSubscriptionInvoice({ db, invoice: { ...invoice, id: 'in_bad', status: 'open' }, subscription, uid: 'u' }), /paid USD/);
   await assert.rejects(c.grantSubscriptionInvoice({ db, invoice: { ...invoice, id: 'in_bad', currency: 'eur' }, subscription, uid: 'u' }), /paid USD/);
   await assert.rejects(c.grantSubscriptionInvoice({ db, invoice: { ...invoice, lines: { data: [] } }, subscription, uid: 'u' }), /supported/);
-  assert.equal(db.read(billing).creditBalance, 10000);
+  assert.equal(db.read(billing).creditBalance, interval === 'year' ? 12000 : interval === 'quarter' ? 11000 : 10000);
 });
 test('two successful monthly renewals grant once per unique invoice without changing earlier ledger', async () => {
   const c = load('api/stripe-webhook.js');
@@ -503,7 +505,7 @@ test('annual Credits Cron grants two overdue months once, then stops before next
   let periodStart = start.getTime() / 1000;
   c.mockServices = { db: c.billingDb(native), stripe: { subscriptions: {
     retrieve: async () => ({ livemode: false, status, cancel_at_period_end: false,
-      items: { data: [{ current_period_start: periodStart }] } })
+      items: { data: [{ current_period_start: periodStart, price: { recurring: { interval: 'year', interval_count: 1 } } }] } })
   } } };
   vm.runInContext('servicesPromise = Promise.resolve(mockServices)', c);
   const run = async () => {
@@ -533,6 +535,72 @@ test('annual Credits Cron grants two overdue months once, then stops before next
   periodStart = Date.UTC(2027, 0, 31) / 1000;
   assert.equal((await run()).granted, 0);
   assert.equal(native.read(path).creditBalance, 30000);
+});
+
+test('annual bonus Credits Cron grants 12000 per month without duplicates', async () => {
+  const c = load('api/stripe-annual-credit-grant.js', { CRON_SECRET: 'cron-test' });
+  // Freeze this isolated VM between the October and November grant dates.
+  // Native Date's prototype is preserved for Firestore Date instanceof checks.
+  const fixedNow = Date.UTC(2026, 10, 15, 12);
+  c.Date = new Proxy(Date, {
+    construct(target, args) { return Reflect.construct(target, args.length ? args : [fixedNow]); },
+    get(target, key, receiver) { return key === 'now' ? () => fixedNow : Reflect.get(target, key, receiver); }
+  });
+  const start = new Date(Date.UTC(2026, 0, 31));
+  const firstDue = new Date(Date.UTC(2026, 8, 30));
+  const end = new Date(Date.UTC(2027, 0, 31));
+  const path = 'billing_test_users/annual-user/billing_test/current';
+  const native = store({ [path]: {
+    active: true, status: 'active', interval: 'year', planId: 'lite', creditBalance: 12000,
+    stripeSubscriptionId: 'sub_annual', annualCreditGrantSubscriptionId: 'sub_annual',
+    annualCreditGrantPlanId: 'lite', annualCreditGrantAmount: 12000, annualCreditGrantAnchorDay: 31,
+    currentPeriodStart: start, currentPeriodEnd: end, annualCreditGrantPeriodStart: start,
+    nextCreditGrantAt: firstDue
+  } });
+  const ref = { path, parent: { parent: { id: 'annual-user' } } };
+  let pageNumber = 0;
+  native.collectionGroup = name => {
+    assert.equal(name, 'billing_test');
+    const query = { where: () => query, limit: () => query, startAfter: () => query,
+      get: async () => ++pageNumber === 1
+        ? { empty: false, size: 1, docs: [{ ref, data: () => native.read(path) }] }
+        : { empty: true, size: 0, docs: [] } };
+    return query;
+  };
+  let status = 'active';
+  let periodStart = start.getTime() / 1000;
+  c.mockServices = { db: c.billingDb(native), stripe: { subscriptions: {
+    retrieve: async () => ({ livemode: false, status, cancel_at_period_end: false,
+      items: { data: [{ current_period_start: periodStart, price: { recurring: { interval: 'year', interval_count: 1 } } }] } })
+  } } };
+  vm.runInContext('servicesPromise = Promise.resolve(mockServices)', c);
+  const run = async () => {
+    pageNumber = 0;
+    const res = response();
+    await c.handler({ method: 'GET', headers: { authorization: 'Bearer cron-test' } }, res);
+    assert.equal(res.code, 200);
+    return res.body;
+  };
+  assert.equal((await run()).granted, 1);
+  assert.equal(native.read(path).creditBalance, 24000);
+  assert.equal(native.read(path).nextCreditGrantAt.toISOString(), '2026-10-31T00:00:00.000Z');
+  assert.equal((await run()).granted, 1);
+  assert.equal(native.read(path).creditBalance, 36000);
+  assert.equal(native.read(path).nextCreditGrantAt.toISOString(), '2026-11-30T00:00:00.000Z');
+  assert.equal((await run()).granted, 0);
+  assert.equal(native.read(path).creditBalance, 36000);
+  assert.equal(native.read('billing_test_users/annual-user/creditLedger/annual_sub_annual_2026-09').credits, 12000);
+  assert.equal(native.read('billing_test_users/annual-user/creditLedger/annual_sub_annual_2026-10').credits, 12000);
+  // The same due month cannot grant after the Stripe subscription is canceled.
+  native.read(path).nextCreditGrantAt = new Date(Date.UTC(2026, 10, 1));
+  status = 'canceled';
+  assert.equal((await run()).granted, 0);
+  assert.equal(native.read(path).creditBalance, 36000);
+  // A renewed Stripe period cannot consume the previous year's stale grant schedule.
+  status = 'active';
+  periodStart = Date.UTC(2027, 0, 31) / 1000;
+  assert.equal((await run()).granted, 0);
+  assert.equal(native.read(path).creditBalance, 36000);
 });
 
 test('billing UI offers four subscription checkouts and four purchasable Credits packs', () => {
@@ -585,7 +653,7 @@ test('subscription and live payment gates remain explicit before deployment', ()
   assert.match(environment, /STRIPE_LIVE_CHECKOUT_ENABLED/);
 });
 
-test('three-day subscription trial is opt-in and requires payment method', () => {
+test('subscription trial is opt-in, defaults to three days and supports seven days', () => {
   const checkout = fs.readFileSync('api/stripe-checkout.js', 'utf8');
   assert.match(checkout, /STRIPE_SUBSCRIPTION_TRIAL_ENABLED === "true"/);
   assert.match(checkout, /trial_period_days: 3/);

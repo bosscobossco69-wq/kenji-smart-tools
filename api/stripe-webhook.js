@@ -1,3 +1,4 @@
+import { TRIAL_CREDITS } from "../lib/subscription-trial-credits.mjs";
 import { notifyAdminSafely } from "../lib/admin-email-alerts.js";
 import { ADJUSTMENT_EVENTS, reconcileAdjustment } from "../lib/stripe-adjustments.js";
 import { billingCollection, billingDb, assertStripeKey, assertStripeObject } from "../lib/billing-environment.js";
@@ -154,7 +155,7 @@ function subscriptionData(subscription) {
     status: subscription.status,
     priceId: item?.price?.id || null,
     currency: item?.price?.currency || null,
-    interval: item?.price?.recurring?.interval || null,
+    interval: item?.price?.recurring?.interval === "month" && item?.price?.recurring?.interval_count === 3 ? "quarter" : item?.price?.recurring?.interval || null,
     currentPeriodStart: unixDate(Number.isFinite(item?.current_period_start)
       ? item.current_period_start : subscription.current_period_start),
     currentPeriodEnd: unixDate(Number.isFinite(item?.current_period_end)
@@ -263,14 +264,18 @@ async function grantSubscriptionInvoice({ db, invoice, subscription, uid }) {
   const metadata = subscription.metadata || {};
   const orderId = metadata.orderId;
   const planId = metadata.planId;
-  const credits = PLAN_CREDITS[planId];
+  const baseCredits = PLAN_CREDITS[planId];
   const item = subscription.items?.data?.[0];
   const interval = item?.price?.recurring?.interval;
+  const intervalCount = item?.price?.recurring?.interval_count ?? 1;
+  const quarterly = interval === "month" && intervalCount === 3;
+  const credits = baseCredits * (interval === "year" ? 120 : quarterly ? 110 : 100) / 100;
+  const supportedPeriod = quarterly || (["month", "year"].includes(interval) && intervalCount === 1);
   const invoicePriceIds = (invoice.lines?.data || []).map(line =>
     line.price?.id || line.pricing?.price_details?.price
   ).filter(Boolean);
 
-  if (!orderId || !credits || !["month", "year"].includes(interval) ||
+  if (!orderId || !credits || !supportedPeriod ||
       !item?.price?.id || !invoicePriceIds.includes(item.price.id)) {
     throw new Error("Paid invoice does not match a supported subscription plan.");
   }
@@ -283,7 +288,7 @@ async function grantSubscriptionInvoice({ db, invoice, subscription, uid }) {
     const [orderSnap, ledgerSnap] = await Promise.all([tx.get(orderRef), tx.get(ledgerRef)]);
     if (!orderSnap.exists) throw new Error("Checkout order was not found for paid invoice.");
     const order = orderSnap.data();
-    const expectedInterval = interval === "year" ? "yearly" : "monthly";
+    const expectedInterval = quarterly ? "quarterly" : interval === "year" ? "yearly" : "monthly";
     if (order.uid !== uid || order.planId !== planId || order.interval !== expectedInterval ||
         order.priceId !== item.price.id || order.currency !== "usd") {
       throw new Error("Paid invoice does not match its pending Checkout order.");
@@ -296,7 +301,7 @@ async function grantSubscriptionInvoice({ db, invoice, subscription, uid }) {
       updatedAt: FieldValue.serverTimestamp()
     }, { merge: true });
     tx.create(ledgerRef, {
-      type: interval === "year" ? "annual_subscription_initial_grant" : "subscription_cycle_grant",
+      type: quarterly ? "quarterly_subscription_initial_grant" : interval === "year" ? "annual_subscription_initial_grant" : "subscription_cycle_grant",
       source: "stripe_invoice",
       stripeInvoiceId: invoice.id,
       stripeSubscriptionId: subscription.id,
@@ -307,7 +312,7 @@ async function grantSubscriptionInvoice({ db, invoice, subscription, uid }) {
       amountPaid: invoice.amount_paid ?? null,
       createdAt: FieldValue.serverTimestamp()
     });
-    if (interval === "year") {
+    if (interval === "year" || quarterly) {
       // Stripe API versions using the Basil model expose billing periods on subscription items.
       // Keep the subscription-level fallback for older API responses.
       const periodStartSeconds = Number.isFinite(item?.current_period_start)
@@ -319,6 +324,7 @@ async function grantSubscriptionInvoice({ db, invoice, subscription, uid }) {
         nextCreditGrantAt: addUtcMonth(periodStart),
         annualCreditGrantSubscriptionId: subscription.id,
         annualCreditGrantPlanId: planId,
+        annualCreditGrantAmount: credits,
         annualCreditGrantPeriodStart: periodStart,
         annualCreditGrantAnchorDay: periodStart.getUTCDate()
       }, { merge: true });
@@ -777,9 +783,26 @@ export default async function handler(req, res) {
             }
           }
 
+          const trialEndMs = Number(subscription.trial_end || 0) * 1000;
+          const trialUpdate = {};
+          if (process.env.VERCEL_ENV === "preview" &&
+              process.env.STRIPE_TRIAL_CREDITS_ENABLED === "true" &&
+              subscription.status === "trialing" && incomingOrderId &&
+              Number.isSafeInteger(trialEndMs) && trialEndMs > Date.now() &&
+              !data.trialCreditGrantId) {
+            Object.assign(trialUpdate, {
+              trialCreditGrantId: subscription.id,
+              trialCreditBalance: TRIAL_CREDITS,
+              trialCreditExpiresAtMs: trialEndMs
+            });
+          } else if (data.trialCreditGrantId === subscription.id &&
+                     subscription.status !== "trialing") {
+            Object.assign(trialUpdate, { trialCreditBalance: 0, trialCreditExpiresAtMs: 0 });
+          }
           transaction.set(billingRef, {
             ...common,
             ...subscriptionData(subscription),
+            ...trialUpdate,
             active: ["active", "trialing"].includes(subscription.status),
             stripeSubscriptionId: subscription.id,
             stripeSubscriptionCreated: incomingCreated,
