@@ -494,7 +494,8 @@ export default async function handler(req, res) {
         const createAttempt = reservation.stripeCreateAttempt;
         const priorSubscriptions = await stripe.subscriptions.list({ customer: freshCustomerId, status: "all", limit: 1 });
         const firstSubscription = priorSubscriptions.data.length === 0;
-        const trialEnabled = process.env.STRIPE_SUBSCRIPTION_TRIAL_ENABLED === "true" && firstSubscription;
+        const trialEnabled = process.env.STRIPE_SUBSCRIPTION_TRIAL_ENABLED === "true" && firstSubscription &&
+          !(await customerHasUsedTrial(stripe, freshCustomerId));
         // Welcome offer is limited to the first subscription; production discount requires explicit enablement.
         const couponId = (process.env.VERCEL_ENV === "preview" || (process.env.VERCEL_ENV === "production" && process.env.STRIPE_FIRST_PERIOD_COUPON_ENABLED === "true")) ? process.env.STRIPE_FIRST_PERIOD_COUPON : null;
         let discount = {};
