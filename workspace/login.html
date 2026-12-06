@@ -9,7 +9,8 @@ import {auth,authReady,onAuthStateChanged,signInWithEmailAndPassword,sendEmailVe
 const form=document.getElementById("loginForm"),button=document.getElementById("submitButton"),message=document.getElementById("formMessage"),resend=document.getElementById("resendButton");
 let unverifiedUser=null;
 const googleButton=document.getElementById("googleButton");
-function freeReturn(){try{const p=sessionStorage.getItem("kenji-free-return");sessionStorage.removeItem("kenji-free-return");if(p&&/^\/(?:browser-tools|age-calculator|case-converter|json-formatter|password-generator|percentage-calculator|tip-calculator|unit-converter|word-counter)\.html(?:[?#]|$)/.test(p))return p;}catch{}return "/workspace/account.html";}
+let returnTarget;
+function freeReturn(){if(returnTarget)return returnTarget;try{const p=sessionStorage.getItem("kenji-free-return");sessionStorage.removeItem("kenji-free-return");if(p&&/^\/(?:browser-tools|age-calculator|case-converter|json-formatter|password-generator|percentage-calculator|tip-calculator|unit-converter|word-counter)\.html(?:[?#]|$)/.test(p))return returnTarget=p;}catch{}return returnTarget="/workspace/account.html";}
 await authReady;
 onAuthStateChanged(auth,user=>{
  if(user && user.emailVerified){
@@ -32,7 +33,7 @@ form.addEventListener("submit",async event=>{
    showMessage("Please verify your email address before signing in. Check your inbox or request another verification email.",true);
    resend.hidden=false;return;
   }
-  location.href="/workspace/account.html";
+  location.replace(freeReturn());
  }catch(error){showMessage(friendlyAuthError(error),true);}
  finally{button.disabled=false;button.textContent="Sign in";}
 });
