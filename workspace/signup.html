@@ -13,7 +13,8 @@ async function setupHumanCheck(){
  try{
   const response=await fetch("/api/turnstile-verify",{cache:"no-store"});
   if(!response.ok)throw Error("Unavailable");
-  const {sitekey}=await response.json();
+  const {sitekey,registrationEnabled}=await response.json();
+  if(!registrationEnabled)throw Error("Registration unavailable");
   await new Promise((resolve,reject)=>{const script=document.createElement("script");script.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";script.onload=resolve;script.onerror=reject;document.head.append(script);});
   window.turnstile.ready(()=>{widgetId=window.turnstile.render("#humanCheck",{sitekey,theme:"dark",action:"signup",size:"flexible",callback:token=>{humanToken=token;button.disabled=false;humanStatus.textContent="Security verification complete.";}, "expired-callback":()=>{humanToken="";button.disabled=true;humanStatus.textContent="Verification expired. Please verify again.";}, "error-callback":()=>{humanToken="";button.disabled=true;humanStatus.textContent="Verification unavailable. Please refresh and try again.";}});});
  }catch{humanStatus.textContent="Security verification unavailable. Please try again later.";button.disabled=true;}
