@@ -1,9 +1,9 @@
-import {readLocale,saveLocale,applyLocale} from "./kenji-i18n.mjs";
+import {saveLocale,applyLocale} from "./kenji-i18n.mjs";
 import {commonLocales} from "./kenji-common-locales.mjs";
 // Opt-in only: mount on pages with complete reviewed dictionaries.
 export function mountLanguageSelector(container, pageLocales = {}, root = document) {
   if (!container) return null;
-  const available = Object.keys(pageLocales).filter(key => Object.hasOwn(commonLocales,key));
+  const available = ["en"].filter(key => Object.hasOwn(pageLocales,key) && Object.hasOwn(commonLocales,key));
   if (!available.includes("en")) throw new Error("English dictionary required");
   const dictionaries = Object.fromEntries(available.map(key => [key,{...commonLocales[key],...pageLocales[key]}]));
   const label = root.createElement("label");
@@ -25,7 +25,10 @@ export function mountLanguageSelector(container, pageLocales = {}, root = docume
     select.value = chosen;
     return chosen;
   }
-  render(readLocale(available));
+  render("en");
+  saveLocale("en",available);
+  container.hidden = true;
+  container.style.display = "none";
   select.addEventListener("change",() => {
     const chosen = render(select.value);
     saveLocale(chosen,available);
