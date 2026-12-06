@@ -101,7 +101,30 @@ html.workspace-embed .ai-reply-page{background:#07111f}html.workspace-embed .ai-
 </script>
 <link rel="stylesheet" href="/assets/kenji-feedback.css">
 <link rel="stylesheet" href="/assets/kenji-member-gate.css">
-<script>if(new URLSearchParams(location.search).get("workspace")==="1" && window.parent!==window)document.documentElement.classList.add("workspace-embed");</script></head>
+<script>if(new URLSearchParams(location.search).get("workspace")==="1" && window.parent!==window)document.documentElement.classList.add("workspace-embed");</script><style>
+/* Figma composer refresh: embedded workspace only. */
+html.workspace-embed:root{--chat-bg:#f7f8f6;--chat-surface:#fff;--chat-ink:#142d33;--chat-muted:#526661;--chat-line:#d6dfdb;--chat-user:#e1ebe6;color-scheme:light!important;background:var(--chat-bg)!important}
+html.workspace-embed[data-theme=dark]:root{--chat-bg:#142d33;--chat-surface:#243c40;--chat-ink:#f4f7f5;--chat-muted:#b9cbc6;--chat-line:#526661;--chat-user:#36534f;color-scheme:dark!important}
+html.workspace-embed body.ai-reply-page{background:var(--chat-bg)!important;color:var(--chat-ink)!important}
+html.workspace-embed body .chat-panel{background:transparent!important;border:0!important;box-shadow:none!important}
+html.workspace-embed body .chat-top{background:transparent!important;border-color:var(--chat-line)!important}
+html.workspace-embed body .chat-top h2{color:var(--chat-ink)!important}
+html.workspace-embed body .chat-top p,html.workspace-embed body .composer-hint,html.workspace-embed body .notice,html.workspace-embed body .chat-meta p{color:var(--chat-muted)!important}
+html.workspace-embed body .chat-log{padding:16px 8px;min-height:180px;height:clamp(180px,calc(100dvh - 350px),600px)}
+html.workspace-embed body .bubble.assistant{background:var(--chat-surface)!important;color:var(--chat-ink)!important;border:1px solid var(--chat-line)}
+html.workspace-embed body .bubble.user{background:var(--chat-user)!important;color:var(--chat-ink)!important}
+html.workspace-embed body .chat-controls{border-color:var(--chat-line)!important;padding:8px}
+html.workspace-embed body .chat-form{margin:12px 0 8px;padding:20px;border:1px solid var(--chat-line)!important;border-radius:18px!important;background:var(--chat-surface)!important;box-shadow:none!important}
+html.workspace-embed body .chat-form textarea#chat-input{color:var(--chat-ink)!important;background:transparent!important}
+html.workspace-embed body .chat-form textarea#chat-input::placeholder{color:var(--chat-muted)!important}
+html.workspace-embed body .chat-form button#send-chat{width:auto;max-width:none;min-width:76px;height:46px;flex:0 0 auto;padding:0 20px;border-radius:10px!important;background:#142d33!important;color:#fff!important;-webkit-text-fill-color:#fff!important;font-size:14px;border:1px solid #526661!important;box-shadow:none!important}
+html.workspace-embed body .chat-controls button,html.workspace-embed body .bubble-actions button{background:var(--chat-surface)!important;color:var(--chat-ink)!important;-webkit-text-fill-color:var(--chat-ink)!important;border:1px solid var(--chat-line)!important}
+html.workspace-embed body .chat-meta a{color:var(--chat-ink)!important;text-decoration:underline}
+html.workspace-embed body .chat-meta .status{background:transparent!important;border:0!important;box-shadow:none!important;color:var(--chat-muted)!important}
+html.workspace-embed body .chat-meta .status.error{color:#b45349!important}
+@media(max-width:600px){html.workspace-embed body .chat-form{padding:12px}html.workspace-embed body .chat-log{padding:10px 4px}}
+</style>
+</head>
 <body class="ai-reply-page">
 <header class="ai-shell nav">
 <a class="brand" href="/workspace/"><b>KENJI</b> AI WORKSPACE</a>
@@ -114,7 +137,7 @@ html.workspace-embed .ai-reply-page{background:#07111f}html.workspace-embed .ai-
 <div class="chat-top"><div class="chat-mark" aria-hidden="true">KJ</div><div><h2>AI &amp; K J</h2><p>Customer reply assistant · Drafts for your review</p></div></div>
 <div id="chat-log" class="chat-log" role="log" aria-label="Conversation" aria-live="polite" aria-relevant="additions"><div class="bubble assistant">Hello! Paste a customer question or tell me how you'd like to reply. I'll help you draft a response.<small>English customer replies · 1 AI Credit per successful response</small></div></div>
 <div class="chat-controls"><button class="secondary" id="history-toggle" type="button" aria-expanded="false">History</button><div id="chat-history" hidden style="flex-basis:100%"><label for="history-search">Search conversations</label><input id="history-search" type="search" style="width:100%;padding:10px" placeholder="Search history"><div id="history-list"></div><button type="button" class="secondary" id="history-delete">Delete saved conversations</button></div><span class="notice" style="margin:0">Replies are drafts. Check facts before sending to customers.</span><button class="secondary" id="clear-chat" type="button">New chat</button></div>
-<form id="chat-form" class="chat-form"><label for="chat-input" class="sr-only">Message AI &amp; K J</label><textarea id="chat-input" maxlength="1200" rows="1" placeholder="Message AI &amp; K J..." aria-label="Message AI & K J" required></textarea><div class="composer-footer"><span class="composer-hint">Enter to send · Shift+Enter for new line</span><button id="send-chat" class="primary" type="submit" aria-label="Send message" title="Send message">↑</button></div></form>
+<form id="chat-form" class="chat-form"><label for="chat-input" class="sr-only">Message AI &amp; K J</label><textarea id="chat-input" maxlength="1200" rows="1" placeholder="Message AI &amp; K J..." aria-label="Message AI & K J" required></textarea><div class="composer-footer"><span class="composer-hint">Enter to send · Shift+Enter for new line</span><button id="send-chat" class="primary" type="submit" aria-label="Send message" title="Send message">Send</button></div></form>
 <div class="chat-meta">
 <p id="credit-balance" class="notice" aria-live="polite">Sign in to check your available AI Credits.</p>
 <p id="upgrade-notice" class="notice" hidden><strong>No Credits remaining.</strong> <a href="/workspace/billing.html">Upgrade or buy Credits →</a></p>
