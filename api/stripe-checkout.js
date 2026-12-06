@@ -475,13 +475,13 @@ export default async function handler(req, res) {
 
       try {
         const createAttempt = reservation.stripeCreateAttempt;
-        const trialEnabled = process.env.STRIPE_SUBSCRIPTION_TRIAL_ENABLED === "true" &&
-          !(await customerHasUsedTrial(stripe, freshCustomerId));
-        // Preview-only offer. Trial/discount interaction must pass end-to-end tests before release.
+        const priorSubscriptions = await stripe.subscriptions.list({ customer: freshCustomerId, status: "all", limit: 1 });
+        const firstSubscription = priorSubscriptions.data.length === 0;
+        const trialEnabled = process.env.STRIPE_SUBSCRIPTION_TRIAL_ENABLED === "true" && firstSubscription;
+        // Welcome offer is limited to the first subscription; production discount requires explicit enablement.
         const couponId = (process.env.VERCEL_ENV === "preview" || (process.env.VERCEL_ENV === "production" && process.env.STRIPE_FIRST_PERIOD_COUPON_ENABLED === "true")) ? process.env.STRIPE_FIRST_PERIOD_COUPON : null;
         let discount = {};
-        const priorSubscriptions = couponId ? await stripe.subscriptions.list({ customer: freshCustomerId, status: "all", limit: 1 }) : null;
-        if (couponId && priorSubscriptions.data.length === 0) {
+        if (couponId && firstSubscription) {
           const coupon = await stripe.coupons.retrieve(couponId, { expand: ["applies_to"] });
           const productId = typeof price.product === "string" ? price.product : price.product?.id;
           assertStripeObject(coupon);
