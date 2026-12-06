@@ -183,6 +183,7 @@ export default async function handler(req, res) {
           (process.env.VERCEL_ENV === "preview" || (process.env.VERCEL_ENV === "production" && process.env.STRIPE_FIRST_PERIOD_COUPON_ENABLED === "true")),
         trialConfigured: process.env.STRIPE_SUBSCRIPTION_TRIAL_ENABLED === "true"
       },
+      welcomeOfferEligibility: "checkout_confirmation_required",
       signupCreditStatus,
       creditBalance: Number.isFinite(balance) && balance >= 0 ? Math.floor(balance) : 0,
       trialCreditBalance: availableTrial(billing, Date.now()),
