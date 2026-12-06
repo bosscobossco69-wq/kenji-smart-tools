@@ -266,6 +266,21 @@ export default async function handler(req, res) {
       });
     }
 
+    // Authenticated eligibility check; does not create a Checkout session.
+    if (body.action === "offer_eligibility") {
+      const prior = await stripe.subscriptions.list({customer:customerId,status:"all",limit:1});
+      const first = prior.data.length === 0;
+      const couponId = (process.env.VERCEL_ENV === "preview" || (process.env.VERCEL_ENV === "production" && process.env.STRIPE_FIRST_PERIOD_COUPON_ENABLED === "true")) ? process.env.STRIPE_FIRST_PERIOD_COUPON : null;
+      let discountEligible = false;
+      if (first && couponId) {
+        const coupon = await stripe.coupons.retrieve(couponId,{expand:["applies_to"]});
+        assertStripeObject(coupon);
+        const productId = typeof price.product === "string" ? price.product : price.product?.id;
+        discountEligible = coupon.valid === true && coupon.percent_off === 40 && coupon.duration === "once" && coupon.applies_to?.products?.includes(productId) === true;
+      }
+      return res.status(200).json({trialEligible:first && process.env.STRIPE_SUBSCRIPTION_TRIAL_ENABLED === "true",discountEligible,regularAmount:price.unit_amount,currency:price.currency,interval});
+    }
+
     const clearPendingCheckout = async (expectedOrderId, blockingSubscription = null) => {
       await db.runTransaction(async transaction => {
         const currentSnap = await transaction.get(billingRef);
