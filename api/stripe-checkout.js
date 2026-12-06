@@ -421,7 +421,8 @@ export default async function handler(req, res) {
       if (reservation.sessionId) {
         const existingSession = await stripe.checkout.sessions.retrieve(reservation.sessionId);
         if (existingSession.status === "open" && typeof existingSession.url === "string") {
-          return res.status(200).json({ url: existingSession.url, reused: true });
+          if (body.requireWelcomeOffer === true) return res.status(409).json({error:"An existing checkout is open. Verify its offer terms before continuing."});
+        return res.status(200).json({ url: existingSession.url, reused: true });
         }
         if (existingSession.status === "complete") {
           return res.status(409).json({
@@ -456,6 +457,7 @@ export default async function handler(req, res) {
           status: "checkout_created",
           updatedAt: FieldValue.serverTimestamp()
         }, { merge: true });
+        if (body.requireWelcomeOffer === true) return res.status(409).json({error:"An existing checkout is open. Verify its offer terms before continuing."});
         return res.status(200).json({ url: recoveredSession.url, reused: true });
       }
       if (recoveredSession?.status === "complete") {
@@ -505,6 +507,10 @@ export default async function handler(req, res) {
             throw new Error("The configured first-period coupon does not match this subscription.");
           }
           discount = { discounts: [{ coupon: couponId }] };
+        }
+        if (body.requireWelcomeOffer === true && (!trialEnabled || !discount.discounts?.length)) {
+          await clearPendingCheckout(reservation.orderId);
+          return res.status(409).json({error:"Welcome offer eligibility changed. Refresh the billing page before continuing."});
         }
         const subscriptionData = {
           metadata: { firebaseUID: user.uid, orderId: reservation.orderId, planId, interval },
@@ -565,7 +571,8 @@ export default async function handler(req, res) {
             status: "checkout_created",
             updatedAt: FieldValue.serverTimestamp()
           }, { merge: true });
-          return res.status(200).json({ url: recoveredAfterError.url, reused: true });
+          if (body.requireWelcomeOffer === true) return res.status(409).json({error:"An existing checkout is open. Verify its offer terms before continuing."});
+        return res.status(200).json({ url: recoveredAfterError.url, reused: true });
         }
         if (recoveredAfterError?.status === "complete") {
           await orderRef.set({
