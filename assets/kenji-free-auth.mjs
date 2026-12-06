@@ -1,4 +1,12 @@
 import {auth,authReady,onAuthStateChanged} from "/workspace/firebase-auth.js";
+// Embedded workspace displays only the selected tool; standalone pages retain their layout.
+if(window.parent!==window){
+ const style=document.createElement("style");
+ style.textContent="html body>header,html body>footer,html body>.mobile-dock,html body .seo-guide,html body .section-head,html body .tool-top{display:none!important}html body{margin:0!important;padding:0!important;background:#0D2027!important}html body main:not([hidden]){width:100%!important;max-width:none!important;margin:0!important;padding:8px!important}html body .tools-grid{display:block!important}html body .tool-card[hidden]{display:none!important}html body .section.shell{width:100%!important;margin:0!important;padding:0!important}";
+ document.head.append(style);
+ const cards=[...document.querySelectorAll(".tools-grid > .tool-card")];
+ if(cards.length){const select=()=>{const id=location.hash.slice(1);const selected=cards.find(c=>c.id===id)||cards[0];for(const card of cards){card.hidden=card!==selected;card.inert=card!==selected;}};select();window.addEventListener("hashchange",select);}
+}
 const main=document.querySelector("main");
 if(main){
  const gate=document.createElement("section");
