@@ -52,10 +52,10 @@ footer{text-align:center;color:#8a8fa3;font-size:13px;padding:24px 16px}
 }
 </script>
 <link rel="stylesheet" href="/assets/kenji-feedback.css">
-</head>
+<style>main[hidden]{display:none!important}</style></head>
 <body>
 <header><a href="/">KENJI Smart Tools</a></header>
-<main>
+<main hidden inert>
 <h1>Tip Calculator</h1>
 <p class="sub">Calculate tip and split the bill between any number of people.</p>
 
@@ -107,5 +107,5 @@ calc();
 </script>
 <script defer src="/_vercel/insights/script.js"></script>
 <script src="/assets/kenji-feedback.js" defer></script>
-</body>
+<script type="module" src="/assets/kenji-free-auth.mjs"></script></body>
 </html>
