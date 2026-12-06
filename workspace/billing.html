@@ -117,14 +117,14 @@ a{color:var(--cyan);text-decoration:none}.shell{width:min(1160px,calc(100% - 32p
 const monthly=document.getElementById("monthly"),annual=document.getElementById("annual"),quarterly=document.getElementById("quarterly");
 // Fail closed until server-verified billing capabilities are available.
 let quarterlyAvailable=false;
-const previewQuarterly=false; // Never infer personal offer eligibility from configuration flags.
+let offerConfigured=false; // Configuration is not personal eligibility.
 quarterly.hidden=!quarterlyAvailable;
 window.addEventListener("kenji:billing-capabilities",event=>{
  quarterlyAvailable=event.detail?.quarterlyConfigured===true;
  quarterly.hidden=!quarterlyAvailable;
  if(!quarterlyAvailable && quarterly.getAttribute("aria-pressed")==="true")monthly.click();
 });
-document.getElementById("preview-offer").hidden=!previewQuarterly;
+document.getElementById("preview-offer").hidden=true;
 const welcomeOffer=document.querySelector("#membershipIntro p:nth-of-type(2)");
 if(welcomeOffer) welcomeOffer.hidden=true;
 window.addEventListener("kenji:billing-capabilities",event=>{if(welcomeOffer) welcomeOffer.hidden=!(event.detail?.trialConfigured===true && event.detail?.firstPeriodDiscountConfigured===true);});
@@ -135,10 +135,11 @@ function setPeriod(period){
  const unit=period==="yearly"?"year":period==="quarterly"?"3 months":"month";
  el.replaceChildren();
  const line=(value)=>{const span=document.createElement("span");span.textContent=value;return span;};
- if(previewQuarterly){const old=line("US$"+amount+" / "+unit);old.style.display="block";old.style.textDecoration="line-through";const renewal=line("Then US$"+amount+" / "+unit+" (automatic renewal)");renewal.style.display="block";el.append(old,document.createTextNode("US$"+Number((amount*0.6).toFixed(2))),line(period==="yearly"?" for the first 12 months":period==="quarterly"?" for the first 3 months":" for the first month"),renewal);}
- else el.append(document.createTextNode("$"+amount),line(" / "+unit));
+ if(offerConfigured){const old=line("US$"+amount+" / "+unit);old.style.display="block";old.style.textDecoration="line-through";const renewal=line("Then US$"+amount+" / "+unit+" (automatic renewal)");renewal.style.display="block";el.append(document.createTextNode("US$"+amount),line(" / "+unit));const example=line("If eligible: US$0.00 today, then US$"+(amount*0.6).toFixed(2)+(period==="yearly"?" for the first 12 months":period==="quarterly"?" for the first 3 months":" for the first month")+".");example.style.display="block";el.append(example,renewal);}
+ else el.append(document.createTextNode("US$"+amount),line(" / "+unit));
  });
 }
+window.addEventListener("kenji:billing-capabilities",event=>{offerConfigured=event.detail?.trialConfigured===true && event.detail?.firstPeriodDiscountConfigured===true;setPeriod(quarterly.getAttribute("aria-pressed")==="true"?"quarterly":annual.getAttribute("aria-pressed")==="true"?"yearly":"monthly");});
 setPeriod("monthly");
 monthly.addEventListener("click",()=>setPeriod("monthly"));
 annual.addEventListener("click",()=>setPeriod("yearly"));
