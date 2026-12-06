@@ -96,12 +96,12 @@ export default async function handler(req, res) {
         const subscriptionId = data.stripeSubscriptionId;
         const uid = doc.ref.parent.parent?.id;
         const planId = data.annualCreditGrantPlanId || data.planId;
-        const credits = PLAN_CREDITS[planId];
+        const credits = data.annualCreditGrantAmount ?? PLAN_CREDITS[planId];
 
         if (!data.active || !dueAt || dueAt > now || !periodEnd || dueAt >= periodEnd ||
             !currentPeriodStart || !grantPeriodStart ||
             currentPeriodStart.getTime() !== grantPeriodStart.getTime() ||
-            !subscriptionId || !uid || !credits ||
+            !subscriptionId || !uid || !Number.isSafeInteger(credits) || credits <= 0 ||
             data.annualCreditGrantSubscriptionId !== subscriptionId) {
           skipped++;
           continue;
@@ -112,6 +112,7 @@ export default async function handler(req, res) {
           assertStripeObject(subscription);
           const livePeriodStart = stripePeriodStart(subscription);
           const recurring = subscription.items?.data?.[0]?.price?.recurring;
+          if (data.interval === "year" && (recurring?.interval !== "year" || (recurring?.interval_count ?? 1) !== 1)) { skipped++; continue; }
           if (data.interval === "quarter" && (recurring?.interval !== "month" || recurring?.interval_count !== 3)) { skipped++; continue; }
           if (!["active", "trialing"].includes(subscription.status) ||
               !livePeriodStart || livePeriodStart.getTime() !== grantPeriodStart.getTime() ||
@@ -137,7 +138,7 @@ export default async function handler(req, res) {
             const currentEnd = asDate(current.currentPeriodEnd);
             const currentPeriodStart = asDate(current.currentPeriodStart);
             const grantPeriodStart = asDate(current.annualCreditGrantPeriodStart);
-            if (current.stripeSubscriptionId !== subscriptionId ||
+            if ((current.annualCreditGrantAmount ?? PLAN_CREDITS[planId]) !== credits || current.stripeSubscriptionId !== subscriptionId ||
                 current.annualCreditGrantSubscriptionId !== subscriptionId ||
                 !current.active || !currentDue || currentDue.getTime() !== dueAt.getTime() ||
                 !currentPeriodStart || !grantPeriodStart ||
