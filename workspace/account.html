@@ -24,6 +24,24 @@ footer{margin-top:32px;color:var(--muted);font-size:.82rem}
   <link rel="stylesheet" href="/assets/kenji-brand-system.css">
 <link rel="stylesheet" href="/assets/kenji-feedback.css">
 <link rel="stylesheet" href="/assets/kenji-member-gate.css">
+<style>
+/* Figma account refresh */
+html:root{color-scheme:light!important;--bg:#f7f8f6;--panel:#fff;--panel2:#fff;--text:#142d33;--muted:#526661;--line:#d6dfdb;--cyan:#142d33;--green:#17634f}
+html body{background:#f7f8f6!important;color:#142d33!important}
+html body .top{background:#142d33!important;color:#fff!important;padding:18px 20px!important;flex-wrap:wrap;border-radius:12px}
+html body .top :is(a,span){color:#f4f7f5!important;-webkit-text-fill-color:#f4f7f5!important}
+html body .card{background:#fff!important;border:1px solid #d6dfdb!important;box-shadow:none!important;color:#142d33!important;border-radius:16px!important}
+html body :is(h1,h2,.plan-name,.price,.value,label){color:#142d33!important;-webkit-text-fill-color:#142d33!important}
+html body :is(.muted,.features,.price span,.foot,footer){color:#526661!important;-webkit-text-fill-color:#526661!important}
+html body :is(.btn,.button,button.secondary,button#save){background:#142d33!important;color:#fff!important;-webkit-text-fill-color:#fff!important;min-height:44px;border:1px solid #142d33!important;border-radius:10px!important;box-shadow:none!important}
+html body button:disabled{opacity:.55}
+html body #notice{background:#e1ebe6!important;color:#142d33!important}
+html body #displayName{background:#fff!important;color:#142d33!important;border-color:#d6dfdb!important}
+html body #creditBalance{font-size:2rem}
+html body .grid{gap:18px}
+html body .account-action{display:inline-block;margin-top:12px;color:#142d33!important;text-decoration:underline;font-weight:650}
+@media(max-width:600px){html body .grid{grid-template-columns:1fr}}
+</style>
 </head>
 <body class="account-page">
 <header class="top"><a class="brand" href="/workspace/"><span>KENJI</span> AI WORKSPACE</a><nav><a href="/workspace/">Workspace home</a></nav></header>
@@ -35,8 +53,8 @@ footer{margin-top:32px;color:var(--muted);font-size:.82rem}
 <section class="grid">
 <article class="card"><h2>Account email</h2><div class="value" id="email">Checking…</div></article>
 <article class="card"><h2>Email verification</h2><div class="value" id="verified">Checking…</div></article>
-<article class="card"><h2>Workspace plan</h2><div class="value" id="planStatus">Checking…</div><p class="muted" id="planNote">Checking your subscription status.</p></article>
-<article class="card"><h2>AI Credits</h2><div class="value" id="creditBalance">Loading…</div><p class="muted">Available Credits in your Workspace account.</p><p class="muted" id="trialCreditNote" hidden></p><p class="muted" id="signupCreditNote" hidden></p></article>
+<article class="card"><h2>Workspace plan</h2><div class="value" id="planStatus">Checking…</div><p class="muted" id="planNote">Checking your subscription status.</p><a class="account-action" href="/workspace/billing.html">Manage membership</a></article>
+<article class="card"><h2>AI Credits</h2><div class="value" id="creditBalance">Loading…</div><p class="muted">Available Credits in your Workspace account.</p><p class="muted" id="trialCreditNote" hidden></p><p class="muted" id="signupCreditNote" hidden></p><a class="account-action" href="/workspace/billing.html#credits-title">View credit packs</a></article>
 </section>
 <section class="grid">
 <article class="card"><h2>Profile</h2><label for="displayName">Display name</label><p><input id="displayName" maxlength="80" style="width:100%;padding:11px;border-radius:9px;border:1px solid #405875;background:#091526;color:white"></p><button id="save" type="button">Save name</button></article>
