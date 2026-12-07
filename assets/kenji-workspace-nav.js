@@ -1,6 +1,6 @@
 import {auth,authReady,onAuthStateChanged} from "/workspace/firebase-auth.js";
 const home=document.getElementById("kenji-like-panel");
-let user=null,epoch=0,state=null,busy=false,timer,shown=false,started=0; const excluded=/\/(?:login|signup|forgot-password|billing|checkout|payment)(?:[./-]|$)/i.test(location.pathname)||window.top!==window; const key=u=>"kenji-like-dismiss:"+u.uid; function deferred(u){if(Number(state?.nextAt)>Date.now())return true;try{return Number(localStorage.getItem(key(u)))>Date.now();}catch{return false;}} async function dismiss(){const u=user,v=epoch;if(u)try{localStorage.setItem(key(u),String(Date.now()+7*86400000));}catch{}close();if(u?.emailVerified)try{const d=await call("like_dismiss",u);if(v===epoch){state=d;paint(d);}}catch{}}
+let user=null,epoch=0,state=null,busy=false,timer,shown=false,started=0; const excluded=/\/(?:login|signup|forgot-password|billing|checkout|payment)(?:[./-]|$)/i.test(location.pathname)||window.top!==window; const key=u=>"kenji-like-dismiss:"+u.uid; function deferred(u){if(Number(state?.nextAt)>Date.now())return true;try{return Number(localStorage.getItem(key(u)))>Date.now();}catch{return false;}} async function dismiss(){const u=user,v=epoch;if(u)try{localStorage.setItem(key(u),String(Date.now()+86400000));}catch{}close();if(u?.emailVerified)try{const d=await call("like_dismiss",u);if(v===epoch){state=d;paint(d);}}catch{}}
 const dialog=document.createElement("dialog");
 dialog.id="kenji-like-dialog";
 dialog.setAttribute("aria-labelledby","kenji-like-title");
