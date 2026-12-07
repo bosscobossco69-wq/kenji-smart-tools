@@ -74,12 +74,14 @@ export default async function handler(req,res){
   }
   const u=await identify(req,auth);
   if(["like_status","like_dismiss","like_add"].includes(b.action)){
-   const marker=db.collection("siteLikes").doc(u.uid),reminder=db.collection("siteLikeReminders").doc(u.uid);
+   const legacy=db.collection("siteLikes").doc(u.uid),marker=db.collection("users").doc(u.uid).collection("meta").doc("like"),reminder=db.collection("siteLikeReminders").doc(u.uid);
    const result=await db.runTransaction(async tx=>{
-    const [m,r,t,d]=await Promise.all([tx.get(marker),tx.get(reminder),tx.get(likeTotal),tx.get(likeDaily)]);
-    let liked=m.exists,nextAt=count(r.data()?.nextAt),total=count(t.data()?.count),today=count(d.data()?.count);
+    const [m,r,t,d,old]=await Promise.all([tx.get(marker),tx.get(reminder),tx.get(likeTotal),tx.get(likeDaily),tx.get(legacy)]);
+    let liked=m.data()?.hasLiked===true||old.exists,nextAt=count(r.data()?.nextAt),total=count(t.data()?.count),today=count(d.data()?.count);
+    if(old.exists&&m.data()?.hasLiked!==true)tx.set(marker,{hasLiked:true,likedAt:old.data()?.createdAt||FieldValue.serverTimestamp()},{merge:true});
     if(b.action==="like_add"&&!liked){
-     tx.create(marker,{createdAt:FieldValue.serverTimestamp(),day:likeDay});
+     tx.set(marker,{hasLiked:true,likedAt:FieldValue.serverTimestamp()},{merge:true});
+     tx.create(legacy,{createdAt:FieldValue.serverTimestamp(),day:likeDay});
      tx.set(likeTotal,{count:++total});tx.set(likeDaily,{count:++today});liked=true;
     }
     if(b.action==="like_dismiss"&&!liked){nextAt=Math.max(nextAt,now+DAY);tx.set(reminder,{nextAt});}
