@@ -19,3 +19,18 @@ const internalGlyphs={
 };
 for(const [selector,p] of Object.entries(internalGlyphs)){for(const el of document.querySelectorAll(selector)){if(el.firstChild?.nodeType===3)el.firstChild.textContent=el.firstChild.textContent.replace(/^[▦✧]\s*/,"");addGlassIcon(el,toolIcons.qr.replace(/<g class="k3-sh"[^>]*>[\s\S]*?<\/g>/,'<g class="k3-sh" transform="translate(0 1.6)">'+p+'</g>').replace(/<g class="k3-g">[\s\S]*?<\/g>/,'<g class="k3-g">'+p+'</g>'));}}
 style.textContent+=' .mode-switch .kenji-nav-icon,[data-setting] .kenji-nav-icon{margin-inline-end:6px}.mode-switch [aria-pressed=true] .k3-tile{fill:url(#k3-goldtile)}.mode-switch [aria-pressed=true] .k3-edge{stroke:#fff2d1}.mode-switch [aria-pressed=true] .k3-g{stroke:#10252e}';
+
+const accountGlyphs={
+"Buy Credits":'<rect x="12" y="16" width="24" height="19" rx="4"/><path d="M12 19l19-7v4M27 24h9v7h-9z"/>',
+"Workspace plans · Subscribe":glyphs["/workspace/billing.html"],
+"Billing support":'<path d="M13 25v-3a11 11 0 0 1 22 0v3M13 23h5v9h-5zM30 23h5v9h-5zM35 32c0 4-4 5-10 5"/>',
+"Payment methods":'<rect x="11" y="15" width="26" height="19" rx="4"/><path d="M11 22h26M16 29h7"/>',
+"Account email":'<rect x="11" y="15" width="26" height="19" rx="3"/><path d="M12 17l12 10 12-10"/>',
+"Email verification":'<path d="M24 11l12 5v9c0 7-7 11-12 14-5-3-12-7-12-14v-9zM18 24l4 4 8-9"/>',
+"Workspace plan":glyphs["/workspace/billing.html"],
+"AI Credits":'<circle cx="24" cy="24" r="13"/><path d="M26 14l-9 12h7l-2 8 9-12h-7z"/>',
+"Profile":glyphs["/workspace/account.html"],
+"Email preferences":internalGlyphs['[data-setting="personalization"]'],
+"Security":'<rect x="14" y="22" width="20" height="15" rx="3"/><path d="M18 22v-5a6 6 0 0 1 12 0v5M24 28v4"/>'
+};
+if(["/workspace/billing.html","/workspace/account.html"].includes(location.pathname)){for(const el of document.querySelectorAll("h2")){const p=accountGlyphs[el.textContent.trim()];if(!p)continue;addGlassIcon(el,toolIcons.qr.replace(/<g class="k3-sh"[^>]*>[\s\S]*?<\/g>/,'<g class="k3-sh" transform="translate(0 1.6)">'+p+'</g>').replace(/<g class="k3-g">[\s\S]*?<\/g>/,'<g class="k3-g">'+p+'</g>'));}style.textContent+="h2>.kenji-nav-icon{margin-inline-end:8px}h2>.kenji-nav-icon svg{width:32px;height:32px}";}
