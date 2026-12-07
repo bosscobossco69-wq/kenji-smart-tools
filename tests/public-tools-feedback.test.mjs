@@ -5,6 +5,7 @@ import vm from "node:vm";
 import {createHmac,randomUUID} from "node:crypto";
 import {isIP} from "node:net";
 const read=p=>fs.readFileSync(new URL("../"+p,import.meta.url),"utf8");
+import {freeTools} from "../assets/kenji-free-tools.mjs";
 const home=read("index.html"), local=read("browser-tools.html");
 test("12 local utilities are reachable without account gate; AI retains gate",()=>{
  for(const p of ["index.html","browser-tools.html","age-calculator.html","case-converter.html","json-formatter.html","password-generator.html","percentage-calculator.html","tip-calculator.html","unit-converter.html","word-counter.html"]){
@@ -12,9 +13,14 @@ test("12 local utilities are reachable without account gate; AI retains gate",()
  }
  assert.match(read("ai-customer-reply.html"),/data-kenji-locked hidden inert/);
  assert.match(read("api/generate-reply.js"),/verifyIdToken/);
- assert.match(home,/id="wa-phone"/);
+ assert.match(local,/id="wa-phone"/);
+ assert.doesNotMatch(home,/id="wa-phone"/);
+ assert.equal(freeTools.length,12);
+ assert.equal(new Set(freeTools.map(t=>t.id)).size,12);
+ for(const tool of freeTools){assert.ok(home.includes("/workspace/?mode=free#"+tool.id),tool.id);const [page,anchor]=tool.href.slice(1).split("#");const source=read(page);if(anchor)assert.ok(source.includes(`id="${anchor}"`),tool.id);}
+ assert.match(read("workspace/index.html"),/kenji-free-workspace\.mjs/);
  assert.doesNotMatch(home,/id="invoice-preview"|id="img-width"|id="qrcode"/);
- for(const id of ["qr","invoice","image"]) {assert.ok(home.includes("/browser-tools.html#"+id));assert.ok(local.includes('id="'+id+'"'));}
+ for(const id of ["qr","invoice","image"]) {assert.ok(home.includes("/workspace/?mode=free#"+id));assert.ok(local.includes('id="'+id+'"'));}
  assert.match(read("sitemap.xml"),/browser-tools\.html/);
  assert.match(home,/action:"public_submit"/);
  assert.doesNotMatch(home,/Submitting opens a pre-filled email/);
