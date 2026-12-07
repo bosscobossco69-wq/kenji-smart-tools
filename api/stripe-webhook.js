@@ -788,6 +788,7 @@ export default async function handler(req, res) {
           if (["preview", "production"].includes(process.env.VERCEL_ENV) &&
               process.env.STRIPE_TRIAL_CREDITS_ENABLED === "true" &&
               subscription.status === "trialing" && incomingOrderId &&
+              Boolean(subscription.default_payment_method || subscription.default_source) &&
               Number.isSafeInteger(trialEndMs) && trialEndMs > Date.now() &&
               !data.trialCreditGrantId) {
             Object.assign(trialUpdate, {
