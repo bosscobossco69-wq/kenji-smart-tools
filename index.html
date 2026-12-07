@@ -417,8 +417,19 @@ body.kenji-home-3d .section{padding-block:44px}
       try{await signOut(auth);location.reload();}
       catch{menuSignOut.disabled=false;menuSignOut.textContent="Sign out (retry)";}
     });
+    let toolAuthReady=false, toolUser=null;
+    const toolDialog=document.createElement("dialog");
+    toolDialog.style.cssText="max-width:min(420px,90vw);padding:24px;border:1px solid #617e85;border-radius:18px;background:#142f38;color:#f4efe6";
+    toolDialog.innerHTML='<h2>Create a free account</h2><p>Sign in or register to use this free tool.</p><p><a class="btn" href="/workspace/signup.html">Create account</a> <a class="btn secondary" href="/workspace/login.html">Log in</a></p><button type="button">Continue browsing</button>';
+    document.body.append(toolDialog);
+    toolDialog.querySelector("button").onclick=()=>toolDialog.close();
+    let selectedTool="";
+    for(const a of toolDialog.querySelectorAll("a"))a.addEventListener("click",()=>{try{sessionStorage.removeItem("kenji-return-to-tool");sessionStorage.setItem("kenji-free-return",selectedTool);}catch{}});
+    document.addEventListener("click",e=>{const a=e.target.closest?.('a[href^="/workspace/?mode=free#"]');if(!a||toolUser?.emailVerified)return;e.preventDefault();if(!toolAuthReady)return;selectedTool=a.getAttribute("href");if(!toolDialog.open)toolDialog.showModal();},true);
     await authReady;
+    await auth.authStateReady();
     onAuthStateChanged(auth,user=>{
+      toolAuthReady=true;toolUser=user;if(user?.emailVerified&&toolDialog.open)toolDialog.close();
       window.__kenjiSignedIn=Boolean(user);
       if(heroSignup){
         heroSignup.hidden=Boolean(user?.emailVerified);
