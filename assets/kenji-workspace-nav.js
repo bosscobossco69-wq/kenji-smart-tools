@@ -1,6 +1,6 @@
 import {auth,authReady,onAuthStateChanged} from "/workspace/firebase-auth.js";
 const home=document.getElementById("kenji-like-panel");
-let user=null,epoch=0,state=null,busy=false,timer,shown=false,started=0; const excluded=/\/(?:login|signup|forgot-password|billing|checkout|payment)(?:[./-]|$)/i.test(location.pathname)||window.top!==window; const key=u=>"kenji-like-dismiss:"+u.uid; function deferred(u){try{return Number(localStorage.getItem(key(u)))>Date.now();}catch{return false;}} function dismiss(){if(user)try{localStorage.setItem(key(user),String(Date.now()+7*86400000));}catch{}close();}
+let user=null,epoch=0,state=null,busy=false,timer,shown=false,started=0; const excluded=/\/(?:login|signup|forgot-password|billing|checkout|payment)(?:[./-]|$)/i.test(location.pathname)||window.top!==window; const key=u=>"kenji-like-dismiss:"+u.uid; function deferred(u){if(Number(state?.nextAt)>Date.now())return true;try{return Number(localStorage.getItem(key(u)))>Date.now();}catch{return false;}} async function dismiss(){const u=user,v=epoch;if(u)try{localStorage.setItem(key(u),String(Date.now()+7*86400000));}catch{}close();if(u?.emailVerified)try{const d=await call("like_dismiss",u);if(v===epoch){state=d;paint(d);}}catch{}}
 const dialog=document.createElement("dialog");
 dialog.id="kenji-like-dialog";
 dialog.setAttribute("aria-labelledby","kenji-like-title");
@@ -17,4 +17,4 @@ home?.querySelector("[data-like]").addEventListener("click",()=>{if(!user?.email
 
 if(home){call("like_counts").then(paint).catch(()=>{});setInterval(()=>{if(!document.hidden&&!busy)call("like_counts").then(paint).catch(()=>{});},60000);}
 await authReady;
-onAuthStateChanged(auth,async u=>{const v=++epoch;user=u;state=null;close();clearTimeout(timer);started=Date.now();if(!u?.emailVerified){if(home){home.querySelector("[data-like]").disabled=false;home.querySelector("[data-like]").textContent="Like Us";}return;}try{const d=await call("like_status",u);if(v!==epoch)return;state=d;paint(d);schedule();}catch{}});
+onAuthStateChanged(auth,async u=>{const v=++epoch;user=u;state=null;shown=false;close();clearTimeout(timer);started=Date.now();if(!u?.emailVerified){if(home){home.querySelector("[data-like]").disabled=false;home.querySelector("[data-like]").textContent="Like Us";}return;}try{const d=await call("like_status",u);if(v!==epoch)return;state=d;paint(d);schedule();}catch{}});
