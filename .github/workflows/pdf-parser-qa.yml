@@ -6,6 +6,9 @@ on:
     paths:
       - '.github/workflows/pdf-parser-qa.yml'
       - 'ai-customer-reply.html'
+      - 'assets/kenji-pdf-reader.mjs'
+      - 'scripts/setup-pdf-assets.mjs'
+      - 'tests/pdf-reader.test.mjs'
   workflow_dispatch:
 permissions:
   contents: read
@@ -31,5 +34,4 @@ jobs:
       - name: Test actual PDF extraction
         run: |
           node scripts/setup-pdf-assets.mjs
-          npm install --no-save --package-lock=false @napi-rs/canvas
-          node --test tests/pdf-reader.test.mjs
+          KENJI_PDF_TEST_CANVAS="$RUNNER_TEMP/pdf-qa/node_modules/@napi-rs/canvas" node --test tests/pdf-reader.test.mjs
