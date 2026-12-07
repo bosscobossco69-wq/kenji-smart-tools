@@ -163,11 +163,12 @@ function resizeComposer(){
  input.style.overflowY=input.scrollHeight>200?"auto":"hidden";
 }
 let currentUser=null;
+let activeProject=null;
 let pending=false;
 let turns=[];
 let pendingRequest=null;
 let conversationId=null;
-const historyKey=()=>currentUser?.emailVerified?"kenji.chat.history.v1."+currentUser.uid:null;
+const historyKey=()=>currentUser?.emailVerified?"kenji.chat.history.v1."+currentUser.uid+(activeProject?":project:"+activeProject.id:""):null;
 function publishHistory(){if(window.parent!==window)window.parent.postMessage({type:"kenji:history",entries:readHistory().map(({id,title})=>({id,title})),activeId:conversationId},location.origin);}
 function readHistory(){try{const key=historyKey();const data=key?JSON.parse(localStorage.getItem(key)||"[]"):[];return Array.isArray(data)?data.filter(x=>x&&typeof x.id==="string"&&Array.isArray(x.turns)):[];}catch{return [];}}
 function saveHistory(){const key=historyKey();if(!key||!turns.length)return;try{conversationId ||= crypto.randomUUID();const entries=readHistory().filter(x=>x.id!==conversationId);entries.unshift({id:conversationId,title:turns[0].user.slice(0,80),turns:turns.slice(-4),updated:Date.now()});localStorage.setItem(key,JSON.stringify(entries.slice(0,30)));renderHistory();}catch{setStatus("Reply ready; local history could not be saved.",true);}}
@@ -213,10 +214,12 @@ async function refreshBalance(user){
  }catch{if(auth.currentUser?.uid===user.uid)label.textContent="Unable to refresh Credits balance. See Billing Center.";}
 }
 window.addEventListener("message",event=>{if(event.origin!==location.origin||event.source!==window.parent||!currentUser?.emailVerified||pending)return;const data=event.data;if(data?.type==="kenji:new-chat"){resetChat();}else if(data?.type==="kenji:history-request"){publishHistory();}else if(data?.type==="kenji:open-chat"){const entry=readHistory().find(x=>x.id===data.id);if(!entry)return;conversationId=entry.id;pendingRequest=null;turns=entry.turns.slice(-4);log.replaceChildren();for(const turn of turns){bubble("user",turn.user);bubble("assistant",turn.reply,true);}input.value="";resizeComposer();publishHistory();}});
+window.addEventListener("message",async e=>{if(e.origin!==location.origin||e.source!==window.parent||e.data?.type!=="kenji:projects")return;const user=currentUser;const send=(payload)=>window.parent.postMessage({type:"kenji:projects-result",...payload},location.origin);if(!user?.emailVerified||pending){send({error:"Sign in or wait for the current reply."});return;}try{const action=e.data.action;if(action==="select"){const token=await user.getIdToken();const response=await fetch("/api/generate-reply?channel=projects",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({action:"list"})});const data=await response.json();if(!response.ok||currentUser?.uid!==user.uid||pending)throw Error("Unable to switch project.");const selected=e.data.id?data.projects.find(p=>p.id===e.data.id):null;if(e.data.id&&!selected)throw Error("Project not found.");activeProject=selected;resetChat();send({selected:activeProject?.name||"General chat"});return;}if(!["list","create"].includes(action))return;const token=await user.getIdToken();const response=await fetch("/api/generate-reply?channel=projects",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({action,name:e.data.name,instructions:e.data.instructions})});const data=await response.json();if(currentUser?.uid===user.uid)send(response.ok?data:{error:data.error||"Projects unavailable."});}catch(err){send({error:err.message||"Projects unavailable."});}});
 await authReady;
 onAuthStateChanged(auth,user=>{
  const previousUid=currentUser?.uid;
  currentUser=user;
+ if(previousUid!==user?.uid)activeProject=null;
  if(previousUid&&previousUid!==user?.uid){resetChat();$("history-search").value="";$("chat-history").hidden=true;$("history-toggle").setAttribute("aria-expanded","false");}renderHistory();
  setSending(pending);
  void refreshBalance(user);
@@ -224,6 +227,7 @@ onAuthStateChanged(auth,user=>{
  else setStatus("Ready. Each successful reply uses 1 AI Credit.");
 });
 function contextualMessage(message){
+ if(document.documentElement.classList.contains("workspace-embed")){const history=turns.slice(-2).map(t=>"User: "+t.user+"\nAssistant: "+t.reply).join("\n");const latest="Latest request: "+message;const room=1200-latest.length-20;return history&&room>80?"Earlier context:\n"+history.slice(-room)+"\n"+latest:message;}
  const history=turns.slice(-2).map(turn=>"Customer message: "+turn.user+"\nEarlier draft: "+turn.reply).join("\n");
  // Keep the complete new message. Context is optional and limited to the API's 1,200-character cap.
  const prefix="Write an appropriate customer-service reply to the latest customer message. Do not invent prices or policies.\n";
@@ -239,7 +243,7 @@ async function submitMessage(){
  const userUid=currentUser.uid;
  const requestPayload=contextualMessage(message);
  if(requestPayload.length>1200){setStatus("Message is too long. Please shorten it.",true);return;}
- const key=JSON.stringify([requestPayload,"service","professional"]);
+ const key=JSON.stringify([requestPayload,"service","professional",activeProject?.id]);
  if(!pendingRequest||pendingRequest.key!==key)pendingRequest={key,id:crypto.randomUUID()};
  const requestId=pendingRequest.id;
  input.value="";resizeComposer();const sent=bubble("user",message);
@@ -247,7 +251,7 @@ async function submitMessage(){
  setSending(true);setStatus("Generating customer reply…");
  try{
   const token=await currentUser.getIdToken();
-  const response=await fetch("/api/generate-reply",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({message:requestPayload,scenario:"service",tone:"professional",mode:document.documentElement.classList.contains("workspace-embed")?"general":"customer",requestId})});
+  const response=await fetch("/api/generate-reply",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({message:requestPayload,scenario:"service",tone:"professional",mode:document.documentElement.classList.contains("workspace-embed")?"general":"customer",...(activeProject?{projectId:activeProject.id}:{}),requestId})});
   const data=await response.json();
   if(response.status===402){$("upgrade-notice").hidden=false;throw new Error("No AI Credits remaining. Upgrade or buy Credits to continue.");}
   if(!response.ok||typeof data.reply!=="string"||!data.reply.trim())throw new Error(data.error||"Could not generate a reply.");
