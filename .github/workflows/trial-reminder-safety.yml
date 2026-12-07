@@ -1,0 +1,17 @@
+name: Trial reminder safety
+on:
+  pull_request:
+  push:
+    branches:
+      - qa/support-release-20261207
+permissions:
+  contents: read
+jobs:
+  reminder:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/trial-reminder-email.test.mjs
