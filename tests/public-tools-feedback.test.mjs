@@ -6,6 +6,8 @@ import {createHmac,randomUUID} from "node:crypto";
 import {isIP} from "node:net";
 const read=p=>fs.readFileSync(new URL("../"+p,import.meta.url),"utf8");
 import {freeTools} from "../assets/kenji-free-tools.mjs";
+import {toolIcons} from "../assets/kenji-tool-icons.mjs";
+test("all twelve free tools have glass tile SVG icons",()=>{assert.equal(Object.keys(toolIcons).length,12);for(const tool of freeTools){assert.match(toolIcons[tool.id],/<svg\b/);assert.match(toolIcons[tool.id],/k3-shine/);assert.match(toolIcons[tool.id],/k3-g/);}});
 const home=read("index.html"), local=read("browser-tools.html");
 test("12 local utilities require verified account; AI retains gate",()=>{
  for(const p of ["browser-tools.html","age-calculator.html","case-converter.html","json-formatter.html","password-generator.html","percentage-calculator.html","tip-calculator.html","unit-converter.html","word-counter.html"]){
@@ -19,7 +21,10 @@ test("12 local utilities require verified account; AI retains gate",()=>{
  assert.match(gate,/if\(accessState==="checking"\)return/);
  assert.match(gate,/e\.preventDefault\(\);e\.stopImmediatePropagation\(\)/);
  assert.match(gate,/if\(preview&&user\?\.emailVerified\)\{paint\(true\);return;\}/);
- assert.match(read("assets/kenji-free-workspace.mjs"),/if\(user\?\.emailVerified\)return true/);
+ const workspace=read("assets/kenji-free-workspace.mjs");
+ assert.match(workspace,/user=auth\.currentUser;if\(user\?\.emailVerified\)\{if\(gate\.open\)gate\.close\(\);return true;\}/);
+ assert.match(workspace,/if\(updateHash&&!await requireTool\(tool\.id\)\)return/);
+ assert.match(workspace,/frame\.hidden=!user\?\.emailVerified/);
  assert.match(read("api/generate-reply.js"),/verifyIdToken/);
  assert.match(local,/id="wa-phone"/);
  assert.doesNotMatch(home,/id="wa-phone"/);
@@ -87,4 +92,15 @@ test("contact requires consent; guest contact stays in linked support ticket",as
  assert.equal((await f.send(b)).code,201);
  const r=f.records.get("memberFeedback/"+b.id);const ticket=f.records.get("supportTickets/"+r.ticketId);
  assert.equal(ticket.contact,b.contact);assert.equal(ticket.verified,false);assert.ok(!("contact" in r));
+});
+
+test("embedded free tool shares parent auth and never initializes independent Firebase for valid workspace",async()=>{
+ const code=read("assets/kenji-free-auth.mjs").split("// Embedded workspace displays")[0];
+ const child={location:{origin:"https://example.test"}};
+ const shared={auth:{currentUser:{emailVerified:true}}};
+ child.parent={location:{origin:child.location.origin,pathname:"/workspace/"},document:{getElementById:()=>({contentWindow:child})},__kenjiWorkspaceAuthReady:Promise.resolve(shared)};
+ const get=vm.runInNewContext(code+"\ngetAuthSource",{window:child,location:child.location});
+ assert.equal(await get(),shared);
+ child.parent.location.pathname="/workspace/index.html";
+ assert.equal(await get(),shared);
 });

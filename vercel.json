@@ -240,5 +240,5 @@
       ]
     }
   ],
-  "buildCommand": "node scripts/setup-speed-insights.mjs"
+  "buildCommand": "node scripts/setup-pdf-assets.mjs && node scripts/setup-speed-insights.mjs"
 }

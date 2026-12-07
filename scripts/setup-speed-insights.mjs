@@ -1,12 +1,5 @@
 // Static HTML deployment: no framework, npm dependency or external build download.
-import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-const pdfAssets = "assets/pdfjs";
-mkdirSync(pdfAssets, { recursive: true });
-for (const file of ["pdf.min.mjs", "pdf.worker.min.mjs"]) {
-  cpSync("node_modules/pdfjs-dist/build/" + file, pdfAssets + "/" + file);
-}
-cpSync("node_modules/pdfjs-dist/cmaps", pdfAssets + "/cmaps", { recursive: true });
-cpSync("node_modules/pdfjs-dist/LICENSE", pdfAssets + "/LICENSE");
+import { readFileSync, writeFileSync } from "node:fs";
 const pages=["index.html","age-calculator.html","tip-calculator.html","percentage-calculator.html","word-counter.html","json-formatter.html","password-generator.html","unit-converter.html","case-converter.html","website-services.html","pricing.html","privacy.html","terms.html"];
 let config={};
 try { config=JSON.parse(process.env.VERCEL_OBSERVABILITY_CLIENT_CONFIG||"{}").speedInsights||{}; } catch {}

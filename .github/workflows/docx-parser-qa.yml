@@ -1,0 +1,65 @@
+name: DOCX parser QA
+on:
+  push:
+    branches: [qa/support-release-20261207]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  docx:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Generate Word fixtures
+        run: |
+          mkdir -p /tmp/kenji-docx
+          cp assets/kenji-docx-reader.mjs /tmp/kenji-docx/
+          python3 - <<'PY'
+          import zipfile
+          from pathlib import Path
+          root=Path('/tmp/kenji-docx')
+          for name,method,content in [('stored',0,'KENJI 中文'),('deflated',8,'KENJI ภาษาไทย'),('empty',8,''),('long',8,'A'*6001)]:
+              with zipfile.ZipFile(root/(name+'.docx'),'w',compression=method) as z:
+                  z.writestr('word/document.xml',f'<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>{content}</w:t></w:r></w:p></w:body></w:document>')
+          PY
+          cat > /tmp/kenji-docx/index.html <<'HTML'
+          <!doctype html><meta charset="utf-8"><body>RUNNING<script type="module">
+          import {extractDocxText} from './kenji-docx-reader.mjs';
+          try {
+            for(const [name,expected] of [['stored','KENJI 中文'],['deflated','KENJI ภาษาไทย'],['empty',null],['long',null]]){
+              const blob=await (await fetch(name+'.docx')).blob();
+              let result,error;
+              try{result=await extractDocxText(blob)}catch(e){error=e}
+              if(expected===null ? !error : error||result!==expected)throw Error(name+': '+JSON.stringify({actual:result,expected,error:error?.message}));
+            }
+            document.body.textContent='DOCX_QA_PASS';
+          }catch(e){document.body.textContent='DOCX_QA_FAIL '+e.message}
+          </script>
+          HTML
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install isolated browser test driver
+        run: npm install --prefix /tmp/kenji-docx-driver --ignore-scripts --no-audit --no-fund --save-exact playwright-core@1.56.1
+      - name: Test in Chromium
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory /tmp/kenji-docx >/tmp/docx-http.log 2>&1 &
+          for i in {1..20}; do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
+          node <<'JS'
+          const {chromium}=require('/tmp/kenji-docx-driver/node_modules/playwright-core');
+          (async()=>{
+            const browser=await chromium.launch({executablePath:'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+            try{
+              const page=await browser.newPage();
+              page.on('pageerror',e=>console.error(e.message));
+              await page.goto('http://127.0.0.1:8765/');
+              await page.waitForFunction(()=>document.body.textContent.startsWith('DOCX_QA_')&&!document.querySelector('script'),{},{timeout:30000});
+              const result=await page.locator('body').innerText();
+              console.log(result);
+              if(result!=='DOCX_QA_PASS')throw Error(result);
+            }finally{await browser.close()}
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          JS
