@@ -24,7 +24,7 @@
 (() => {
   const path=location.pathname;
   const authPage=/^\/workspace\/(?:login|signup|forgot-password)(?:\.(?:ms|es|th|zh-CN|zh-TW))?\.html$/.test(path);
-  if (!authPage && !["/","/index.html","/workspace/","/workspace/index.html","/workspace/account.html","/workspace/billing.html","/ai-customer-reply.html"].includes(path)) return;
+  if(window.top!==window)return;
   if(document.getElementById("kenji-help-entry"))return;
   const locale=path.match(/\.(ms|es|th|zh-CN|zh-TW)\.html$/)?.[1]||"en";
   const copy={
@@ -47,8 +47,7 @@
   }
   const email=el("a",copy[15]);email.href="mailto:kenjing3073@gmail.com?subject=KENJI%20account%20support";email.className="kenji-help-email";dialog.append(email);
   const close=el("button",copy[16]);close.type="button";close.className="kenji-help-close";dialog.append(close);
-  const mount=authPage?document.querySelector("main.wrap .panel"):null;
-  if(mount){const anchor=mount.querySelector("form");if(anchor)anchor.after(entry);else mount.append(entry);entry.classList.add("kenji-help-auth");}else{document.body.append(entry);entry.classList.add("kenji-help-floating");}document.body.append(dialog);
+  const floatingStyle=el("style");floatingStyle.textContent='html body #kenji-help-entry.kenji-help-floating{display:flex!important;position:fixed!important;inset:auto max(14px,env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom,0px)) auto!important;width:52px!important;height:52px!important;min-width:52px!important;min-height:52px!important;max-width:52px!important;padding:5px!important;margin:0!important;border-radius:50%!important;align-items:center!important;justify-content:center!important;background:#17343d!important;border:1px solid #e5c58a!important;z-index:1000!important;transform:none!important;box-sizing:border-box!important;box-shadow:0 4px 16px #0005!important}html body #kenji-help-entry.kenji-help-floating>span{display:none!important}html body #kenji-help-entry.kenji-help-floating>img{width:40px!important;height:40px!important;object-fit:contain!important;margin:0!important}@media(max-width:760px){html body:has(.mobile-dock) #kenji-help-entry.kenji-help-floating{bottom:calc(76px + env(safe-area-inset-bottom,0px))!important}}';document.head.append(floatingStyle);document.body.append(entry);entry.classList.add("kenji-help-floating");document.body.append(dialog);
   entry.addEventListener("click",()=>{if(typeof dialog.showModal==="function")dialog.showModal();else dialog.setAttribute("open","");});
   close.addEventListener("click",()=>{if(typeof dialog.close==="function")dialog.close();else{dialog.removeAttribute("open");entry.focus();}});
   dialog.addEventListener("close",()=>entry.focus());
