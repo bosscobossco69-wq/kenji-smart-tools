@@ -414,6 +414,17 @@ async function handleProjects(req,res) {
       await services.db.runTransaction(async tx=>{const existing=await tx.get(projects.limit(50));if(existing.size>=50)throw new Error("PROJECT_LIMIT");tx.create(ref,{name,instructions,createdAt:FieldValue.serverTimestamp()});});
       return res.status(201).json({id:ref.id,name,instructions});
     }
+    if(action==="update"||action==="delete"){
+      if(typeof body.id!=="string"||!/^[A-Za-z0-9]{20}$/.test(body.id))return res.status(400).json({error:"Invalid project."});
+      const ref=projects.doc(body.id);
+      const name=typeof body.name==="string"?body.name.trim():"";
+      const instructions=typeof body.instructions==="string"?body.instructions.trim():"";
+      if(action==="update"&&(!name||name.length>80||instructions.length>2000))return res.status(400).json({error:"Invalid project details."});
+      if(action==="delete"&&body.confirm!==true)return res.status(400).json({error:"Deletion confirmation required."});
+      const found=await services.db.runTransaction(async tx=>{const snap=await tx.get(ref);if(!snap.exists)return false;if(action==="delete")tx.delete(ref);else tx.update(ref,{name,instructions,updatedAt:FieldValue.serverTimestamp()});return true;});
+      if(!found)return res.status(404).json({error:"Project not found."});
+      return res.json(action==="delete"?{deleted:body.id}:{id:body.id,name,instructions});
+    }
     return res.status(400).json({error:"Invalid project action."});
   }catch(e){return res.status(e.message==="PROJECT_LIMIT"?409:503).json({error:e.message==="PROJECT_LIMIT"?"Project limit reached.":"Projects unavailable."});}
 }
