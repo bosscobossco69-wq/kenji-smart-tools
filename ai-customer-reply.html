@@ -143,7 +143,18 @@ html.workspace-embed body #project-memory-controls small{color:#B8CDD1!important
 </header>
 <main class="ai-shell">
 <section class="hero"><span class="eyebrow">KENJI AI Customer Support</span><h1>AI Customer Reply Generator <span>· AI &amp; KJ</span></h1><p>Draft professional customer service replies for complaints, order updates and sales inquiries. Add context and keep chatting to refine the response before sending it.</p></section>
-<section class="kenji-unlock" data-kenji-unlock hidden aria-busy="true" aria-label="Member access"><div class="ku-mark" aria-hidden="true">K</div><div class="ku-copy"><h2>Unlock AI Customer Reply</h2><p>Sign in with a verified email to use AI Customer Reply. Available AI Credits are required for generation.</p><div class="ku-actions"><a href="/workspace/signup.html" data-kenji-auth="signup">Create free account</a><a href="/workspace/login.html" data-kenji-auth="login">Sign in / Google</a></div><p data-kenji-gate-status role="status">Checking member access…</p></div></section><section class="chat-layout" data-kenji-locked aria-label="AI & K J customer reply chat">
+<dialog class="kenji-unlock ku-dialog" data-kenji-unlock hidden aria-busy="true" aria-labelledby="ku-title">
+  <button type="button" class="ku-close" aria-label="Close sign-in prompt" autofocus>×</button>
+  <div class="ku-copy">
+    <h2 id="ku-title">Sign in to use AI</h2>
+    <p>Use a verified email to sign in. AI replies use Credits.</p>
+    <div class="ku-actions">
+      <a href="/workspace/login.html" data-kenji-auth="login">Sign in / Google</a>
+      <a href="/workspace/signup.html" data-kenji-auth="signup">Create free account</a>
+    </div>
+    <p data-kenji-gate-status role="status">Checking member access…</p>
+  </div>
+</dialog><section class="chat-layout" data-kenji-locked aria-label="AI & K J customer reply chat">
 <div class="chat-panel">
 <div class="chat-top"><div class="chat-mark" aria-hidden="true">KJ</div><div><h2>AI &amp; K J</h2><p>Customer reply assistant · Drafts for your review</p></div></div>
 <div id="chat-log" class="chat-log" role="log" aria-label="Conversation" aria-live="polite" aria-relevant="additions"><div class="bubble assistant">Hello! Paste a customer question or tell me how you'd like to reply. I'll help you draft a response.<small>English customer replies · 1 AI Credit per successful response</small></div></div>
