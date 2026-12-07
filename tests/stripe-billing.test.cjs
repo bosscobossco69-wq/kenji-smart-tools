@@ -1224,3 +1224,24 @@ test('project memory is isolated by authenticated UID and global scope', async()
   uid='u';assert.equal((await call({action:'memory_set',enabled:true,memory:'x'.repeat(3001)})).code,400);
   verified=false;assert.equal((await call({action:'memory_get'})).code,403); 
 });
+
+test('project update and deletion enforce ownership and explicit confirmation', async()=>{
+  const c=load('api/generate-reply.js',{FIREBASE_PROJECT_ID:'p',FIREBASE_SERVICE_ACCOUNT_JSON:'{"project_id":"p"}'});
+  const id='ABCDEFGHIJKLMNOPQRST', key='billing_test_users/u/aiProjects/'+id;
+  const db=store({[key]:{name:'Original',memory:'private',memoryEnabled:true}});
+  let uid='other';
+  c.getApps=()=>[{}];c.getFirestore=()=>db;c.getAuth=()=>({verifyIdToken:async()=>({uid,email_verified:true})});
+  async function call(body){const res=response();res.code=200;await c.handler({method:'POST',query:{channel:'projects'},headers:{authorization:'Bearer dummy'},body},res);return res;}
+  assert.equal((await call({action:'update',id,name:'Unauthorized'})).code,404);
+  assert.equal((await call({action:'delete',id,confirm:true})).code,404);
+  assert.equal(db.read(key).name,'Original');
+  uid='u';
+  assert.equal((await call({action:'update',id,name:'x'.repeat(81)})).code,400);
+  assert.equal((await call({action:'update',id,name:'Updated',instructions:'New instructions'})).code,200);
+  assert.equal(db.read(key).name,'Updated');
+  assert.equal(db.read(key).memory,'private');
+  assert.equal((await call({action:'delete',id})).code,400);
+  assert.ok(db.read(key));
+  assert.equal((await call({action:'delete',id,confirm:true})).code,200);
+  assert.equal(db.read(key),undefined);
+});
