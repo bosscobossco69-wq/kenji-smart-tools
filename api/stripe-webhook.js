@@ -896,6 +896,7 @@ export default async function handler(req, res) {
     }
 
     if (event.type === "customer.subscription.trial_will_end" && uid &&
+        process.env.VERCEL_ENV !== "preview" &&
         process.env.STRIPE_TRIAL_REMINDER_ENABLED === "true") {
       const reminderRef = services.db.collection("trialReminderReceipts").doc(object.id);
       const receipt = await reminderRef.get();
