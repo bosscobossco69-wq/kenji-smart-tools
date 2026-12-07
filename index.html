@@ -380,7 +380,7 @@ body.kenji-home-3d .section{padding-block:44px}
         const open=toggle.getAttribute("aria-expanded")!=="true";
         menu.classList.toggle("is-open",open);
         toggle.setAttribute("aria-expanded",String(open));
-        toggle.textContent=open?"Close ✕":"☰";
+        toggle.textContent=open?"×":"☰";
       });
       menu.querySelectorAll("a").forEach(link=>link.addEventListener("click",close));
       document.addEventListener("keydown",event=>{if(event.key==="Escape")close();});
