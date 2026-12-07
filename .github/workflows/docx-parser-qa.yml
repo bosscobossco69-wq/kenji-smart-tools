@@ -26,14 +26,14 @@ jobs:
                   z.writestr('word/document.xml',f'<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>{content}</w:t></w:r></w:p></w:body></w:document>')
           PY
           cat > /tmp/kenji-docx/index.html <<'HTML'
-          <body>RUNNING<script type="module">
+          <!doctype html><meta charset="utf-8"><body>RUNNING<script type="module">
           import {extractDocxText} from './kenji-docx-reader.mjs';
           try {
             for(const [name,expected] of [['stored','KENJI 中文'],['deflated','KENJI ภาษาไทย'],['empty',null],['long',null]]){
               const blob=await (await fetch(name+'.docx')).blob();
               let result,error;
               try{result=await extractDocxText(blob)}catch(e){error=e}
-              if(expected===null ? !error : error||result!==expected)throw Error(name+': '+(error||result));
+              if(expected===null ? !error : error||result!==expected)throw Error(name+': '+JSON.stringify({actual:result,expected,error:error?.message}));
             }
             document.body.textContent='DOCX_QA_PASS';
           }catch(e){document.body.textContent='DOCX_QA_FAIL '+e.message}
