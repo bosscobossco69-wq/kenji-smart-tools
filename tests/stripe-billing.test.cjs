@@ -44,6 +44,7 @@ function store(initial = {}) {
         const writes = [];
         const result = await fn({ get: async r => r.queryPath ? ({empty:!Object.keys(records).some(k=>k.startsWith(r.queryPath+"/")&&!k.slice(r.queryPath.length+1).includes("/"))}) : snap(r.path),
           set: (r, data, options) => writes.push(() => write(r.path, data, options?.merge)),
+          update: (r,data) => { assert.ok(r.path in records); writes.push(() => write(r.path,data,true)); },
           delete: r => writes.push(() => { delete records[r.path]; }),
           create: (r, data) => { assert.ok(!(r.path in records)); writes.push(() => write(r.path, data, false)); } });
         for (const operation of writes) operation();
@@ -1156,4 +1157,27 @@ test('trial credit receipt uses committed grant, verified recipient, and stable 
   const p=JSON.parse(calls[0].o.body);
   assert.equal(p.to[0],user.email);assert.match(p.subject,/20/);assert.match(p.text,/No payment/);
   assert.equal(db.read(path).credits,20);
+});
+
+test('project management rejects cross-account edits and deletion, preserves billing and requires confirmation', async()=>{
+ const c=load('api/generate-reply.js');
+ const id='ABCDEFGHIJKLMNOPQRST',other='abcdefghijklmnopqrst';
+ const own='users/u/aiProjects/'+id,foreign='users/v/aiProjects/'+other;
+ const db=store({[own]:{name:'Original',instructions:'old'},[foreign]:{name:'Private'},[billing]:{creditBalance:17}});
+ c.mockServices={db,auth:{verifyIdToken:async token=>({uid:'u',email_verified:token==='verified'})}};
+ vm.runInContext('servicesPromise=Promise.resolve(mockServices)',c);
+ const call=async(body,token='verified')=>{const res={code:200,setHeader(){},status(code){this.code=code;return this},json(body){this.body=body;return this}};await c.handleProjects({method:'POST',headers:{authorization:'Bearer '+token},body},res);return res;};
+ assert.equal((await call({action:'update',id,name:'New'},'unverified')).code,403);
+ assert.equal((await call({action:'update',id:other,name:'Intrusion'})).code,404);
+ assert.equal((await call({action:'delete',id:other,confirm:true})).code,404);
+ assert.equal((await call({action:'delete',id})).code,400);
+ assert.equal((await call({action:'update',id:'../invalid',name:'New'})).code,400);
+ assert.equal((await call({action:'update',id,name:'New',instructions:'x'.repeat(2001)})).code,400);
+ assert.equal((await call({action:'update',id,name:'New',instructions:'New instructions'})).code,200);
+ assert.equal(db.read(own).name,'New');
+ assert.equal(db.read(own).instructions,'New instructions');
+ assert.equal((await call({action:'delete',id,confirm:true})).code,200);
+ assert.equal(db.read(own),undefined);
+ assert.equal(db.read(foreign).name,'Private');
+ assert.equal(db.read(billing).creditBalance,17);
 });
