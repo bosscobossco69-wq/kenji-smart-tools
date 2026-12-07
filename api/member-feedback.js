@@ -84,7 +84,7 @@ export default async function handler(req,res){
      tx.create(legacy,{createdAt:FieldValue.serverTimestamp(),day:likeDay});
      tx.set(likeTotal,{count:++total});tx.set(likeDaily,{count:++today});liked=true;
     }
-    if(b.action==="like_dismiss"&&!liked){nextAt=Math.max(nextAt,now+7*DAY);tx.set(reminder,{nextAt});}
+    if(b.action==="like_dismiss"&&!liked){nextAt=Math.max(nextAt,now+DAY);tx.set(reminder,{nextAt});}
     return {liked,nextAt,total,today,day:likeDay};
    });
    return res.status(200).json(result);
