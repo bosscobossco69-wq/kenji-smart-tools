@@ -219,7 +219,7 @@
     },
     {
       "source": "/pricing.html",
-      "destination": "https://kenjismarttools.com/pricing.html",
+      "destination": "https://kenjismarttools.com/workspace/billing.html",
       "permanent": true,
       "has": [
         {
