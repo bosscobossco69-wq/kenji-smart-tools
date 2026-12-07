@@ -4,7 +4,7 @@ export async function extractPdfText(file){
   if(new TextDecoder().decode(bytes.subarray(0,5))!=="%PDF-")throw Error("Invalid PDF file.");
   const pdfjs=await import("./pdfjs/pdf.mjs");
   pdfjs.GlobalWorkerOptions.workerSrc=new URL("./pdfjs/pdf.worker.mjs",import.meta.url).href;
-  const resourceUrl=name=>new URL("./pdfjs/"+name+"/",import.meta.url).href;
+  const resourceUrl=name=>{const url=new URL("./pdfjs/"+name+"/",import.meta.url);return url.protocol==="file:"?decodeURIComponent(url.pathname):url.href;};
   const task=pdfjs.getDocument({data:bytes,isEvalSupported:false,enableXfa:false,useSystemFonts:false,standardFontDataUrl:resourceUrl("standard_fonts"),cMapUrl:resourceUrl("cmaps"),cMapPacked:true,wasmUrl:resourceUrl("wasm")});
   let timer;
   try{
