@@ -67,7 +67,26 @@ export default async function handler(req,res){
    });
    return res.status(201).json({id:b.id});
   }
+  const likeDay=dateKey(now+8*3600000),likeTotal=db.collection("siteLikeStats").doc("total"),likeDaily=db.collection("siteLikeDays").doc(likeDay);
+  if(b.action==="like_counts"){
+   const [t,d]=await Promise.all([likeTotal.get(),likeDaily.get()]);
+   return res.status(200).json({total:count(t.data()?.count),today:count(d.data()?.count),day:likeDay});
+  }
   const u=await identify(req,auth);
+  if(["like_status","like_dismiss","like_add"].includes(b.action)){
+   const marker=db.collection("siteLikes").doc(u.uid),reminder=db.collection("siteLikeReminders").doc(u.uid);
+   const result=await db.runTransaction(async tx=>{
+    const [m,r,t,d]=await Promise.all([tx.get(marker),tx.get(reminder),tx.get(likeTotal),tx.get(likeDaily)]);
+    let liked=m.exists,nextAt=count(r.data()?.nextAt),total=count(t.data()?.count),today=count(d.data()?.count);
+    if(b.action==="like_add"&&!liked){
+     tx.create(marker,{createdAt:FieldValue.serverTimestamp(),day:likeDay});
+     tx.set(likeTotal,{count:++total});tx.set(likeDaily,{count:++today});liked=true;
+    }
+    if(b.action==="like_dismiss"&&!liked){nextAt=Math.max(nextAt,now+DAY);tx.set(reminder,{nextAt});}
+    return {liked,nextAt,total,today,day:likeDay};
+   });
+   return res.status(200).json(result);
+  }
   const state=db.collection("feedbackState").doc(u.uid);
   if(b.action==="member_seen"||b.action==="member_active"){
    const active=b.action==="member_active",member=db.collection("feedbackMembers").doc(u.uid),marker=db.collection("feedbackMemberDays").doc(day+"_"+u.uid+"_"+(active?"active":"seen"));
