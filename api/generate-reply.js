@@ -405,6 +405,18 @@ async function handleProjects(req,res) {
   const body=req.body||{}, action=body.action;
   const projects=services.db.collection("users").doc(user.uid).collection("aiProjects");
   try {
+    if(action==="memory_get"||action==="memory_set"){
+      const id=body.projectId??null;
+      if(id!==null&&(typeof id!=="string"||!/^[A-Za-z0-9]{20}$/.test(id)))return res.status(400).json({error:"Invalid project."});
+      const ref=id?projects.doc(id):services.db.collection("users").doc(user.uid).collection("aiSettings").doc("memory");
+      const snap=await ref.get();
+      if(id&&!snap.exists)return res.status(404).json({error:"Project not found."});
+      if(action==="memory_get")return res.json({enabled:snap.data()?.memoryEnabled===true,memory:snap.data()?.memory||""});
+      if(typeof body.enabled!=="boolean"||typeof body.memory!=="string"||body.memory.length>3000)return res.status(400).json({error:"Invalid memory settings."});
+      const fields={memoryEnabled:body.enabled,memory:body.memory.trim()};
+      if(id)await ref.update(fields);else await ref.set(fields,{merge:true});
+      return res.json({enabled:fields.memoryEnabled,memory:fields.memory});
+    }
     if(action==="list"){const snap=await projects.orderBy("createdAt","desc").limit(50).get();return res.json({projects:snap.docs.map(d=>({id:d.id,name:d.data().name,instructions:d.data().instructions||""}))});}
     if(action==="create"){
       const name=typeof body.name==="string"?body.name.trim():"";
