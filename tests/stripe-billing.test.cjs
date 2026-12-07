@@ -1290,3 +1290,18 @@ test('vision route sends multimodal payload, debits once and refunds provider fa
  f.c.fetch=async()=>({ok:false,status:429,json:async()=>({})});
  const failed=response();await f.c.handler({...req,body:{...req.body,requestId:randomUUID()}},failed);assert.equal(failed.code,503);assert.equal(f.db.read(billing).creditBalance,1);
 });
+
+test('personalization is private to verified accounts and can be reset',async()=>{
+ const c=load('api/generate-reply.js',{FIREBASE_PROJECT_ID:'p',FIREBASE_SERVICE_ACCOUNT_JSON:'{"project_id":"p"}'});
+ const db=store({});let uid='u',verified=true;
+ c.getApps=()=>[{}];c.getFirestore=()=>db;c.getAuth=()=>({verifyIdToken:async()=>({uid,email_verified:verified,email:'test@example.invalid'})});
+ async function call(body){const res=response();res.code=200;await c.handler({method:'POST',query:{channel:'projects'},headers:{authorization:'Bearer dummy'},body},res);return res;}
+ assert.equal((await call({action:'personalization_get'})).body.instructions,'');
+ assert.equal((await call({action:'personalization_set',instructions:' Reply in Chinese '})).body.instructions,'Reply in Chinese');
+ uid='v';assert.equal((await call({action:'personalization_get'})).body.instructions,'');
+ uid='u';assert.equal((await call({action:'personalization_set',instructions:'x'.repeat(2001)})).code,400);
+ assert.equal((await call({action:'personalization_get'})).body.instructions,'Reply in Chinese');
+ verified=false;assert.equal((await call({action:'personalization_get'})).code,403);
+ verified=true;assert.equal((await call({action:'personalization_set',instructions:''})).code,200);
+ assert.equal((await call({action:'personalization_get'})).body.instructions,'');
+});
