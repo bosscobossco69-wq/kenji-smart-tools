@@ -31,4 +31,5 @@ jobs:
       - name: Test actual PDF extraction
         run: |
           node scripts/setup-pdf-assets.mjs
+          npm install --no-save --package-lock=false @napi-rs/canvas
           node --test tests/pdf-reader.test.mjs
