@@ -16,7 +16,8 @@ const form=document.getElementById("loginForm"),button=document.getElementById("
 let unverifiedUser=null;
 const googleButton=document.getElementById("googleButton");
 let returnTarget;
-function freeReturn(){if(returnTarget)return returnTarget;try{const p=sessionStorage.getItem("kenji-free-return");sessionStorage.removeItem("kenji-free-return");if(p&&(/^\/workspace\/\?mode=free(?:#[a-z-]+)?$/.test(p)||/^\/(?:browser-tools|age-calculator|case-converter|json-formatter|password-generator|percentage-calculator|tip-calculator|unit-converter|word-counter)\.html(?:[?#]|$)/.test(p)))return returnTarget=p;}catch{}return returnTarget="/workspace/account.html";}
+function kenjiReturn(){try{const ai=sessionStorage.getItem("kenji-return-to-tool");if(ai==="/workspace/?mode=ai"||ai==="/workspace/"||ai==="/ai-customer-reply.html"){sessionStorage.removeItem("kenji-return-to-tool");sessionStorage.removeItem("kenji-free-return");return "/workspace/?mode=ai";}const p=sessionStorage.getItem("kenji-free-return");if(p&&/^\/workspace\/\?mode=free(?:#[a-z-]+)?$/.test(p)){sessionStorage.removeItem("kenji-free-return");return p;}}catch{}return "/workspace/account.html";}
+function freeReturn(){if(returnTarget)return returnTarget;const direct=kenjiReturn();if(direct!=="/workspace/account.html")return returnTarget=direct;try{const p=sessionStorage.getItem("kenji-free-return");sessionStorage.removeItem("kenji-free-return");if(p&&(/^\/workspace\/\?mode=free(?:#[a-z-]+)?$/.test(p)||/^\/(?:browser-tools|age-calculator|case-converter|json-formatter|password-generator|percentage-calculator|tip-calculator|unit-converter|word-counter)\.html(?:[?#]|$)/.test(p)))return returnTarget=p;}catch{}return returnTarget="/workspace/account.html";}
 await authReady;
 onAuthStateChanged(auth,user=>{
  if(user && user.emailVerified){
