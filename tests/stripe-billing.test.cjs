@@ -994,8 +994,8 @@ test('AI reply retries preserve an ID only for the same input and bound the upst
 });
 
 
-function aiReplyRouteFixture({ balance = 2, providerResponse, providerError } = {}) {
-  const c = load('api/generate-reply.js', { GROQ_API_KEY: 'test-only-groq-key' });
+function aiReplyRouteFixture({ balance = 2, providerResponse, providerError, visionModel } = {}) {
+  const c = load('api/generate-reply.js', { GROQ_API_KEY: 'test-only-groq-key', ...(visionModel?{GROQ_VISION_MODEL:visionModel}:{}) });
   const db = store({ [billing]: { creditBalance: balance } });
   c.mockServices = { db, auth: { verifyIdToken: async () => ({
     uid: 'u', email: 'verified@example.invalid', email_verified: true
@@ -1277,4 +1277,16 @@ test('project creation validates input and enforces the 50 project cap', async()
   assert.equal(created[0].instructions,'Instructions');
   assert.equal((await call({name:'Over limit'})).code,409);
   assert.equal(created.length,1);
+});
+
+test('vision route sends multimodal payload, debits once and refunds provider failure',async()=>{
+ const model='qwen/qwen3.8-27b',image='data:image/jpeg;base64,/9j/2Q==';
+ const f=aiReplyRouteFixture({visionModel:model});
+ let calls=0;
+ f.c.fetch=async(url,options)=>{calls++;const payload=JSON.parse(options.body);assert.equal(payload.model,model);const content=payload.messages.at(-1).content;assert.equal(content[0].type,'text');assert.equal(content[1].image_url.url,image);return {ok:true,json:async()=>({choices:[{message:{content:'Image test reply'}}]})};};
+ const req=f.req(randomUUID());Object.assign(req.body,{mode:'general',image});
+ const first=response();await f.c.handler(req,first);assert.equal(first.code,200);assert.equal(f.db.read(billing).creditBalance,1);
+ const again=response();await f.c.handler(req,again);assert.equal(again.body.cached,true);assert.equal(calls,1);
+ f.c.fetch=async()=>({ok:false,status:429,json:async()=>({})});
+ const failed=response();await f.c.handler({...req,body:{...req.body,requestId:randomUUID()}},failed);assert.equal(failed.code,503);assert.equal(f.db.read(billing).creditBalance,1);
 });
