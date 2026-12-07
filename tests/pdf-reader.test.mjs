@@ -6,7 +6,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {extractPdfText} from "../assets/kenji-pdf-reader.mjs";
 function fixture(text="KENJI PDF test"){
- const stream="BT /F1 12 Tf 20 100 Td ("+text+") Tj ET";
+ const stream="BT /F1 12 Tf "+(text.match(/.{1,20}/g)||[""]).map((line,i)=>"1 0 0 1 20 "+(100-(i%5)*15)+" Tm ("+line+") Tj").join("\n")+" ET";
  const objects=["<< /Type /Catalog /Pages 2 0 R >>","<< /Type /Pages /Kids [3 0 R] /Count 1 >>","<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>","<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>","<< /Length "+stream.length+" >>\nstream\n"+stream+"\nendstream"];
  let pdf="%PDF-1.4\n";const offsets=[0];
  objects.forEach((o,i)=>{offsets.push(pdf.length);pdf+=(i+1)+" 0 obj\n"+o+"\nendobj\n";});
@@ -19,4 +19,4 @@ test("rejects oversized input",async()=>assert.rejects(extractPdfText(new Blob([
 test("rejects corrupted PDF",async()=>assert.rejects(extractPdfText(new Blob(["%PDF-1.4\ninvalid"])),/Invalid PDF|Invalid PDF structure/i));
 
 test("rejects PDF with no readable text",async()=>assert.rejects(extractPdfText(fixture("")),/No readable text/));
-test("rejects excessive extracted text",async()=>assert.rejects(extractPdfText(fixture("A".repeat(6100))),/message limit/));
+test("rejects excessive extracted text",async()=>assert.rejects(extractPdfText(fixture("KENJI document text ".repeat(400))),/message limit/));
