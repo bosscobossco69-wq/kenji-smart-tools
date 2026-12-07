@@ -7,9 +7,9 @@ import {isIP} from "node:net";
 const read=p=>fs.readFileSync(new URL("../"+p,import.meta.url),"utf8");
 import {freeTools} from "../assets/kenji-free-tools.mjs";
 const home=read("index.html"), local=read("browser-tools.html");
-test("12 local utilities are reachable without account gate; AI retains gate",()=>{
- for(const p of ["index.html","browser-tools.html","age-calculator.html","case-converter.html","json-formatter.html","password-generator.html","percentage-calculator.html","tip-calculator.html","unit-converter.html","word-counter.html"]){
-   const s=read(p);assert.doesNotMatch(s,/data-kenji-locked|data-kenji-unlock|Free with a verified account/);
+test("12 local utilities require verified account; AI retains gate",()=>{
+ for(const p of ["browser-tools.html","age-calculator.html","case-converter.html","json-formatter.html","password-generator.html","percentage-calculator.html","tip-calculator.html","unit-converter.html","word-counter.html"]){
+   const s=read(p);assert.match(s,/<main hidden inert>/);assert.match(s,/kenji-free-auth\.mjs/);
  }
  assert.match(read("ai-customer-reply.html"),/data-kenji-locked hidden inert/);
  assert.match(read("api/generate-reply.js"),/verifyIdToken/);
