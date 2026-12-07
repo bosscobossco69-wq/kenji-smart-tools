@@ -1,4 +1,5 @@
 import { TRIAL_CREDITS } from "../lib/subscription-trial-credits.mjs";
+import { sendTrialReminder } from "../lib/trial-reminder-email.js";
 import { notifyAdminSafely } from "../lib/admin-email-alerts.js";
 import { ADJUSTMENT_EVENTS, reconcileAdjustment } from "../lib/stripe-adjustments.js";
 import { billingCollection, billingDb, assertStripeKey, assertStripeObject } from "../lib/billing-environment.js";
@@ -892,6 +893,17 @@ export default async function handler(req, res) {
 
     if (!uid && requiresVerifiedAccount) {
       throw new Error("Stripe billing event is not linked to a verified Firebase account yet.");
+    }
+
+    if (event.type === "customer.subscription.trial_will_end" && uid &&
+        process.env.STRIPE_TRIAL_REMINDER_ENABLED === "true") {
+      const reminderRef = services.db.collection("trialReminderReceipts").doc(object.id);
+      const receipt = await reminderRef.get();
+      if (!receipt.exists) {
+        const user = await services.auth.getUser(uid);
+        const result = await sendTrialReminder({subscription:object,user,stripe:services.stripe});
+        if (result === "sent") await reminderRef.set({sentAt:FieldValue.serverTimestamp()});
+      }
     }
 
     await services.db.runTransaction(async transaction => {
