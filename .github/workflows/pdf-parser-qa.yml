@@ -1,0 +1,23 @@
+name: PDF parser QA
+on:
+  push:
+    branches: [qa/support-release-20261207]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pdf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install isolated parser
+        run: |
+          mkdir -p "$RUNNER_TEMP/pdf-qa"
+          cd "$RUNNER_TEMP/pdf-qa"
+          npm init -y
+          npm install --ignore-scripts --save-exact pdfjs-dist@5.4.624
+          npm audit --omit=dev --audit-level=high
+          node --input-type=module -e 'import {getDocument} from "pdfjs-dist/legacy/build/pdf.mjs"; if(typeof getDocument!=="function") process.exit(1); console.log("PDF parser import OK")'
