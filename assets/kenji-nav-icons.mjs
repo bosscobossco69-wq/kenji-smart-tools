@@ -9,3 +9,13 @@ function addGlassIcon(el,svg){if(!el||el.querySelector(".kenji-nav-icon"))return
 for(const [id,p] of Object.entries(sidebarGlyphs)){const el=document.getElementById(id);if(!el)continue;if(el.firstChild?.nodeType===3)el.firstChild.textContent=el.firstChild.textContent.replace(/^＋\s*/,"");addGlassIcon(el,toolIcons.qr.replace(/<g class="k3-sh"[^>]*>[\s\S]*?<\/g>/,'<g class="k3-sh" transform="translate(0 1.6)">'+p+'</g>').replace(/<g class="k3-g">[\s\S]*?<\/g>/,'<g class="k3-g">'+p+'</g>'));}
 for(const a of document.querySelectorAll(".tool-directory .tool-launch")){const id=a.getAttribute("href")?.split("#")[1];if(!toolIcons[id])continue;const order=a.querySelector(".tool-order");if(order){order.textContent="";addGlassIcon(order,toolIcons[id]);}}
 style.textContent+=".tool-order .kenji-nav-icon svg{width:40px;height:40px}.tool-order:has(.kenji-nav-icon){background:none;border:0}#side-new-chat .kenji-nav-icon,#project-new .kenji-nav-icon,#project-general .kenji-nav-icon,#memory-open .kenji-nav-icon,#settings-open .kenji-nav-icon,#plugins-open .kenji-nav-icon{margin-inline-end:8px}";
+
+const internalGlyphs={
+"#mode-free":glyphs["/workspace/"],
+"#mode-ai":'<path d="M24 10l4 10 10 4-10 4-4 10-4-10-10-4 10-4zM35 10v8M31 14h8"/>',
+'[data-setting="personalization"]':'<path d="M13 17h22M13 24h22M13 31h22"/><circle cx="20" cy="17" r="3"/><circle cx="29" cy="24" r="3"/><circle cx="19" cy="31" r="3"/>',
+'[data-setting="memory"]':sidebarGlyphs["memory-open"],
+'[data-setting="language"]':'<circle cx="24" cy="24" r="13"/><ellipse cx="24" cy="24" rx="6" ry="13"/><path d="M11 24h26M14 17h20M14 31h20"/>'
+};
+for(const [selector,p] of Object.entries(internalGlyphs)){for(const el of document.querySelectorAll(selector)){if(el.firstChild?.nodeType===3)el.firstChild.textContent=el.firstChild.textContent.replace(/^[▦✧]\s*/,"");addGlassIcon(el,toolIcons.qr.replace(/<g class="k3-sh"[^>]*>[\s\S]*?<\/g>/,'<g class="k3-sh" transform="translate(0 1.6)">'+p+'</g>').replace(/<g class="k3-g">[\s\S]*?<\/g>/,'<g class="k3-g">'+p+'</g>'));}}
+style.textContent+=' .mode-switch .kenji-nav-icon,[data-setting] .kenji-nav-icon{margin-inline-end:6px}.mode-switch [aria-pressed=true] .k3-tile{fill:url(#k3-goldtile)}.mode-switch [aria-pressed=true] .k3-edge{stroke:#fff2d1}.mode-switch [aria-pressed=true] .k3-g{stroke:#10252e}';
