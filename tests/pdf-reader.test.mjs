@@ -1,3 +1,5 @@
+import {DOMMatrix,ImageData,Path2D} from "@napi-rs/canvas";
+globalThis.DOMMatrix??=DOMMatrix;globalThis.ImageData??=ImageData;globalThis.Path2D??=Path2D;
 import test from "node:test";
 import assert from "node:assert/strict";
 import {extractPdfText} from "../assets/kenji-pdf-reader.mjs";
