@@ -1181,3 +1181,29 @@ test('project management rejects cross-account edits and deletion, preserves bil
  assert.equal(db.read(foreign).name,'Private');
  assert.equal(db.read(billing).creditBalance,17);
 });
+
+test('image validation rejects invalid attachments before authentication or credit debit', async () => {
+  const c = load('api/generate-reply.js', { GROQ_API_KEY: 'dummy', GROQ_VISION_MODEL: 'dummy' });
+  let authCalls=0;
+  c.getApps=()=>{authCalls++;throw Error('must not reach Firebase');};
+  for(const image of [
+    'data:image/png;base64,'+Buffer.from('not an image').toString('base64'),
+    'data:image/jpeg;base64,/9j/',
+    'data:image/webp;base64,'+Buffer.from('not a webp image').toString('base64'),
+    'data:image/jpeg;base64,'+Buffer.concat([Buffer.from([255,216,255]),Buffer.alloc(1000000)]).toString('base64'),
+    'data:image/jpeg;base64,/9j/AA'
+  ]){
+    const res=response();
+    await c.handler({method:'POST',headers:{authorization:'Bearer dummy'},body:{message:'Describe image',scenario:'service',tone:'professional',mode:'general',requestId:randomUUID(),image}},res);
+    assert.equal(res.code,400);
+    assert.match(res.body.error,/Invalid image/);
+  }
+  assert.equal(authCalls,0);
+});
+test('unconfigured vision model rejects valid image signature before credit debit', async () => {
+  const c=load('api/generate-reply.js',{GROQ_API_KEY:'dummy'});
+  const res=response();
+  await c.handler({method:'POST',headers:{authorization:'Bearer dummy'},body:{message:'Describe image',scenario:'service',tone:'professional',mode:'general',requestId:randomUUID(),image:'data:image/jpeg;base64,/9j/2Q=='}},res);
+  assert.equal(res.code,503);
+  assert.match(res.body.error,/No Credits used/);
+});
