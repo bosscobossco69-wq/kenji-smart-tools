@@ -393,7 +393,33 @@ async function handleTelegramMemberLink(req,res){
   }catch{return res.status(503).json({error:"Connection request unavailable."});}
 }
 
+async function handleProjects(req,res) {
+  res.setHeader("Cache-Control","no-store, private");
+  if(req.method!=="POST" || !allowedOrigin(req.headers.origin)) return res.status(403).json({error:"Request not allowed."});
+  if(Number(req.headers["content-length"]||0)>8192)return res.status(413).json({error:"Request too large."});
+  const token=req.headers.authorization;
+  if(typeof token!=="string"||!token.startsWith("Bearer ")||token.length>8199)return res.status(401).json({error:"Sign in required."});
+  let services,user;
+  try {services=await getServices();user=await services.auth.verifyIdToken(token.slice(7),true);}catch{return res.status(401).json({error:"Authentication unavailable or invalid."});}
+  if(!user.email_verified)return res.status(403).json({error:"Verified email required."});
+  const body=req.body||{}, action=body.action;
+  const projects=services.db.collection("users").doc(user.uid).collection("aiProjects");
+  try {
+    if(action==="list"){const snap=await projects.orderBy("createdAt","desc").limit(50).get();return res.json({projects:snap.docs.map(d=>({id:d.id,name:d.data().name,instructions:d.data().instructions||""}))});}
+    if(action==="create"){
+      const name=typeof body.name==="string"?body.name.trim():"";
+      const instructions=typeof body.instructions==="string"?body.instructions.trim():"";
+      if(!name||name.length>80||instructions.length>2000)return res.status(400).json({error:"Invalid project details."});
+      const ref=projects.doc();
+      await services.db.runTransaction(async tx=>{const existing=await tx.get(projects.limit(50));if(existing.size>=50)throw new Error("PROJECT_LIMIT");tx.create(ref,{name,instructions,createdAt:FieldValue.serverTimestamp()});});
+      return res.status(201).json({id:ref.id,name,instructions});
+    }
+    return res.status(400).json({error:"Invalid project action."});
+  }catch(e){return res.status(e.message==="PROJECT_LIMIT"?409:503).json({error:e.message==="PROJECT_LIMIT"?"Project limit reached.":"Projects unavailable."});}
+}
+
 export default async function handler(req, res) {
+  if(req.query?.channel==="projects")return handleProjects(req,res);
   if (req.query?.channel === "telegram-link") return handleTelegramMemberLink(req,res);
   if (req.query?.channel === "telegram") return handleTelegramPilot(req, res);
   res.setHeader("Cache-Control", "no-store, private");
