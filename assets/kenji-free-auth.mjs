@@ -1,6 +1,6 @@
 // Embedded tools use the parent Firebase instance; standalone tools initialize their own.
 async function getAuthSource(){
- if(window.parent!==window){try{const p=window.parent;if(p.location.origin===location.origin&&/^\\/workspace\\/(?:index\\.html)?$/.test(p.location.pathname)&&p.document.getElementById("tool-frame")?.contentWindow===window&&p.__kenjiWorkspaceAuthReady)return await p.__kenjiWorkspaceAuthReady;}catch{}}
+ if(window.parent!==window){try{const p=window.parent;if(p.location.origin===location.origin&&["/workspace/","/workspace/index.html"].includes(p.location.pathname)&&p.document.getElementById("tool-frame")?.contentWindow===window&&p.__kenjiWorkspaceAuthReady)return await p.__kenjiWorkspaceAuthReady;}catch{}}
  return import("/workspace/firebase-auth.js");
 }
 // Embedded workspace displays only the selected tool; standalone pages retain their layout.
