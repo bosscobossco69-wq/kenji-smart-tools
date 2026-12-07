@@ -15,4 +15,4 @@ home?.querySelector("[data-like]").addEventListener("click",()=>{if(!user?.email
 window.addEventListener("kenji:feedback-success",()=>{used=true;schedule();});
 if(home){call("like_counts").then(paint).catch(()=>{});setInterval(()=>{if(!document.hidden&&!busy)call("like_counts").then(paint).catch(()=>{});},60000);}
 await authReady;
-onAuthStateChanged(auth,async u=>{const v=++epoch;user=u;state=null;close();clearTimeout(timer);if(!u?.emailVerified){if(home){home.querySelector("[data-like]").disabled=false;home.querySelector("[data-like]").textContent="Like Us";}return;}try{const d=await call("like_status",u);if(v!==epoch)return;state=d;paint(d);if(home)used=true;schedule();}catch{}});
+onAuthStateChanged(auth,async u=>{const v=++epoch;user=u;state=null;close();clearTimeout(timer);used=false;if(!u?.emailVerified){if(home){home.querySelector("[data-like]").disabled=false;home.querySelector("[data-like]").textContent="Like Us";}return;}try{const d=await call("like_status",u);if(v!==epoch)return;state=d;paint(d);if(home)used=true;schedule();}catch{}});
