@@ -11,7 +11,15 @@ test("12 local utilities require verified account; AI retains gate",()=>{
  for(const p of ["browser-tools.html","age-calculator.html","case-converter.html","json-formatter.html","password-generator.html","percentage-calculator.html","tip-calculator.html","unit-converter.html","word-counter.html"]){
    const s=read(p);assert.match(s,/<main hidden inert>/);assert.match(s,/kenji-free-auth\.mjs/);
  }
- assert.match(read("ai-customer-reply.html"),/data-kenji-locked hidden inert/);
+ const ai=read("ai-customer-reply.html"), gate=read("assets/kenji-member-gate.js");
+ assert.match(ai,/data-kenji-unlock hidden/);
+ assert.match(ai,/data-kenji-locked aria-label/);
+ assert.match(gate,/await f\.auth\.authStateReady\(\)/);
+ assert.match(gate,/if\(accessState==="verified"\)return/);
+ assert.match(gate,/if\(accessState==="checking"\)return/);
+ assert.match(gate,/e\.preventDefault\(\);e\.stopImmediatePropagation\(\)/);
+ assert.match(gate,/if\(preview&&user\?\.emailVerified\)\{paint\(true\);return;\}/);
+ assert.match(read("assets/kenji-free-workspace.mjs"),/if\(user\?\.emailVerified\)return true/);
  assert.match(read("api/generate-reply.js"),/verifyIdToken/);
  assert.match(local,/id="wa-phone"/);
  assert.doesNotMatch(home,/id="wa-phone"/);
