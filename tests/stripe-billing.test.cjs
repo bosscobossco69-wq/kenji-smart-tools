@@ -983,7 +983,9 @@ test('AI reply retries preserve an ID only for the same input and bound the upst
   const api = fs.readFileSync('api/generate-reply.js', 'utf8');
   // Chat-style AI & K J uses the same request UUID only when retrying the identical prompt.
   assert.match(page, /pendingRequest\.key!==key/);
-  assert.match(page, /JSON\.stringify\(\[requestPayload,"service","professional"\]\)/);
+  assert.match(page, /JSON\.stringify\(\[requestPayload,"service","professional",activeProject\?\.id\]\)/);
+  assert.match(page, /activeProject=selected;resetChat\(\)/);
+  assert.match(api, /mode === "general" \? \{mode\} : \{\}/);
   assert.match(page, /requestId\}\)/);
   assert.match(page, /if\(pending\)return/);
   assert.match(api, /signal: AbortSignal\.timeout\(45_000\)/);
