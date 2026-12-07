@@ -28,3 +28,15 @@ test("email restricted to preview and designated recipient",async()=>{
  assert.equal((await sendTrialReminder(args)).status,"sent");
  assert.equal(calls,1);
 });
+
+test("test clock must be ready and scoped before customer lookup",async()=>{
+ const {runTrialReminders}=await import("../lib/trial-reminder-job.mjs");
+ const env={VERCEL_ENV:"preview",VERCEL_URL:"kenji-smart-tools-test.vercel.app",STRIPE_TRIAL_REMINDER_ENABLED:"true",STRIPE_TRIAL_REMINDER_TEST_EMAIL:"test@example.com",RESEND_API_KEY:"fake",RESEND_FROM_EMAIL:"sender@example.com",STRIPE_TRIAL_REMINDER_TEST_CLOCK:"clock_test"};
+ let queries=0;
+ const stripe={testHelpers:{testClocks:{retrieve:async id=>{assert.equal(id,"clock_test");return {livemode:false,status:"advancing",frozen_time:now/1000}}}},customers:{list:async args=>{queries++;assert.equal(args.test_clock,"clock_test");assert.equal(args.email,"test@example.com");return {data:[]}}}};
+ assert.equal((await runTrialReminders({stripe,db:{},env})).error,"test_clock_not_ready");
+ assert.equal(queries,0);
+ stripe.testHelpers.testClocks.retrieve=async()=>({livemode:false,status:"ready",frozen_time:now/1000});
+ assert.equal((await runTrialReminders({stripe,db:{},env})).sent,0);
+ assert.equal(queries,1);
+});
