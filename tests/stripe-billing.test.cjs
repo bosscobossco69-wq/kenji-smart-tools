@@ -1245,3 +1245,19 @@ test('project update and deletion enforce ownership and explicit confirmation', 
   assert.equal((await call({action:'delete',id,confirm:true})).code,200);
   assert.equal(db.read(key),undefined);
 });
+
+test('project creation validates fields and enforces the 50-project limit', async()=>{
+  const c=load('api/generate-reply.js',{FIREBASE_PROJECT_ID:'p',FIREBASE_SERVICE_ACCOUNT_JSON:'{"project_id":"p"}'});
+  let count=49,created=0;
+  const projectRef={id:'ABCDEFGHIJKLMNOPQRST'};
+  const projects={doc:()=>projectRef,limit:n=>{assert.equal(n,50);return {limit:n};}};
+  const db={collection:name=>{assert.equal(name,'billing_test_users');return {doc:uid=>{assert.equal(uid,'u');return {collection:name=>{assert.equal(name,'aiProjects');return projects;}};}};},
+    runTransaction:async fn=>fn({get:async()=>({size:count}),create:(ref,fields)=>{assert.equal(ref,projectRef);assert.equal(fields.name,'New project');assert.equal(fields.instructions,'Instructions');created++;count++;}})};
+  c.getApps=()=>[{}];c.getFirestore=()=>db;c.getAuth=()=>({verifyIdToken:async()=>({uid:'u',email_verified:true})});
+  async function call(body){const res=response();res.code=200;await c.handler({method:'POST',query:{channel:'projects'},headers:{authorization:'Bearer dummy'},body:{action:'create',...body}},res);return res;}
+  assert.equal((await call({name:' '})).code,400);
+  assert.equal((await call({name:'Valid',instructions:'x'.repeat(2001)})).code,400);
+  assert.equal((await call({name:' New project ',instructions:' Instructions '})).code,201);
+  assert.equal((await call({name:'New project',instructions:'Instructions'})).code,409);
+  assert.equal(created,1);
+});
