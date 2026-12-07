@@ -101,7 +101,7 @@ html.workspace-embed .ai-reply-page{background:#07111f}html.workspace-embed .ai-
 </script>
 <link rel="stylesheet" href="/assets/kenji-feedback.css">
 <link rel="stylesheet" href="/assets/kenji-member-gate.css">
-<script>if(new URLSearchParams(location.search).get("workspace")==="1" && window.parent!==window)document.documentElement.classList.add("workspace-embed");</script><style>
+<script>if(window.parent===window){document.documentElement.style.visibility="hidden";location.replace("/workspace/?mode=ai");}else{document.documentElement.classList.add("workspace-embed");}</script><style>
 /* Figma composer refresh: embedded workspace only. */
 html.workspace-embed:root{--chat-bg:#0d2027;--chat-surface:#17343d;--chat-ink:#f4f7f8;--chat-muted:#b8cdd1;--chat-line:#36525b;--chat-user:#25434a;color-scheme:dark!important;background:var(--chat-bg)!important}
 html.workspace-embed[data-theme=dark]:root{--chat-bg:#142d33;--chat-surface:#243c40;--chat-ink:#f4f7f5;--chat-muted:#b9cbc6;--chat-line:#b8cdd1;--chat-user:#36534f;color-scheme:dark!important}
