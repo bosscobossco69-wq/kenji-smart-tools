@@ -450,7 +450,7 @@ export default async function handler(req, res) {
   res.setHeader("X-Content-Type-Options", "nosniff");
   if (req.method !== "POST") { res.setHeader("Allow", "POST"); return res.status(405).json({ error: "Method not allowed." }); }
   if (!allowedOrigin(req.headers.origin)) return res.status(403).json({ error: "Request origin is not allowed." });
-  if (Number(req.headers["content-length"] || 0) > 8192) return res.status(413).json({ error: "Request is too large." });
+  if (Number(req.headers["content-length"] || 0) > 40000) return res.status(413).json({ error: "Request is too large." });
 
   const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) return res.status(503).json({ error: "Free AI provider is not configured yet." });
@@ -465,7 +465,7 @@ export default async function handler(req, res) {
   const mode = body.mode ?? "customer";
   if (!["customer", "general"].includes(mode)) return res.status(400).json({error:"Invalid AI mode."});
   const requestId = typeof body.requestId === "string" ? body.requestId : "";
-  if (!message || message.length > MAX_MESSAGE_LENGTH) return res.status(400).json({ error: "Enter a message of up to 1,200 characters." });
+  if (!message || message.length > (mode === "general" ? 6000 : MAX_MESSAGE_LENGTH)) return res.status(400).json({ error: mode === "general" ? "Enter a message of up to 6,000 characters." : "Enter a message of up to 1,200 characters." });
   if (!scenarios.has(scenario) || !tones.has(tone)) return res.status(400).json({ error: "Choose a valid scenario and tone." });
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) return res.status(400).json({ error: "A valid request ID is required. Please try again." });
 
