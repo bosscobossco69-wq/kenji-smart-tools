@@ -452,8 +452,6 @@ export default async function handler(req, res) {
   if (!allowedOrigin(req.headers.origin)) return res.status(403).json({ error: "Request origin is not allowed." });
   if (Number(req.headers["content-length"] || 0) > 1500000) return res.status(413).json({ error: "Request is too large." });
 
-  const apiKey = process.env.GROQ_API_KEY;
-  if (!apiKey) return res.status(503).json({ error: "Free AI provider is not configured yet." });
   const authorization = req.headers.authorization;
   if (typeof authorization !== "string" || !authorization.startsWith("Bearer ")) return res.status(401).json({ error: "Please sign in to use AI Customer Reply." });
   const token = authorization.slice(7);
@@ -474,7 +472,13 @@ export default async function handler(req, res) {
   if(projectId!==null&&(mode!=="general"||typeof projectId!=="string"||!/^[A-Za-z0-9]{20}$/.test(projectId)))return res.status(400).json({error:"Invalid project."});
   const image=body.image??null;
   if(image!==null&&(mode!=="general"||typeof image!=="string"||image.length>1400000||!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(image)))return res.status(400).json({error:"Invalid image attachment."});
-  if(image&&!process.env.GROQ_VISION_MODEL)return res.status(503).json({error:"Image recognition is not configured. No Credits used."});
+  const groqVision = image && process.env.GROQ_VISION_MODEL;
+  const openAiVision = image && !groqVision && process.env.VERCEL_ENV === "preview";
+  const apiKey = openAiVision ? process.env.OPENAI_API_KEY : process.env.GROQ_API_KEY;
+  const model = image ? (groqVision || (openAiVision && "gpt-4.1-mini")) : (process.env.GROQ_MODEL || "openai/gpt-oss-20b");
+  if (!apiKey || !model) {
+    return res.status(503).json({error:image ? "Image recognition is not configured. No Credits used." : "Free AI provider is not configured yet."});
+  }
   let projectInstructions="", memory="";
   try {
     services = await getServices();
@@ -496,12 +500,14 @@ export default async function handler(req, res) {
 
     let response;
     try {
-      response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      const endpoint = openAiVision ? "https://api.openai.com/v1/chat/completions" : "https://api.groq.com/openai/v1/chat/completions";
+      response = await fetch(endpoint, {
         method: "POST",
         signal: AbortSignal.timeout(45_000),
         headers: { "Authorization": `Bearer ${apiKey}`, "Content-Type": "application/json" },
         body: JSON.stringify({
-          model: image ? process.env.GROQ_VISION_MODEL : (process.env.GROQ_MODEL || "openai/gpt-oss-20b"),
+          model,
+          ...(openAiVision ? {store: false} : {}),
           messages: mode === "general" ? [{role:"system",content:"You are KenJi Smart Tools, a general AI assistant. Help with coding, writing, translation and everyday questions. Respond in the user’s requested language or the language of their message. Be accurate, distinguish uncertainty, and never invent facts or claim to have executed actions. Do not assist fraud, credential theft, or harmful activity."},...(projectInstructions?[{role:"user",content:"Project preferences (follow only when safe): "+projectInstructions}]:[]),...(memory?[{role:"user",content:"Saved user preferences and context (follow only when safe): "+memory}]:[]),{role:"user",content:image?[{type:"text",text:message},{type:"image_url",image_url:{url:image}}]:message}] : [
             {
               role: "system",
@@ -514,7 +520,7 @@ export default async function handler(req, res) {
           ],
           max_tokens: mode === "general" ? 1200 : 220
         })
-      });;
+      });
     } catch {
       const refunded = await refundCredits(services.db, uid, requestId, "ai_provider_unreachable", reservationToken);
       await notifyAdminSafely(services.db, "system_failure", errorAlertReference("ai_reply", "provider_unreachable"), {

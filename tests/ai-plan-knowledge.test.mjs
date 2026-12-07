@@ -11,7 +11,7 @@ test("KENJI public AI knowledge matches existing published Pro subscription and 
   assert.match(source, /Pro \$20\/month or \$200\/year with 30,000 Credits\/month/);
   assert.match(billing, /data-month="20" data-year="200"/);
   assert.match(billing, /30,000 Credits \/ month/);
-  assert.match(stripe, /pro: \{ monthly: 2000, yearly: 20000 \}/);
+  assert.match(stripe, /pro: \{ monthly: 2000, yearly: 20000, quarterly: 6000 \}/);
 });
 test("Public AI product knowledge accurately distinguishes available and future features", () => {
   assert.match(source, /Future roadmap, not currently included in any purchase/);
@@ -27,4 +27,10 @@ test("One-time pack values match server Stripe credit purchase definitions", () 
     assert.ok(source.includes(`${name} $${dollars} for ${credits.toLocaleString("en-US")} Credits`));
     assert.ok(packs.includes(`amount: ${cents}, credits: ${credits}`));
   }
+});
+
+test("Billing page contains one complete document and one selected-offer summary", () => {
+  assert.equal((billing.match(/<\/html>/gi) || []).length, 1);
+  assert.match(billing, /<\/html>\s*$/i);
+  assert.match(billing, /First paid period US\$\$\{\(a\[1\]\*f\*0\.6\)\.toFixed\(2\)\}/);
 });
