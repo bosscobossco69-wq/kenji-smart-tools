@@ -474,6 +474,15 @@ export default async function handler(req, res) {
   if(projectId!==null&&(mode!=="general"||typeof projectId!=="string"||!/^[A-Za-z0-9]{20}$/.test(projectId)))return res.status(400).json({error:"Invalid project."});
   const image=body.image??null;
   if(image!==null&&(mode!=="general"||typeof image!=="string"||image.length>1400000||!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(image)))return res.status(400).json({error:"Invalid image attachment."});
+  if(image){
+    const [header,encoded]=image.split(",");
+    const bytes=Buffer.from(encoded,"base64");
+    const valid=bytes.length<=1000000 && bytes.toString("base64")===encoded &&
+      (header==="data:image/jpeg;base64" ? bytes.length>=4 && bytes[0]===255 && bytes[1]===216 && bytes[2]===255 :
+       header==="data:image/png;base64" ? bytes.length>=24 && bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])) :
+       bytes.length>=16 && bytes.toString("ascii",0,4)==="RIFF" && bytes.toString("ascii",8,12)==="WEBP");
+    if(!valid)return res.status(400).json({error:"Invalid image attachment."});
+  }
   if(image&&!process.env.GROQ_VISION_MODEL)return res.status(503).json({error:"Image recognition is not configured. No Credits used."});
   let projectInstructions="", memory="";
   try {
