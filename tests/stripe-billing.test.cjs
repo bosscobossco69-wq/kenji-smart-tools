@@ -1211,10 +1211,10 @@ test('unconfigured vision model rejects valid image signature before credit debi
 test('project memory is isolated by authenticated UID and global scope', async()=>{
   const c=load('api/generate-reply.js',{FIREBASE_PROJECT_ID:'p',FIREBASE_SERVICE_ACCOUNT_JSON:'{"project_id":"p"}'});
   const id='ABCDEFGHIJKLMNOPQRST';
-  const db=store({['users/u/aiProjects/'+id]: {name:'Mine',memoryEnabled:true,memory:'private'}});
+  const db=store({['billing_test_users/u/aiProjects/'+id]: {name:'Mine',memoryEnabled:true,memory:'private'}});
   let uid='u',verified=true;
   c.getApps=()=>[{}]; c.getFirestore=()=>db; c.getAuth=()=>({verifyIdToken:async()=>({uid,email_verified:verified,email:'test@example.invalid'})});
-  async function call(body){const res=response();await c.handler({method:'POST',query:{channel:'projects'},headers:{authorization:'Bearer dummy'},body},res);return res;}
+  async function call(body){const res=response();res.code=200;await c.handler({method:'POST',query:{channel:'projects'},headers:{authorization:'Bearer dummy'},body},res);return res;}
   assert.equal((await call({action:'memory_get',projectId:id})).body.memory,'private');
   assert.equal((await call({action:'memory_set',enabled:true,memory:'global'})).code,200);
   assert.equal((await call({action:'memory_get',projectId:id})).body.memory,'private');
