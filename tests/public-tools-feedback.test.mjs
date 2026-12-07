@@ -23,7 +23,7 @@ test("12 local utilities require verified account; AI retains gate",()=>{
  assert.match(gate,/if\(preview&&user\?\.emailVerified\)\{paint\(true\);return;\}/);
  const workspace=read("assets/kenji-free-workspace.mjs");
  assert.match(workspace,/user=auth\.currentUser;if\(user\?\.emailVerified\)\{if\(gate\.open\)gate\.close\(\);return true;\}/);
- assert.match(workspace,/if\(updateHash&&!requireTool\(tool\.id\)\)return/);
+ assert.match(workspace,/if\(updateHash&&!await requireTool\(tool\.id\)\)return/);
  assert.match(workspace,/frame\.hidden=!user\?\.emailVerified/);
  assert.match(read("api/generate-reply.js"),/verifyIdToken/);
  assert.match(local,/id="wa-phone"/);
@@ -92,4 +92,15 @@ test("contact requires consent; guest contact stays in linked support ticket",as
  assert.equal((await f.send(b)).code,201);
  const r=f.records.get("memberFeedback/"+b.id);const ticket=f.records.get("supportTickets/"+r.ticketId);
  assert.equal(ticket.contact,b.contact);assert.equal(ticket.verified,false);assert.ok(!("contact" in r));
+});
+
+test("embedded free tool shares parent auth and never initializes independent Firebase for valid workspace",async()=>{
+ const code=read("assets/kenji-free-auth.mjs").split("// Embedded workspace displays")[0];
+ const child={location:{origin:"https://example.test"}};
+ const shared={auth:{currentUser:{emailVerified:true}}};
+ child.parent={location:{origin:child.location.origin,pathname:"/workspace/"},document:{getElementById:()=>({contentWindow:child})},__kenjiWorkspaceAuthReady:Promise.resolve(shared)};
+ const get=vm.runInNewContext(code+"\ngetAuthSource",{window:child,location:child.location});
+ assert.equal(await get(),shared);
+ child.parent.location.pathname="/workspace/index.html";
+ assert.equal(await get(),shared);
 });
