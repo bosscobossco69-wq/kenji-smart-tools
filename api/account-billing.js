@@ -112,9 +112,9 @@ export default async function handler(req, res) {
         amount: order.amount, currency: "usd" });
     }
     // Award eligible verified accounts, including older accounts, a one-time trial grant.
-    // Deliberately off until FREE_SIGNUP_CREDITS is configured in production.
+    // Default to 20 trial credits in preview; production remains controlled by explicit configuration.
     // No browser inputs control eligibility or amount. Keep legacy billing audits intact.
-    const configuredGrant = Number(process.env.FREE_SIGNUP_CREDITS || 0);
+    const configuredGrant = Number(process.env.FREE_SIGNUP_CREDITS ?? (process.env.VERCEL_ENV === "preview" ? 20 : 0));
     const signupGrant = Number.isSafeInteger(configuredGrant) && configuredGrant >= 1 && configuredGrant <= 100 ? configuredGrant : 0;
     let signupCreditStatus = "not_configured";
     if (signupGrant > 0) {
