@@ -2,6 +2,10 @@ name: PDF parser QA
 on:
   push:
     branches: [qa/support-release-20261207]
+  pull_request:
+    paths:
+      - '.github/workflows/pdf-parser-qa.yml'
+      - 'ai-customer-reply.html'
   workflow_dispatch:
 permissions:
   contents: read
