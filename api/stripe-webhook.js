@@ -785,7 +785,7 @@ export default async function handler(req, res) {
 
           const trialEndMs = Number(subscription.trial_end || 0) * 1000;
           const trialUpdate = {};
-          if (process.env.VERCEL_ENV === "preview" &&
+          if (["preview", "production"].includes(process.env.VERCEL_ENV) &&
               process.env.STRIPE_TRIAL_CREDITS_ENABLED === "true" &&
               subscription.status === "trialing" && incomingOrderId &&
               Number.isSafeInteger(trialEndMs) && trialEndMs > Date.now() &&
