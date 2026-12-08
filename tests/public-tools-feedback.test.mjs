@@ -51,10 +51,11 @@ test("local tools script parses and tolerates absent image fields",()=>{
 });
 function fixture(verified=false){
  const records=new Map();
- const ref=path=>({path,get:async()=>snap(path)});
- const snap=path=>({exists:records.has(path),data:()=>structuredClone(records.get(path))});
+ const collection=path=>({doc:id=>ref(path+"/"+id),where(field,op,start){return {orderBy(){return {limit(n){return {async get(){const docs=[...records].filter(([k,v])=>k.startsWith(path+"/")&&v[field] instanceof Date&&v[field]>=start).slice(0,n).map(([k])=>snap(k));return {size:docs.length,docs};}};}};}};}});
+ const ref=path=>({path,get:async()=>snap(path),collection:name=>collection(path+"/"+name)});
+ const snap=path=>({exists:records.has(path),data:()=>{const v=structuredClone(records.get(path));if(v?.completedAt instanceof Date){const d=v.completedAt;v.completedAt={toDate:()=>d};}return v;}});
  let queue=Promise.resolve(),authChecks=0;
- const db={collection:name=>({doc:id=>ref(name+"/"+id)}),runTransaction(fn){
+ const db={collection,runTransaction(fn){
    const run=queue.then(async()=>{const writes=[];
      const result=await fn({get:async r=>snap(r.path),create:(r,data)=>writes.push({r,data,create:true}),set:(r,data,options)=>writes.push({r,data,options})});
      for(const {r,data,create,options} of writes){if(create&&records.has(r.path))throw Error("duplicate");records.set(r.path,structuredClone(options?.merge?{...records.get(r.path),...data}:data));}return result;
@@ -129,4 +130,21 @@ test("verified tool likes are idempotent and reversible",async()=>{
  assert.equal((await f.send({...add,liked:false},headers)).body.likes,0);
  assert.equal((await f.send({...add,liked:false},headers)).body.likes,0);
  assert.equal((await f.send({...add,liked:"true"},headers)).code,400);
+});
+
+test("weekly insights isolates member data and excludes refunded and old entries",async()=>{
+ const f=fixture(true),headers={authorization:"Bearer test-token"},now=new Date();
+ const entry={type:"ai_reply_usage",status:"completed",credits:-5,completedAt:now};
+ f.records.set("users/test-user/creditLedger/a",entry);
+ f.records.set("users/test-user/creditLedger/b",{...entry,status:"refunded"});
+ f.records.set("users/test-user/creditLedger/c",{...entry,completedAt:new Date(Date.now()-8*86400000)});
+ f.records.set("users/other/creditLedger/a",{...entry,credits:-99});
+ assert.equal((await f.send({action:"member_tool_use",tool:"qr"},headers)).code,200);
+ assert.equal((await f.send({action:"member_tool_use",tool:"qr"},headers)).code,200);
+ assert.equal((await f.send({action:"member_tool_use",tool:"image"},headers)).code,200);
+ assert.equal((await f.send({action:"member_tool_use",tool:"invalid"},headers)).code,400);
+ const r=await f.send({action:"weekly_insights",uid:"other"},headers);
+ assert.equal(r.code,200);assert.equal(r.body.days.length,7);assert.equal(r.body.requests,1);assert.equal(r.body.credits,5);assert.equal(r.body.tools,2);
+ assert.equal((await f.send({action:"weekly_insights"})).code,401);
+ assert.equal((await fixture().send({action:"weekly_insights"},headers)).code,403);
 });
