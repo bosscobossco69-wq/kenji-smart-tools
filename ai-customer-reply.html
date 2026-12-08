@@ -278,6 +278,12 @@ function submitAttachment(event){if(pending||!currentUser?.emailVerified)return;
 window.addEventListener("kenji:image-selected",submitAttachment);
 window.addEventListener("kenji:image-read",event=>{const file=event.detail;if(pending||!currentUser?.emailVerified)return;const epoch=++attachmentEpoch,uid=currentUser.uid;const reader=new FileReader();reader.onload=()=>submitAttachment({detail:{epoch,uid,image:reader.result}});reader.readAsDataURL(file);});
 document.getElementById("image-remove").onclick=()=>{if(!pending)clearAttachment()};
+async function readAIReply(response, onDelta){
+ if(!response.headers.get("content-type")?.includes("application/x-ndjson"))return response.json();
+ const reader=response.body.getReader(),decoder=new TextDecoder();let buffer="",final=null;
+ function consume(line){if(!line.trim())return;const event=JSON.parse(line);if(event.error)throw new Error(event.error);if(event.done===true){final=event;return;}if(typeof event.delta==="string")onDelta(event.delta);}
+ try{while(true){const chunk=await reader.read();buffer+=decoder.decode(chunk.value,{stream:!chunk.done});if(buffer.length>1000000)throw new Error("Response too large.");let n;while((n=buffer.indexOf("\n"))>=0){consume(buffer.slice(0,n));buffer=buffer.slice(n+1);}if(chunk.done){consume(buffer);break;}}if(!final)throw new Error("Connection interrupted. Please retry.");return final;}finally{try{await reader.cancel()}catch{}reader.releaseLock();}
+}
 async function submitMessage(){
  const message=input.value.trim();
  if(!message)return;
@@ -296,8 +302,9 @@ async function submitMessage(){
  setSending(true);setStatus(document.documentElement.classList.contains("workspace-embed")?"Generating reply…":"Generating customer reply…");
  try{
   const token=await currentUser.getIdToken();
-  const response=await fetch("/api/generate-reply",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({message:requestPayload,taskMode,scenario:"service",tone:"professional",mode:document.documentElement.classList.contains("workspace-embed")?"general":"customer",...(activeProject?{projectId:activeProject.id}:{}),...(image?{image}:{}),requestId})});
-  const data=await response.json();
+  const response=await fetch("/api/generate-reply",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({message:requestPayload,stream:document.documentElement.classList.contains("workspace-embed"),taskMode,scenario:"service",tone:"professional",mode:document.documentElement.classList.contains("workspace-embed")?"general":"customer",...(activeProject?{projectId:activeProject.id}:{}),...(image?{image}:{}),requestId})});
+  let streamed="";
+  const data=await readAIReply(response,delta=>{if(auth.currentUser?.uid!==userUid||!placeholder.isConnected)return;streamed+=delta;placeholder.querySelector(".bubble-text").textContent=streamed;log.scrollTop=log.scrollHeight;});
   if(response.status===402){$("upgrade-notice").hidden=false;throw new Error("No AI Credits remaining. Upgrade or buy Credits to continue.");}
   if(!response.ok||typeof data.reply!=="string"||!data.reply.trim())throw new Error(data.error||"Could not generate a reply.");
   if(auth.currentUser?.uid!==userUid){throw new Error("Account changed. Start a new chat.");}
