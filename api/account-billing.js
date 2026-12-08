@@ -1,3 +1,4 @@
+import { capacityForTier, subscriptionCapacityTier } from "../assets/kenji-ai-capacity.mjs";
 import { availableTrial } from "../lib/subscription-trial-credits.mjs";
 import { billingMode, billingCollection, billingDb, assertLegacyReviewed } from "../lib/billing-environment.js";
 import { cert, getApps, initializeApp } from "firebase-admin/app";
@@ -190,6 +191,7 @@ export default async function handler(req, res) {
       trialCreditExpiresAtMs: availableTrial(billing, Date.now()) > 0 ? billing.trialCreditExpiresAtMs : null,
       totalAvailableCredits: (Number.isFinite(balance) && balance >= 0 ? Math.floor(balance) : 0) + availableTrial(billing, Date.now()),
       subscriptionStatus,
+      aiCapacity: { tier: subscriptionCapacityTier(billing), proposed: capacityForTier(subscriptionCapacityTier(billing)), active: false },
       planActive: ["active", "trialing"].includes(subscriptionStatus),
       marketingConsent: marketingSnapshot.exists && marketingSnapshot.data()?.marketingConsent === true
     });
