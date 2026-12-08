@@ -291,7 +291,7 @@ async function submitMessage(){
  if(!currentUser?.emailVerified){setStatus("Please sign in with a verified email first.",true);return;}
  const userUid=currentUser.uid;
  const taskMode=document.documentElement.classList.contains("workspace-embed")?activeTask:"chat";
- const requestPayload=(taskModes[taskMode]?.prefix||"")+contextualMessage(message);
+ const requestPayload=contextualMessage(message);
  if(requestPayload.length>(document.documentElement.classList.contains("workspace-embed")?6000:1200)){setStatus("Message is too long. Please shorten it.",true);return;}
  const image=attachedImage;
  const key=JSON.stringify([requestPayload,"service","professional",activeProject?.id,image||null,taskMode]);
