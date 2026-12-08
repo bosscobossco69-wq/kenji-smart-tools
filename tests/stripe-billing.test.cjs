@@ -14,6 +14,7 @@ function load(file, env = {}) {
   vm.runInContext(helper, context);
   const trialCredits = fs.readFileSync('lib/subscription-trial-credits.mjs', 'utf8').replace(/^export /gm, '');
   vm.runInContext(trialCredits, context);
+  if (file === "api/account-billing.js") vm.runInContext(fs.readFileSync("assets/kenji-ai-capacity.mjs","utf8").replace(/^export /gm,""),context);
   if (file === 'api/stripe-webhook.js' || file === 'lib/stripe-adjustments.js') {
     const adjustments = fs.readFileSync('lib/stripe-adjustments.js', 'utf8').replace(/^import .*;\n/gm, '').replace(/^export /gm, '');
     vm.runInContext(adjustments, context);
@@ -1130,6 +1131,8 @@ test('signup credit status reports why a verified account receives or does not r
     const call=async()=>{const res={setHeader(){},status(code){this.code=code;return this},json(body){this.body=body;return this}};await c.handler(req,res);assert.equal(res.code,200);return res.body;};
     c.sendSignupCreditEmail=async()=>{throw Error('simulated provider failure');};
     const result=await call();
+    assert.equal(result.aiCapacity.tier,"free");
+    assert.equal(result.aiCapacity.active,false);
     assert.equal(result.signupCreditStatus,expected);
     assert.equal(result.creditBalance,balance);
     if(expected==='granted'){assert.equal(native.read(markerPath).credits,20);assert.equal((await call()).signupCreditStatus,'already_granted');assert.equal(native.read(balancePath).creditBalance,20);}
