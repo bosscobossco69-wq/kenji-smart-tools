@@ -1,3 +1,4 @@
+import { readCompletionStream } from "../lib/ai-completion-stream.mjs";
 import { availableTrial, allocateDebit, allocateRefund } from "../lib/subscription-trial-credits.mjs";
 function refundFields(state, ledger, now) {
   const allocation = ledger.creditAllocation;
@@ -512,6 +513,7 @@ export default async function handler(req, res) {
     reservationToken = reservation.leaseToken;
     reserved = true;
 
+    const streaming = mode === "general" && req.body?.stream === true;
     let response;
     try {
       response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
@@ -531,6 +533,7 @@ export default async function handler(req, res) {
             }
           ],
           ...(mode === "general" ? {temperature:({chat:0.5,reply:0.4,copy:0.8,code:0.2})[taskMode]} : {}),
+          ...(streaming ? {stream:true} : {}),
           max_tokens: mode === "general" ? 1200 : 220
         })
       });;
@@ -547,7 +550,7 @@ export default async function handler(req, res) {
       });
     }
 
-    const data = await response.json().catch(() => ({}));
+    const data = streaming && response.ok ? null : await response.json().catch(() => ({}));
     if (!response.ok) {
       const refunded = await refundCredits(services.db, uid, requestId, response.status === 429 ? "ai_provider_busy" : "ai_provider_error", reservationToken);
       if (response.status >= 500) await notifyAdminSafely(services.db, "system_failure", errorAlertReference("ai_reply", "provider_error"), {
@@ -562,6 +565,23 @@ export default async function handler(req, res) {
       });
     }
 
+    if (streaming) {
+      res.setHeader("Content-Type", "application/x-ndjson; charset=utf-8");
+      res.setHeader("X-Accel-Buffering", "no");
+      const emit = event => { if (!res.destroyed && !res.writableEnded) res.write(JSON.stringify(event)+"\n"); };
+      try {
+        const reply = await readCompletionStream(response.body, delta => emit({delta}));
+        await completeCredits(services.db, uid, requestId, hash, reply, reservationToken);
+        reserved = false;
+        emit({done:true,reply,creditCost:CREDIT_COST});
+      } catch {
+        let refunded = false;
+        try { refunded = await refundCredits(services.db, uid, requestId, "stream_error", reservationToken); } catch {}
+        reserved = false;
+        emit({error: refunded ? "Generation interrupted. Your Credits have been returned." : "Generation interrupted. Retry the same request to check its status."});
+      }
+      return res.end();
+    }
     const reply = typeof data.choices?.[0]?.message?.content === "string"
       ? data.choices[0].message.content.trim() : "";
     if (!reply) {
