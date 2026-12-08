@@ -10,10 +10,11 @@
     "stripe": "^18.5.0"
   },
   "scripts": {
-    "test:billing": "node --experimental-vm-modules tests/stripe-billing.test.cjs && node --test tests/subscription-trial-credits.test.mjs tests/trial-reminder.test.mjs",
+    "test:billing": "node --experimental-vm-modules tests/stripe-billing.test.cjs && node --test tests/subscription-trial-credits.test.mjs tests/trial-reminder.test.mjs && npm run test:streaming",
     "check:billing-config": "node scripts/check-billing-config.mjs",
     "test:notifications": "node --test tests/admin-email-alerts.test.cjs",
     "test:marketing": "node --test tests/marketing-consent.test.cjs && node --experimental-vm-modules --test tests/marketing-admin-test.test.cjs",
-    "test:telegram": "node --test tests/telegram-pilot.test.mjs tests/telegram-pilot-admin.test.mjs tests/telegram-pilot-delivery.test.mjs tests/telegram-member-link.test.mjs"
+    "test:telegram": "node --test tests/telegram-pilot.test.mjs tests/telegram-pilot-admin.test.mjs tests/telegram-pilot-delivery.test.mjs tests/telegram-member-link.test.mjs",
+    "test:streaming": "node --test tests/ai-completion-stream.test.mjs"
   }
 }
