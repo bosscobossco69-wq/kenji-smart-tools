@@ -1,0 +1,90 @@
+@media (max-width: 760px) {
+  html body header[data-kenji-header]:is(.nav.shell, .top) {
+    display: block !important;
+    position: relative !important;
+    inset: auto !important;
+    width: calc(100% - 28px) !important;
+    max-width: none !important;
+    margin: 12px 14px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 18px !important;
+    background: #142d35 !important;
+    box-shadow: none !important;
+    box-sizing: border-box !important;
+  }
+
+  html body header[data-kenji-header] [data-header-row],
+  html body header[data-kenji-header][data-header-row] {
+    display: block !important;
+    position: relative !important;
+    height: 84px !important;
+    min-height: 84px !important;
+    padding: 0 !important;
+    box-sizing: border-box !important;
+    overflow: visible !important;
+  }
+
+  html body header[data-kenji-header] [data-header-brand] {
+    position: absolute !important;
+    inset: 0 16px auto auto !important;
+    width: 184px !important;
+    height: 84px !important;
+    max-width: calc(100% - 90px) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    transform: none !important;
+  }
+
+  html body header[data-kenji-header] [data-header-brand] img {
+    width: 184px !important;
+    height: 60px !important;
+    max-width: 100% !important;
+    object-fit: contain !important;
+    margin: 0 !important;
+    transform: none !important;
+  }
+
+  html body header[data-kenji-header] [data-header-menu] {
+    position: absolute !important;
+    inset: 20px auto auto 16px !important;
+    width: 44px !important;
+    height: 44px !important;
+    margin: 0 !important;
+    transform: none !important;
+    z-index: 1002 !important;
+  }
+
+  html body header[data-kenji-header] [data-header-desktop] {
+    display: none !important;
+  }
+
+  html body header[data-kenji-header] [data-header-language] {
+    position: absolute !important;
+    top: 84px !important;
+    right: 0 !important;
+    z-index: 1000 !important;
+  }
+
+  html body header[data-kenji-header] .nav-links[data-header-popover] {
+    position: absolute !important;
+    inset: 100% 0 auto !important;
+    margin: 0 !important;
+    padding: 8px 12px !important;
+    background: #17343d !important;
+    border: 1px solid #52717a !important;
+    border-radius: 12px !important;
+    display: none !important;
+    flex-direction: column;
+    z-index: 1001;
+    max-height: calc(100dvh - 180px);
+    overflow: auto;
+  }
+
+  html body header[data-kenji-header] .nav-links[data-header-popover].is-open {
+    display: flex !important;
+  }
+}
