@@ -30,6 +30,22 @@ function applyToolNeon(){const id=location.pathname.endsWith("browser-tools.html
 applyToolNeon();window.addEventListener("hashchange",applyToolNeon);
 const main=document.querySelector("main");
 if(main){
+
+ // Standalone statistics remain visible to guests; only verified accounts may change likes.
+ if(window.parent===window){
+ const panel=document.createElement("section"),label=document.createElement("span"),button=document.createElement("button");
+ panel.style.cssText="max-width:720px;margin:16px auto;padding:12px;display:flex;gap:16px;align-items:center;justify-content:center;color:inherit";
+ label.setAttribute("role","status");button.type="button";button.disabled=true;button.textContent="♡ Like";button.setAttribute("aria-pressed","false");panel.append(label,button);main.before(panel);
+ let epoch=0,current="",liked=false,source=null,busy=false;
+ const request=async(action,extra={},token)=>{const r=await fetch("/api/member-feedback",{method:"POST",headers:{"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{})},body:JSON.stringify({action,...extra})});if(!r.ok)throw Error("Statistics unavailable");return r.json();};
+ const fmt=n=>Number.isSafeInteger(n)&&n>=0?n.toLocaleString():"—";
+ const paint=t=>{label.textContent="Views "+fmt(t?.views)+" · Likes "+fmt(t?.likes);};
+ const paintLike=t=>{liked=t?.liked===true;button.textContent=liked?"♥ Liked":"♡ Like";button.setAttribute("aria-pressed",String(liked));};
+ async function refresh(){const id=location.pathname.endsWith("browser-tools.html")?location.hash.slice(1):location.pathname.split("/").pop().replace(/\.html$/,"");const e=++epoch;current=id;panel.hidden=!Object.hasOwn(neonColors,id);panel.style.display=panel.hidden?"none":"flex";if(panel.hidden)return;button.disabled=true;button.style.borderColor=neonColors[id];paint();paintLike();try{const t=await request("tool_view",{tool:id});if(e===epoch)paint(t);}catch{}try{source=await getAuthSource();await source.authReady;await source.auth.authStateReady();if(e!==epoch||!source.auth.currentUser?.emailVerified)return;const t=await request("tool_status",{tool:id},await source.auth.currentUser.getIdToken());if(e!==epoch)return;paint(t);paintLike(t);button.disabled=busy;}catch{}}
+ button.addEventListener("click",async()=>{if(busy||!source?.auth.currentUser?.emailVerified)return;const e=epoch,id=current;busy=true;button.disabled=true;try{const t=await request("tool_like",{tool:id,liked:!liked},await source.auth.currentUser.getIdToken());if(e===epoch){paint(t);paintLike(t);}}catch{}finally{busy=false;if(e===epoch)button.disabled=!source.auth.currentUser?.emailVerified;else refresh();}});
+ window.addEventListener("hashchange",refresh);refresh();
+ }
+
  const gate=document.createElement("section");
  gate.style.cssText="max-width:560px;margin:32px auto;padding:24px;text-align:center;background:#17343d;color:#f4f7f8;border:1px solid #36525b;border-radius:16px";
  gate.innerHTML='<h2 style="font-size:18px;color:#F4F7F8">Sign in to use tools</h2><p style="font-size:13px;color:#B8CDD1">Free verified account · No payment</p><a style="display:block;padding:12px;border-radius:10px;background:#E5C58A!important;color:#0D2027!important;-webkit-text-fill-color:#0D2027!important;font-weight:700;text-decoration:none" href="/workspace/login.html" target="_top">Sign in</a><a style="display:block;padding:10px;color:#E5C58A" href="/workspace/signup.html" target="_top">Create free account</a><p id="freeGateStatus" role="status">Checking your account…</p>';
