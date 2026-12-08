@@ -1,8 +1,4 @@
-// Embedded tools use the parent Firebase instance; standalone tools initialize their own.
-async function getAuthSource(){
- if(window.parent!==window){try{const p=window.parent;if(p.location.origin===location.origin&&["/workspace/","/workspace/index.html"].includes(p.location.pathname)&&p.document.getElementById("tool-frame")?.contentWindow===window&&p.__kenjiWorkspaceAuthReady)return await p.__kenjiWorkspaceAuthReady;}catch{}}
- return import("/workspace/firebase-auth.js");
-}
+import {getToolSession} from "./kenji-tool-session.mjs";
 // Embedded workspace displays only the selected tool; standalone pages retain their layout.
 if(window.parent!==window){
  document.addEventListener("click",e=>{const a=e.target.closest("a[href]");if(!a||a.hasAttribute("download")||a.target==="_blank")return;const u=new URL(a.href,location.href);if(!["http:","https:"].includes(u.protocol))return;if(u.origin!==location.origin||u.pathname!==location.pathname)a.target="_top";});
@@ -22,5 +18,5 @@ if(main){
  const pending=document.createElement("p");pending.setAttribute("role","status");pending.style.cssText="text-align:center;color:#B8CDD1;padding:16px;font-size:14px";pending.textContent="Loading tool…";main.before(pending,gate);
  const status=gate.querySelector("#freeGateStatus");
  for(const link of gate.querySelectorAll("a"))link.addEventListener("click",()=>{try{sessionStorage.setItem("kenji-free-return",(()=>{try{if(window.parent!==window&&window.parent.location.pathname==="/workspace/")return window.parent.location.pathname+window.parent.location.search+window.parent.location.hash;}catch{}return location.pathname+location.search+location.hash;})());}catch{}});
- try{const source=await getAuthSource();await source.authReady;await source.auth.authStateReady();const paint=user=>{const allowed=!!user?.emailVerified;main.hidden=!allowed;main.inert=!allowed;pending.remove();gate.hidden=allowed;gate.style.setProperty("display",allowed?"none":"block","important");status.textContent=user&&!allowed?"Please verify your email before using tools.":"";};paint(source.auth.currentUser);const unsubscribe=source.onAuthStateChanged(source.auth,paint);window.addEventListener("pagehide",unsubscribe,{once:true});}catch{pending.remove();gate.hidden=false;gate.style.setProperty("display","block","important");status.textContent="Account verification unavailable. Please try again.";}
+ try{const source=await getToolSession("tool-frame");await source.authReady;await source.auth.authStateReady();const paint=user=>{const allowed=!!user?.emailVerified;main.hidden=!allowed;main.inert=!allowed;pending.remove();gate.hidden=allowed;gate.style.setProperty("display",allowed?"none":"block","important");status.textContent=user&&!allowed?"Please verify your email before using tools.":"";};paint(source.auth.currentUser);const unsubscribe=source.onAuthStateChanged(source.auth,paint);window.addEventListener("pagehide",unsubscribe,{once:true});}catch{pending.remove();gate.hidden=false;gate.style.setProperty("display","block","important");status.textContent="Account verification unavailable. Please try again.";}
 }

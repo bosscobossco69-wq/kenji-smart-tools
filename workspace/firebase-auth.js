@@ -3,8 +3,6 @@ import {
   getAuth,
   GoogleAuthProvider,
   signInWithPopup,
-  setPersistence,
-  browserLocalPersistence,
   createUserWithEmailAndPassword,
   updateProfile,
   sendEmailVerification as firebaseSendEmailVerification,
@@ -26,7 +24,8 @@ const firebaseConfig = {
 
 export const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
-export const authReady = setPersistence(auth, browserLocalPersistence);
+// Keep the Firebase SDK's supported persistence fallbacks available on mobile browsers.
+export const authReady = auth.authStateReady();
 
 export {
   GoogleAuthProvider,
@@ -84,7 +83,17 @@ authReady.then(()=>onAuthStateChanged(auth,async user=>{
 })).catch(()=>{});
 
 // Keep Firebase's original recovery path until the branded email transport is verified and enabled.
-const productionReturn={url:"https://kenjismarttools.com/workspace/login.html",handleCodeInApp:false};
+function securityReturn(settings) {
+ const fallback = location.origin + "/workspace/login.html";
+ let url = fallback;
+ try {
+  const requested = new URL(settings?.url);
+  if (requested.origin === location.origin && !requested.username && !requested.password &&
+      /^\/workspace\/login(?:\.(?:es|ms|th|zh-CN|zh-TW))?\.html$/.test(requested.pathname) &&
+      !requested.search && !requested.hash) url = requested.href;
+ } catch {}
+ return {url, handleCodeInApp:false};
+}
 async function requestSecurityEmail(kind,body,token){
  const headers={"Content-Type":"application/json"};if(token)headers.Authorization="Bearer "+token;
  const r=await fetch("/api/account-billing?action="+kind,{method:"POST",headers,body:JSON.stringify(body),cache:"no-store"});
@@ -92,11 +101,11 @@ async function requestSecurityEmail(kind,body,token){
  const d=await r.json();if(!["accepted","firebase_fallback"].includes(d.status))throw Error("Email service unavailable");return d.status;
 }
 export async function sendPasswordResetEmail(auth,email,settings){
- if(location.origin!=="https://kenjismarttools.com")return firebaseSendPasswordResetEmail(auth,email,productionReturn);
- if(await requestSecurityEmail("password_reset",{email})==="firebase_fallback")return firebaseSendPasswordResetEmail(auth,email,productionReturn);
+ if(location.origin!=="https://kenjismarttools.com")return firebaseSendPasswordResetEmail(auth,email,securityReturn(settings));
+ if(await requestSecurityEmail("password_reset",{email})==="firebase_fallback")return firebaseSendPasswordResetEmail(auth,email,securityReturn(settings));
 }
 export async function sendEmailVerification(user,settings){
- if(location.origin!=="https://kenjismarttools.com")return firebaseSendEmailVerification(user,productionReturn);
+ if(location.origin!=="https://kenjismarttools.com")return firebaseSendEmailVerification(user,securityReturn(settings));
  const token=await user.getIdToken();
- if(await requestSecurityEmail("email_verification",{},token)==="firebase_fallback")return firebaseSendEmailVerification(user,productionReturn);
+ if(await requestSecurityEmail("email_verification",{},token)==="firebase_fallback")return firebaseSendEmailVerification(user,securityReturn(settings));
 }

@@ -173,7 +173,8 @@ html.workspace-embed body #project-memory-controls small{color:#B8CDD1!important
 <section aria-labelledby="reply-examples" style="padding:0 0 36px"><h2 id="reply-examples">Customer service reply examples</h2><p class="sub">These are illustrative templates, not live AI results. Adapt the facts and promises to your actual business.</p><h3>Delayed delivery</h3><p class="sub">Customer: My order has not arrived. Can you help?</p><p>Example: Thank you for letting us know. I'm sorry for the delay. Please send your order reference so we can check the delivery status and provide an update.</p><h3>Price and discounts</h3><p class="sub">Customer: Can you offer a lower price?</p><p>Example: Thanks for your interest. I'd be happy to explain our available packages and help you choose an option that fits your budget.</p><h3>Refund request</h3><p class="sub">Customer: I would like a refund for my purchase.</p><p>Example: Thank you for contacting us. Please share your order reference and the reason for the request. We will review it against our refund policy and let you know the available options.</p><h3>Follow-up after an inquiry</h3><p class="sub">Customer: I need some time to decide.</p><p>Example: Of course. Take the time you need. If you have questions about the package or next steps, I'm happy to help.</p><p><a href="/workspace/signup.html">Create a free account</a> · <a href="/workspace/billing.html">Compare AI Credits plans</a> · <a href="/website-services.html">Explore business website services</a></p></section>
 </main>
 <script type="module">
-import {auth,authReady,onAuthStateChanged} from "./workspace/firebase-auth.js";
+import {getToolSession} from "/assets/kenji-tool-session.mjs";
+const {auth,authReady,onAuthStateChanged}=await getToolSession("ai-tool-frame");
 const $=id=>document.getElementById(id);
 const log=$("chat-log");
 const input=$("chat-input");

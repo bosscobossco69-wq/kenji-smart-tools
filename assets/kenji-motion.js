@@ -107,7 +107,7 @@ html body #kenji-launch-hint :is(strong,div){color:#172B28!important;-webkit-tex
  let privateAuth=null;
  async function currentAuth(){
    // Public chat/tickets never require Firebase import or a token.
-   const f=await import("/workspace/firebase-auth.js");await f.authReady;
+   const f=await (await import("/assets/kenji-tool-session.mjs")).getToolSession();await f.authReady;
    if(typeof f.auth.authStateReady==="function")await f.auth.authStateReady();
    if(!privateAuth){privateAuth=f.auth;trackedUid=f.auth.currentUser?.uid||null;f.onAuthStateChanged(f.auth,u=>{const uid=u?.uid||null;if(uid!==trackedUid){trackedUid=uid;generation++;log.textContent="";history=[];ticketCursor=null;nextTickets.hidden=true;description.value="";contact.value="";ask.value="";}});}
    return f.auth.currentUser;

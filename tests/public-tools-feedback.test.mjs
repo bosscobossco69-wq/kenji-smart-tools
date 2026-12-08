@@ -94,13 +94,28 @@ test("contact requires consent; guest contact stays in linked support ticket",as
  assert.equal(ticket.contact,b.contact);assert.equal(ticket.verified,false);assert.ok(!("contact" in r));
 });
 
-test("embedded free tool shares parent auth and never initializes independent Firebase for valid workspace",async()=>{
- const code=read("assets/kenji-free-auth.mjs").split("// Embedded workspace displays")[0];
+test("AI and free tools share the verified parent session, including both workspace URLs",async()=>{
+ const {getToolSession}=await import("../assets/kenji-tool-session.mjs");
  const child={location:{origin:"https://example.test"}};
+ let frameId="tool-frame";
+ let localCalls=0;
+ const local=()=>{localCalls++;return {auth:{currentUser:null}};};
  const shared={auth:{currentUser:{emailVerified:true}}};
- child.parent={location:{origin:child.location.origin,pathname:"/workspace/"},document:{getElementById:()=>({contentWindow:child})},__kenjiWorkspaceAuthReady:Promise.resolve(shared)};
- const get=vm.runInNewContext(code+"\ngetAuthSource",{window:child,location:child.location});
- assert.equal(await get(),shared);
- child.parent.location.pathname="/workspace/index.html";
- assert.equal(await get(),shared);
+ child.parent={location:{origin:child.location.origin,pathname:"/workspace/"},document:{getElementById:id=>id===frameId?{contentWindow:child}:null},__kenjiWorkspaceAuthReady:Promise.resolve(shared)};
+ for(const path of ["/workspace/","/workspace/index.html"]){
+  child.parent.location.pathname=path;
+  for(const id of ["tool-frame","ai-tool-frame"]){
+   frameId=id;
+   assert.equal(await getToolSession(id,child,local),shared);
+  }
+ }
+ child.parent.__kenjiWorkspaceAuthReady=Promise.reject(new Error("workspace unavailable"));
+ await assert.rejects(getToolSession("ai-tool-frame",child,local),/workspace unavailable/);
+ assert.equal(localCalls,0);
+ child.parent=child;
+ assert.equal((await getToolSession("ai-tool-frame",child,local)).auth.currentUser,null);
+ assert.equal(localCalls,1);
+ assert.match(read("ai-customer-reply.html"),/getToolSession\("ai-tool-frame"\)/);
+ assert.match(read("assets/kenji-member-gate.js"),/getToolSession\("ai-tool-frame"\)/);
+ assert.match(read("assets/kenji-free-auth.mjs"),/getToolSession\("tool-frame"\)/);
 });
