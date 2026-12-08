@@ -13,6 +13,14 @@ if(window.parent!==window){
  const cards=[...document.querySelectorAll(".tools-grid > .tool-card")];
  if(cards.length){const select=()=>{const id=location.hash.slice(1);const selected=cards.find(c=>c.id===id)||cards[0];for(const card of cards){card.hidden=card!==selected;card.inert=card!==selected;}};select();window.addEventListener("hashchange",select);}
 }
+// A direct tool hash opens only that utility; the unfiltered legacy directory remains available.
+if(window.parent===window){
+ const cards=[...document.querySelectorAll(".tools-grid > .tool-card")];
+ if(cards.length){
+  const select=()=>{const selected=cards.find(c=>c.id===location.hash.slice(1));for(const card of cards){card.hidden=!!selected&&card!==selected;card.inert=card.hidden;}document.body.classList.toggle("single-tool",!!selected);};
+  const style=document.createElement("style");style.textContent="html body.single-tool .tools-grid{display:block!important;max-width:720px;margin-inline:auto}html body.single-tool .tool-card[hidden]{display:none!important}";document.head.append(style);select();window.addEventListener("hashchange",select);
+ }
+}
 const main=document.querySelector("main");
 if(main){
  const gate=document.createElement("section");
