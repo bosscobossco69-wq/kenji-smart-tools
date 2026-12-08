@@ -49,9 +49,9 @@ test("local tools script parses and tolerates absent image fields",()=>{
  vm.runInContext(read("assets/kenji-local-tools.js"),ctx);
  assert.equal(typeof ctx.makeWa,"function");
 });
-function fixture(){
+function fixture(verified=false){
  const records=new Map();
- const ref=path=>({path});
+ const ref=path=>({path,get:async()=>snap(path)});
  const snap=path=>({exists:records.has(path),data:()=>structuredClone(records.get(path))});
  let queue=Promise.resolve(),authChecks=0;
  const db={collection:name=>({doc:id=>ref(name+"/"+id)}),runTransaction(fn){
@@ -60,7 +60,7 @@ function fixture(){
      for(const {r,data,create,options} of writes){if(create&&records.has(r.path))throw Error("duplicate");records.set(r.path,structuredClone(options?.merge?{...records.get(r.path),...data}:data));}return result;
    });queue=run.catch(()=>{});return run;
  }};
- const ctx=vm.createContext({createHmac,randomUUID,isIP,Date,process:{env:{VERCEL_ENV:"production"}},FieldValue:{serverTimestamp:()=>new Date()},mockServices:{db,secret:"mock-only",auth:{verifyIdToken:async()=>{authChecks++;throw Error("not authorized");}}}});
+ const ctx=vm.createContext({createHmac,randomUUID,isIP,Date,process:{env:{VERCEL_ENV:"production"}},FieldValue:{serverTimestamp:()=>new Date()},mockServices:{db,secret:"mock-only",auth:{verifyIdToken:async()=>{authChecks++;if(verified)return {uid:"test-user",email_verified:true,email:"test@example.test"};throw Error("not authorized");},getUser:async()=>({uid:"test-user",emailVerified:true,email:"test@example.test"})}}}});
  vm.runInContext(read("api/member-feedback.js").replace(/^import .*;\n/gm,"").replace("export default async function","async function"),ctx);
  vm.runInContext("services=()=>mockServices",ctx);
  const body={action:"public_submit",id:randomUUID(),rating:5,topic:"Existing tools",comment:"Very useful",device:"mobile",contactConsent:false,contact:""};
@@ -109,4 +109,24 @@ test("embedded free tool shares parent auth and never initializes independent Fi
  assert.equal(await get(),shared);
  child.parent.location.pathname="/workspace/index.html";
  assert.equal(await get(),shared);
+});
+
+test("tool views deduplicate by network and tool and reject invalid IDs",async()=>{
+ const f=fixture();
+ const results=await Promise.all([f.send({action:"tool_view",tool:"qr"}),f.send({action:"tool_view",tool:"qr"})]);
+ assert.ok(results.every(r=>r.code===200&&r.body.views===1));
+ assert.equal((await f.send({action:"tool_view",tool:"whatsapp"})).body.views,1);
+ assert.equal((await f.send({action:"tool_view",tool:"__proto__"})).code,400);
+ const counts=await f.send({action:"tool_counts"});assert.equal(counts.code,200);assert.equal(Object.keys(counts.body.tools).length,12);assert.equal(counts.body.tools.qr.views,1);assert.equal(counts.body.tools.invoice.views,0);
+ assert.equal((await f.send({action:"tool_like",tool:"qr",liked:true})).code,401);
+});
+test("verified tool likes are idempotent and reversible",async()=>{
+ const f=fixture(true),headers={authorization:"Bearer test-token"};
+ const add={action:"tool_like",tool:"qr",liked:true};
+ const results=await Promise.all([f.send(add,headers),f.send(add,headers)]);
+ assert.ok(results.every(r=>r.code===200&&r.body.likes===1&&r.body.liked));
+ assert.equal((await f.send({action:"tool_status",tool:"qr"},headers)).body.liked,true);
+ assert.equal((await f.send({...add,liked:false},headers)).body.likes,0);
+ assert.equal((await f.send({...add,liked:false},headers)).body.likes,0);
+ assert.equal((await f.send({...add,liked:"true"},headers)).code,400);
 });
