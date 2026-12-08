@@ -1,4 +1,4 @@
-import {toolIcons,iconDefs,iconCss} from "./kenji-tool-icons.mjs";
+import {toolIcons,iconDefs,iconCss} from "./kenji-tool-icons.mjs?v=20261208-3d";
 import {mountDemo} from "./kenji-tool-demo.mjs";
 const showDemo=mountDemo(document.querySelector("#tool-demo"));
 import {toolGuides} from "./kenji-tool-guides.mjs";
