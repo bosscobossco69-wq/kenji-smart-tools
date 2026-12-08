@@ -40,3 +40,6 @@ jobs:
               subprocess.run(['node','--input-type=module','--check'],input=script,text=True,check=True)
           print('Workspace structure and inline scripts passed')
           PY
+
+      - name: Check authentication routing and proposed capacity rules
+        run: node --test tests/auth-return.test.mjs tests/ai-capacity.test.mjs
