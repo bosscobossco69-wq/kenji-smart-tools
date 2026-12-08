@@ -31,6 +31,15 @@ applyToolNeon();window.addEventListener("hashchange",applyToolNeon);
 const main=document.querySelector("main");
 if(main){
 
+// Public guide is outside the gated interactive main.
+if(window.parent===window){
+ const guide=document.createElement("section");guide.setAttribute("aria-label","Tool guide");guide.style.cssText="max-width:720px;margin:20px auto;padding:20px;border:1px solid #36525b;border-radius:16px;background:#17343d;color:#f4f7f8";
+ const heading=document.createElement("h2"),steps=document.createElement("ol");heading.style.cssText="font-size:18px;color:inherit";steps.style.cssText="padding-inline-start:24px;line-height:1.9";guide.append(heading,steps);main.after(guide);
+ const labels={"zh-Hans":"使用方法","zh-Hant":"使用方法",es:"Cómo usar",ms:"Cara penggunaan",th:"วิธีใช้งาน",id:"Cara menggunakan",fr:"Mode d’emploi",de:"Anleitung",pt:"Como usar",vi:"Cách sử dụng",ja:"使い方",ko:"사용 방법",ar:"طريقة الاستخدام",hi:"उपयोग कैसे करें"};
+ let epoch=0;async function renderGuide(){const e=++epoch,id=location.pathname.endsWith("browser-tools.html")?location.hash.slice(1):location.pathname.split("/").pop().replace(/\.html$/,"");guide.hidden=true;guide.style.display="none";if(!Object.hasOwn(neonColors,id))return;try{const {getToolGuide}=await import("./kenji-tool-guides.mjs");if(e!==epoch)return;const raw=document.documentElement.lang||"en",locale=/^zh-(CN|SG|Hans)$/i.test(raw)?"zh-Hans":/^zh-(TW|HK|Hant)$/i.test(raw)?"zh-Hant":raw.split("-")[0];const items=getToolGuide(id,locale);if(!items.length)return;heading.textContent=labels[locale]||"How to use";steps.replaceChildren(...items.map(text=>{const li=document.createElement("li");li.textContent=text;return li;}));guide.style.borderColor=neonColors[id];guide.hidden=false;guide.style.display="block";}catch{}}
+ window.addEventListener("hashchange",renderGuide);new MutationObserver(renderGuide).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});renderGuide();
+}
+
  // Standalone statistics remain visible to guests; only verified accounts may change likes.
  if(window.parent===window){
  const panel=document.createElement("section"),label=document.createElement("span"),button=document.createElement("button");
