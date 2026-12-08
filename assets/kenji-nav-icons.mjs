@@ -18,7 +18,7 @@ const internalGlyphs={
 '[data-setting="language"]':'<circle cx="24" cy="24" r="13"/><ellipse cx="24" cy="24" rx="6" ry="13"/><path d="M11 24h26M14 17h20M14 31h20"/>'
 };
 for(const [selector,p] of Object.entries(internalGlyphs)){for(const el of document.querySelectorAll(selector)){if(el.firstChild?.nodeType===3)el.firstChild.textContent=el.firstChild.textContent.replace(/^[▦✧]\s*/,"");addGlassIcon(el,toolIcons.qr.replace(/<g class="k3-sh"[^>]*>[\s\S]*?<\/g>/,'<g class="k3-sh" transform="translate(0 1.6)">'+p+'</g>').replace(/<g class="k3-g">[\s\S]*?<\/g>/,'<g class="k3-g">'+p+'</g>'));}}
-style.textContent+=' .mode-switch .kenji-nav-icon,[data-setting] .kenji-nav-icon{margin-inline-end:6px}.mode-switch [aria-pressed=true] .k3-tile{fill:url(#k3-goldtile)}.mode-switch [aria-pressed=true] .k3-edge{stroke:#fff2d1}.mode-switch [aria-pressed=true] .k3-g{stroke:#10252e}';
+style.textContent+=' .mode-switch .kenji-nav-icon,[data-setting] .kenji-nav-icon{margin-inline-end:6px}.mode-switch [aria-pressed=true] .k3-tile{fill:url(#k3-goldtile)}.mode-switch [aria-pressed=true] .k3-edge{stroke:#fff2d1}.mode-switch [aria-pressed=true] .k3-g{stroke:#0b203b}';
 
 const accountGlyphs={
 "Buy Credits":'<rect x="12" y="16" width="24" height="19" rx="4"/><path d="M12 19l19-7v4M27 24h9v7h-9z"/>',

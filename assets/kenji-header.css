@@ -9,7 +9,7 @@
     padding: 0 !important;
     border: 0 !important;
     border-radius: 18px !important;
-    background: #142d35 !important;
+    background: #142335 !important;
     box-shadow: none !important;
     box-sizing: border-box !important;
   }
@@ -74,8 +74,8 @@
     inset: 100% 0 auto !important;
     margin: 0 !important;
     padding: 8px 12px !important;
-    background: #17343d !important;
-    border: 1px solid #52717a !important;
+    background: #102846 !important;
+    border: 1px solid #476f98 !important;
     border-radius: 12px !important;
     display: none !important;
     flex-direction: column;

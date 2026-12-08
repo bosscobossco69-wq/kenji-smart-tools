@@ -1,7 +1,7 @@
 [data-kenji-locked][hidden],[data-kenji-unlock][hidden]{display:none!important}
-.kenji-unlock{display:flex;gap:18px;align-items:center;padding:22px;margin:18px 0 22px;border:1px solid #94adb4;border-radius:22px;background:radial-gradient(ellipse at 10% 0%,#47647577,transparent 55%),linear-gradient(145deg,#304553,#112a34 55%,#17443e);box-shadow:0 16px 38px #0006,inset 0 1px #e5e8e788;color:#f4efe8!important}
-.ku-mark{font:bold italic 52px/1 system-ui;color:#d9ba84;display:grid;place-items:center;min-width:80px;min-height:80px;align-self:center;border:1px solid #b9cbd1;border-radius:19px;background:linear-gradient(145deg,#607680,#142e37);box-shadow:0 8px 14px #0007,inset 0 1px #fff7;transform:rotate(-5deg)}
-.ku-copy{min-width:0;flex:1}.ku-copy h2{font-size:1.35rem!important;color:#f4efe8!important;-webkit-text-fill-color:#f4efe8!important;margin:0 0 6px!important}.ku-copy p{font-size:.9rem!important;color:#d5e3e4!important;-webkit-text-fill-color:#d5e3e4!important;margin:8px 0!important}.ku-actions{display:flex;flex-wrap:wrap;gap:9px}.ku-actions a{display:inline-flex;align-items:center;justify-content:center;padding:11px 16px;min-height:44px;border-radius:11px;background:linear-gradient(#367b60,#15503e);border:1px solid #9cc9b2;color:white!important;-webkit-text-fill-color:white!important;text-decoration:none;font-weight:700}.ku-actions a:last-child{background:linear-gradient(#fffaf4,#e7e1d9);color:#10252e!important;-webkit-text-fill-color:#10252e!important;border-color:#d9ba84}
+.kenji-unlock{display:flex;gap:18px;align-items:center;padding:22px;margin:18px 0 22px;border:1px solid #94a4b4;border-radius:22px;background:radial-gradient(ellipse at 10% 0%,#47647577,transparent 55%),linear-gradient(145deg,#304553,#112134 55%,#172c44);box-shadow:0 16px 38px #0006,inset 0 1px #e5e8e788;color:#f4efe8!important}
+.ku-mark{font:bold italic 52px/1 system-ui;color:#d9ba84;display:grid;place-items:center;min-width:80px;min-height:80px;align-self:center;border:1px solid #b9cbd1;border-radius:19px;background:linear-gradient(145deg,#606f80,#142437);box-shadow:0 8px 14px #0007,inset 0 1px #fff7;transform:rotate(-5deg)}
+.ku-copy{min-width:0;flex:1}.ku-copy h2{font-size:1.35rem!important;color:#f4efe8!important;-webkit-text-fill-color:#f4efe8!important;margin:0 0 6px!important}.ku-copy p{font-size:.9rem!important;color:#d5e3e4!important;-webkit-text-fill-color:#d5e3e4!important;margin:8px 0!important}.ku-actions{display:flex;flex-wrap:wrap;gap:9px}.ku-actions a{display:inline-flex;align-items:center;justify-content:center;padding:11px 16px;min-height:44px;border-radius:11px;background:linear-gradient(#1e5a9c,#123e70);border:1px solid #9cc9b2;color:white!important;-webkit-text-fill-color:white!important;text-decoration:none;font-weight:700}.ku-actions a:last-child{background:linear-gradient(#fffaf4,#e7e1d9);color:#0b203b!important;-webkit-text-fill-color:#0b203b!important;border-color:#d9ba84}
 @media(max-width:600px){.kenji-unlock{align-items:flex-start;padding:15px;gap:12px}.ku-mark{min-width:52px;min-height:52px;font-size:36px}.ku-actions a{width:100%}}
 @media print{.kenji-unlock{display:none!important}}
 .kenji-unlock.ku-dialog {
@@ -14,14 +14,14 @@
   max-height:calc(100dvh - 40px);
   margin:0 auto;
   padding:16px;
-  border:1px solid #52717a;
+  border:1px solid #476f98;
   border-radius:16px;
-  background:#17343d;
+  background:#102846;
   box-shadow:0 12px 32px #0007;
   overflow:auto;
 }
 .kenji-unlock.ku-dialog:not([open]){display:none}
-.ku-dialog::backdrop{background:#07171bb8}
+.ku-dialog::backdrop{background:#07101bb8}
 .ku-dialog .ku-close {
   position:absolute;
   inset-block-start:8px;
@@ -38,7 +38,7 @@
   font:500 24px/1 system-ui;
   cursor:pointer;
 }
-.ku-dialog .ku-close:hover{background:#25454f}
+.ku-dialog .ku-close:hover{background:#25394f}
 .ku-dialog .ku-copy h2 {
   min-height:28px;
   padding-inline-end:40px;
@@ -57,12 +57,12 @@
   overflow-wrap:anywhere;
   border-color:#e5c58a;
   background:#e5c58a;
-  color:#0d2027!important;
-  -webkit-text-fill-color:#0d2027!important;
+  color:#07182c!important;
+  -webkit-text-fill-color:#07182c!important;
 }
 .ku-dialog .ku-actions a:last-child {
-  border-color:#52717a;
-  background:#102830;
+  border-color:#476f98;
+  background:#101f30;
   color:#f4f7f8!important;
   -webkit-text-fill-color:#f4f7f8!important;
 }

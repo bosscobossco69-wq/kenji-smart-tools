@@ -21,7 +21,7 @@ html.workspace-embed:not([data-theme="light"]) body .chat-top {
 html.workspace-embed:not([data-theme="light"]) body #chat-form {
   background: linear-gradient(145deg, #11243c, #0b192d) !important;
   border-color: var(--ocean-line) !important;
-  box-shadow: 0 0 20px #13b9ee18 !important;
+  box-shadow: 0 0 20px #138bee18 !important;
 }
 
 html.workspace-embed:not([data-theme="light"]) body #chat-form:focus-within {
@@ -64,7 +64,7 @@ html.workspace-embed:not([data-theme="light"]) body .bubble.user {
 }
 
 html body #workspace-tasks button {
-  --task-tone: #83d9ff;
+  --task-tone: #83c7ff;
   box-sizing: border-box;
   width: 100%;
   min-height: 44px;

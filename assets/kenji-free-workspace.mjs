@@ -10,7 +10,7 @@ for(const tool of freeTools){const option=document.createElement("option");optio
 const {auth,authReady,onAuthStateChanged}=await (window.__kenjiWorkspaceAuthReady||import("/workspace/firebase-auth.js"));
 let ready=false,user=null,requested="",renderedKey="",selectionEpoch=0;
 const gate=document.createElement("dialog");
-gate.style.cssText="max-width:min(420px,90vw);padding:24px;border:1px solid #617e85;border-radius:18px;background:#142f38;color:#f4efe6";
+gate.style.cssText="max-width:min(420px,90vw);padding:24px;border:1px solid #617285;border-radius:18px;background:#142538;color:#f4efe6";
 gate.innerHTML='<h2>Create a free account</h2><p>Sign in or register to use this free tool.</p><p><a href="/workspace/signup.html">Create account</a> · <a href="/workspace/login.html">Log in</a></p><button type="button">Continue browsing</button>';
 document.body.append(gate);gate.querySelector("button").onclick=()=>gate.close();
 for(const a of gate.querySelectorAll("a"))a.onclick=()=>{try{sessionStorage.removeItem("kenji-return-to-tool");sessionStorage.setItem("kenji-free-return","/workspace/?mode=free#"+requested);}catch{}};

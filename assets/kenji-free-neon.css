@@ -1,10 +1,10 @@
-[data-tool="qr"]                    { --tool-neon: #54d8ff; }
+[data-tool="qr"]                    { --tool-neon: #55baff; }
 [data-tool="whatsapp"]              { --tool-neon: #6eff91; }
 [data-tool="invoice"]               { --tool-neon: #ffba57; }
 [data-tool="image"]                 { --tool-neon: #be9bff; }
 [data-tool="word-counter"]          { --tool-neon: #72a5ff; }
 [data-tool="case-converter"]        { --tool-neon: #ff83cb; }
-[data-tool="json-formatter"]        { --tool-neon: #45f4db; }
+[data-tool="json-formatter"]        { --tool-neon: #8d9aff; }
 [data-tool="password-generator"]    { --tool-neon: #ff8189; }
 [data-tool="percentage-calculator"] { --tool-neon: #ebf96b; }
 [data-tool="tip-calculator"]        { --tool-neon: #ff9d77; }
