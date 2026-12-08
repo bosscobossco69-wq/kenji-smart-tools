@@ -1,0 +1,71 @@
+:root {
+  --ocean-base: #07182c;
+  --ocean-panel: #102846;
+  --ocean-active: #133f70;
+  --ocean-line: #345d84;
+  --ocean-accent: #52c2ff;
+  --ocean-highlight: #a1e0ff;
+  --ocean-text: #edf7ff;
+  --ocean-muted: #afc8e2;
+}
+
+html:not([data-theme="light"]):root:has(body.kenji-ocean-workspace) {
+  --bg: var(--ocean-base);
+  --panel: var(--ocean-panel);
+  --line: var(--ocean-line);
+  --text: var(--ocean-text);
+  --muted: var(--ocean-muted);
+  --cyan: var(--ocean-highlight);
+}
+
+html:not([data-theme="light"]) body.kenji-ocean-workspace :is(header.top[data-kenji-header], .workspace-sidebar, .mode-switch, .mobile-dock) {
+  background: var(--ocean-panel) !important;
+  border-color: var(--ocean-line) !important;
+}
+
+html:not([data-theme="light"]) body.kenji-ocean-workspace :is(header.top .mobile-sidebar, .mode-switch button, #tool-list button, .workspace-sidebar button, .workspace-sidebar input, .workspace-sidebar select) {
+  background: var(--ocean-base) !important;
+  border-color: var(--ocean-line) !important;
+  color: var(--ocean-text) !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+
+html:not([data-theme="light"]) body.kenji-ocean-workspace :is(.workspace-offer, .mobile-dock a, .workspace-sidebar a) {
+  color: var(--ocean-muted) !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+
+html:not([data-theme="light"]) body.kenji-ocean-workspace :is(.mode-switch button[aria-pressed="true"], #tool-list button[aria-current="true"], .mobile-dock a[aria-current="page"]) {
+  background: var(--ocean-active) !important;
+  border-color: var(--ocean-accent) !important;
+  color: var(--ocean-highlight) !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+
+html:not([data-theme="light"]) body.kenji-ocean-workspace :is(.kenji-nav-icon, #tool-list .tool-icon) .k3-tile {
+  fill: var(--ocean-active);
+}
+
+html:not([data-theme="light"]) body.kenji-ocean-workspace :is(.kenji-nav-icon, #tool-list .tool-icon) .k3-edge {
+  stroke: var(--ocean-line);
+}
+
+html:not([data-theme="light"]) body.kenji-ocean-workspace :is(.kenji-nav-icon, #tool-list .tool-icon) .k3-g {
+  stroke: var(--ocean-highlight);
+}
+
+html:not([data-theme="light"]) body.kenji-ocean-workspace :is(button, a, select, input):focus-visible {
+  outline: 2px solid var(--ocean-accent);
+  outline-offset: 2px;
+}
+
+html:not([data-theme="light"]) body.kenji-ocean-workspace #kenji-help-entry.kenji-help-floating {
+  background: var(--ocean-active) !important;
+  border-color: var(--ocean-accent) !important;
+  box-shadow: 0 0 14px #379eff40 !important;
+}
+
+html:not([data-theme="light"]) body.kenji-ocean-workspace #kenji-help-entry::before {
+  background: var(--ocean-accent);
+  color: var(--ocean-base);
+}
