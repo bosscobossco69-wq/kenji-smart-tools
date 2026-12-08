@@ -136,7 +136,8 @@ html.workspace-embed body #project-memory-controls{flex:none;background:#17343D!
 html.workspace-embed body #project-memory-controls[hidden]{display:none!important}
 html.workspace-embed body #project-memory-controls select,html.workspace-embed body #project-memory-controls button{background:#0D2027!important;color:#F4F7F8!important;-webkit-text-fill-color:#F4F7F8!important;border:1px solid #52717A!important;border-radius:8px;padding:7px;max-width:100%;font-size:13px}
 html.workspace-embed body #project-memory-controls small{color:#B8CDD1!important;flex-basis:100%}
-</style><style>[data-kenji-unlock][aria-busy="true"] .ku-mark,[data-kenji-unlock][aria-busy="true"] h2,[data-kenji-unlock][aria-busy="true"] .ku-copy>p:not([data-kenji-gate-status]),[data-kenji-unlock][aria-busy="true"] .ku-actions{display:none!important}[data-kenji-unlock][aria-busy="true"]{display:flex;justify-content:center;align-items:center;min-height:120px}[data-kenji-unlock][aria-busy="true"] [data-kenji-gate-status]::before{content:"";display:inline-block;width:16px;height:16px;border:2px solid #56717a;border-top-color:#e5c58c;border-radius:50%;margin-right:10px;vertical-align:middle;animation:kenji-access-spin .8s linear infinite}@keyframes kenji-access-spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){[data-kenji-unlock][aria-busy="true"] [data-kenji-gate-status]::before{animation:none}}</style></head>
+</style><style>[data-kenji-unlock][aria-busy="true"] .ku-mark,[data-kenji-unlock][aria-busy="true"] h2,[data-kenji-unlock][aria-busy="true"] .ku-copy>p:not([data-kenji-gate-status]),[data-kenji-unlock][aria-busy="true"] .ku-actions{display:none!important}[data-kenji-unlock][aria-busy="true"]{display:flex;justify-content:center;align-items:center;min-height:120px}[data-kenji-unlock][aria-busy="true"] [data-kenji-gate-status]::before{content:"";display:inline-block;width:16px;height:16px;border:2px solid #56717a;border-top-color:#e5c58c;border-radius:50%;margin-right:10px;vertical-align:middle;animation:kenji-access-spin .8s linear infinite}@keyframes kenji-access-spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){[data-kenji-unlock][aria-busy="true"] [data-kenji-gate-status]::before{animation:none}}</style><link rel="stylesheet" href="/assets/kenji-chat-tasks.css">
+</head>
 <body class="ai-reply-page">
 <header class="ai-shell nav">
 <a class="brand" href="/workspace/"><b>KENJI</b> AI WORKSPACE</a>
@@ -160,7 +161,11 @@ html.workspace-embed body #project-memory-controls small{color:#B8CDD1!important
 <div class="chat-top"><div class="chat-mark" aria-hidden="true">KJ</div><div><h2>AI &amp; K J</h2><p>Customer reply assistant · Drafts for your review</p></div></div>
 <div id="chat-log" class="chat-log" role="log" aria-label="Conversation" aria-live="polite" aria-relevant="additions"><div class="bubble assistant">Hello! Paste a customer question or tell me how you'd like to reply. I'll help you draft a response.<small>English customer replies · 1 AI Credit per successful response</small></div></div>
 <div id="project-memory-controls" hidden style="padding:8px;color:inherit"><label for="project-memory-mode">Project memory </label><select id="project-memory-mode"><option value="isolated">Project only (current conversation)</option><option value="off">Off (no earlier context or saved new replies)</option></select> <button type="button" id="project-edit">Edit project</button> <button type="button" id="project-delete">Delete project</button> <button type="button" id="project-memory-clear">Clear local project history</button><small style="display:block">Settings and history are local to this browser. Project AI instructions still apply.</small></div><div class="chat-controls"><button class="secondary" id="history-toggle" type="button" aria-expanded="false">History</button><div id="chat-history" hidden style="flex-basis:100%"><label for="history-search">Search conversations</label><input id="history-search" type="search" style="width:100%;padding:10px" placeholder="Search history"><div id="history-list"></div><button type="button" class="secondary" id="history-delete">Delete saved conversations</button></div><span class="notice" style="margin:0">Replies are drafts. Check facts before sending to customers.</span><button class="secondary" id="clear-chat" type="button">New chat</button></div>
-<form id="chat-form" class="chat-form"><label for="chat-input" class="sr-only">Message AI &amp; K J</label><textarea id="chat-input" maxlength="1200" rows="1" placeholder="Type your message..." aria-label="Message AI & K J" required></textarea><section id="image-preview" aria-label="Image attachments" hidden>
+<form id="chat-form" class="chat-form"><div id="workspace-tasks" role="group" aria-label="AI task shortcuts" hidden>
+  <button type="button" data-task="customer_reply" aria-pressed="false">AI Reply</button>
+  <button type="button" data-task="copywriting" aria-pressed="false">AI Write</button>
+  <button type="button" data-task="code" aria-pressed="false">AI Code</button>
+</div><label for="chat-input" class="sr-only">Message AI &amp; K J</label><textarea id="chat-input" maxlength="1200" rows="1" placeholder="Type your message..." aria-label="Message AI & K J" required></textarea><section id="image-preview" aria-label="Image attachments" hidden>
   <p>Images are sent when you send the message.</p>
   <div id="image-list"></div>
 </section><div class="composer-footer"><button id="file-open" type="button" hidden aria-label="Attach images or a document" title="Attach images or a document">＋</button><input id="file-picker" type="file" multiple accept=".pdf,.docx,.txt,.md,.json,.csv,.js,.ts,.html,.css,.py,.xml,.yaml,.yml,image/jpeg,image/png,image/webp" hidden><button id="voice-input" type="button" hidden aria-label="Dictate message" title="Dictate message">🎙</button><span class="composer-hint">Enter to send · Shift+Enter for new line</span><button id="send-chat" class="primary" type="submit" aria-label="Send message" title="Send message">Send</button></div></form>
@@ -214,9 +219,37 @@ $("history-search").addEventListener("input",renderHistory);
 $("history-delete").addEventListener("click",()=>{const key=historyKey();if(!key||pending||!confirm("Delete all saved conversations for this account on this browser?"))return;try{localStorage.removeItem(key);resetChat();renderHistory();}catch{setStatus("Unable to delete local history.",true);}});
 const statusKeys=["Generating customer reply…","New chat started.","Copied to clipboard.","Saved conversation opened.","Sign in with a verified email to chat.","Please sign in with a verified email first.","Ready. Each successful reply uses 1 AI Credit.","Message is too long. Please shorten it.","Unable to generate reply."],statusRows={"zh-Hans":["正在生成客户回复…","已开始新对话。","已复制。","已打开保存的对话。","请使用已验证邮箱登录。","请先使用已验证邮箱登录。","已就绪。每次成功回复消耗1积分。","消息过长，请缩短。","无法生成回复。"],"zh-Hant":["正在產生客戶回覆…","已開始新對話。","已複製。","已開啟儲存的對話。","請使用已驗證電郵登入。","請先使用已驗證電郵登入。","已就緒。每次成功回覆消耗1點數。","訊息過長，請縮短。","無法產生回覆。"],"ms":["Menjana balasan pelanggan…","Sembang baharu dimulakan.","Disalin.","Perbualan tersimpan dibuka.","Log masuk dengan e-mel disahkan.","Sila log masuk dengan e-mel disahkan dahulu.","Sedia. Setiap balasan berjaya menggunakan 1 Kredit AI.","Mesej terlalu panjang. Pendekkan.","Tidak dapat menjana balasan."],"th":["กำลังสร้างคำตอบลูกค้า…","เริ่มแชทใหม่แล้ว","คัดลอกแล้ว","เปิดแชทที่บันทึกแล้ว","เข้าสู่ระบบด้วยอีเมลที่ยืนยันแล้ว","โปรดเข้าสู่ระบบด้วยอีเมลที่ยืนยันแล้วก่อน","พร้อมใช้งาน การตอบสำเร็จแต่ละครั้งใช้ 1 เครดิต AI","ข้อความยาวเกินไป โปรดย่อให้สั้นลง","ไม่สามารถสร้างคำตอบได้"],"es":["Generando respuesta al cliente…","Nuevo chat iniciado.","Copiado al portapapeles.","Conversación guardada abierta.","Inicia sesión con un correo verificado.","Primero inicia sesión con un correo verificado.","Listo. Cada respuesta exitosa usa 1 crédito de IA.","Mensaje demasiado largo. Acórtalo.","No se pudo generar la respuesta."],"id":["Membuat balasan pelanggan…","Chat baru dimulai.","Disalin.","Percakapan tersimpan dibuka.","Masuk dengan email terverifikasi.","Masuk dahulu dengan email terverifikasi.","Siap. Setiap balasan berhasil memakai 1 Kredit AI.","Pesan terlalu panjang. Persingkat.","Tidak dapat membuat balasan."],"vi":["Đang tạo phản hồi khách hàng…","Đã bắt đầu chat mới.","Đã sao chép.","Đã mở cuộc trò chuyện đã lưu.","Đăng nhập bằng email đã xác minh.","Vui lòng đăng nhập bằng email đã xác minh trước.","Sẵn sàng. Mỗi phản hồi thành công dùng 1 tín dụng AI.","Tin nhắn quá dài. Hãy rút ngắn.","Không thể tạo phản hồi."],"ja":["顧客への返信を生成中…","新しいチャットを開始しました。","コピーしました。","保存した会話を開きました。","認証済みメールでログインしてください。","先に認証済みメールでログインしてください。","準備完了。返信成功ごとに1 AIクレジットを使用します。","メッセージが長すぎます。短くしてください。","返信を生成できません。"],"ko":["고객 답변 생성 중…","새 채팅을 시작했습니다.","복사했습니다.","저장된 대화를 열었습니다.","인증된 이메일로 로그인하세요.","먼저 인증된 이메일로 로그인하세요.","준비 완료. 답변 성공 시 AI 크레딧 1개를 사용합니다.","메시지가 너무 깁니다. 줄여 주세요.","답변을 생성할 수 없습니다."],"fr":["Génération de la réponse client…","Nouvelle discussion lancée.","Copié.","Conversation enregistrée ouverte.","Connectez-vous avec un e-mail vérifié.","Connectez-vous d’abord avec un e-mail vérifié.","Prêt. Chaque réponse réussie utilise 1 crédit IA.","Message trop long. Raccourcissez-le.","Impossible de générer la réponse."],"de":["Kundenantwort wird erstellt…","Neuer Chat gestartet.","Kopiert.","Gespeicherte Unterhaltung geöffnet.","Mit bestätigter E-Mail anmelden.","Bitte zuerst mit bestätigter E-Mail anmelden.","Bereit. Jede erfolgreiche Antwort kostet 1 KI-Guthaben.","Nachricht zu lang. Bitte kürzen.","Antwort konnte nicht erstellt werden."],"pt":["Gerando resposta ao cliente…","Novo chat iniciado.","Copiado.","Conversa salva aberta.","Entre com um e-mail verificado.","Primeiro entre com um e-mail verificado.","Pronto. Cada resposta bem-sucedida usa 1 crédito de IA.","Mensagem muito longa. Encurte-a.","Não foi possível gerar a resposta."],"ar":["جارٍ إنشاء رد للعميل…","بدأت محادثة جديدة.","تم النسخ.","تم فتح المحادثة المحفوظة.","سجّل الدخول ببريد إلكتروني موثّق.","يرجى تسجيل الدخول أولاً ببريد إلكتروني موثّق.","جاهز. كل رد ناجح يستهلك رصيد ذكاء اصطناعي واحداً.","الرسالة طويلة جداً. يرجى اختصارها.","تعذر إنشاء الرد."],"hi":["ग्राहक का उत्तर तैयार हो रहा है…","नई चैट शुरू हुई।","कॉपी किया गया।","सहेजी बातचीत खोली गई।","सत्यापित ईमेल से साइन इन करें।","पहले सत्यापित ईमेल से साइन इन करें।","तैयार। हर सफल उत्तर में 1 AI क्रेडिट लगता है।","संदेश बहुत लंबा है। छोटा करें।","उत्तर तैयार नहीं हो सका।"]};let lastStatus=null;const translateStatus=text=>statusRows[document.documentElement.lang]?.[statusKeys.indexOf(text)]||text;new MutationObserver(()=>{if(lastStatus)$("status").textContent=translateStatus(lastStatus);}).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
 const setStatus=(text,error=false)=>{lastStatus=text;$("status").textContent=translateStatus(text);$("status").style.color=error?"#ffabab":"#d6b88c";};
+const taskControls=$("workspace-tasks");
+let requestedTask="auto";
+if(document.documentElement.classList.contains("workspace-embed")){
+ taskControls.hidden=false;
+ const buttons=[...taskControls.querySelectorAll("button")];
+ for(const button of buttons)button.addEventListener("click",()=>{
+  if(pending)return;
+  requestedTask=requestedTask===button.dataset.task?"auto":button.dataset.task;
+  for(const option of buttons)option.setAttribute("aria-pressed",String(option.dataset.task===requestedTask));
+ });
+}
+
+function renderReplyText(text,message){
+ const blocks=[...message.matchAll(/```[^\n`]*\r?\n([\s\S]*?)(?:\r?\n)?```/g)];
+ if(!blocks.length){text.textContent=message;return;}
+ text.replaceChildren();
+ let offset=0;
+ for(const block of blocks){
+  text.append(message.slice(offset,block.index));
+  const pre=document.createElement("pre");
+  const code=document.createElement("code");
+  code.textContent=block[1];
+  pre.append(code);
+  text.append(pre);
+  offset=block.index+block[0].length;
+ }
+ text.append(message.slice(offset));
+}
 let finishCurrentReply;
 function revealReply(node, text, message){
- if(window.matchMedia("(prefers-reduced-motion: reduce)").matches||document.hidden){text.textContent=message;return;}
+ if(window.matchMedia("(prefers-reduced-motion: reduce)").matches||document.hidden){renderReplyText(text,message);return;}
  const characters=typeof Intl.Segmenter==="function"
   ? Array.from(new Intl.Segmenter(undefined,{granularity:"grapheme"}).segment(message),part=>part.segment)
   : Array.from(message);
@@ -230,7 +263,7 @@ function revealReply(node, text, message){
  let frame,shown=0;
  function finish(){
   cancelAnimationFrame(frame);
-  text.textContent=message;
+  renderReplyText(text,message);
   node.removeAttribute("aria-busy");
   showAll.remove();
   if(finishCurrentReply===finish)finishCurrentReply=null;
@@ -252,7 +285,13 @@ function revealReply(node, text, message){
 }
 function bubble(kind,message,copyable=false,animate=false){
  const node=document.createElement("div");node.className="bubble "+kind;
- const text=document.createElement("span");text.className="bubble-text";if(!animate)text.textContent=message;node.append(text);
+ const text=document.createElement("div");
+ text.className="bubble-text";
+ if(!animate){
+  if(copyable)renderReplyText(text,message);
+  else text.textContent=message;
+ }
+ node.append(text);
  if(copyable){
   const actions=document.createElement("div");actions.className="bubble-actions";
   const copy=document.createElement("button");copy.type="button";copy.textContent="Copy reply";copy.setAttribute("aria-label","Copy full AI reply");
@@ -418,7 +457,8 @@ async function submitMessage(){
   ? turns.slice(-2).map(turn=>"User: "+turn.user+"\nAssistant: "+turn.reply).join("\n").slice(-2400)
   : "";
  if(requestPayload.length>(document.documentElement.classList.contains("workspace-embed")?6000:1200)){setStatus("Message is too long. Please shorten it.",true);return;}
- const key=JSON.stringify([requestPayload,"service","professional",activeProject?.id,images,earlierContext]);
+ const task=general?requestedTask:"auto";
+ const key=JSON.stringify([requestPayload,"service","professional",activeProject?.id,images,earlierContext,task]);
  if(!pendingRequest||pendingRequest.key!==key)pendingRequest={key,id:crypto.randomUUID()};
  const requestId=pendingRequest.id;
  finishCurrentReply?.();
@@ -427,7 +467,7 @@ async function submitMessage(){
  setSending(true);setStatus(document.documentElement.classList.contains("workspace-embed")?"Generating reply…":"Generating customer reply…");
  try{
   const token=await currentUser.getIdToken();
-  const response=await fetch("/api/generate-reply",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({message:requestPayload,scenario:"service",tone:"professional",mode:general?"general":"customer",...(earlierContext?{earlierContext}:{}),...(activeProject?{projectId:activeProject.id}:{}),...(images.length?{images}:{}),requestId})});
+  const response=await fetch("/api/generate-reply",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({message:requestPayload,scenario:"service",tone:"professional",mode:general?"general":"customer",...(earlierContext?{earlierContext}:{}),...(task!=="auto"?{task}:{}),...(activeProject?{projectId:activeProject.id}:{}),...(images.length?{images}:{}),requestId})});
   const data=await response.json();
   if(response.status===402){$("upgrade-notice").hidden=false;throw new Error("No AI Credits remaining. Upgrade or buy Credits to continue.");}
   if(!response.ok||typeof data.reply!=="string"||!data.reply.trim())throw new Error(data.error||"Could not generate a reply.");

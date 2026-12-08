@@ -2,6 +2,7 @@
 (()=>{
 const FB="https://www.facebook.com/share/1DyXpVkJEK/?mibextid=wwXIfr";
 const path=location.pathname;
+const embeddedTool = window.parent !== window && new URLSearchParams(location.search).get("workspace") === "1";
 const authPage=/^\/workspace\/(?:login|signup|forgot-password)(?:\.(?:ms|es|th|zh-CN|zh-TW))?\.html$/.test(path);
 const words={
 en:["Rate your experience","Your feedback helps us improve.","Choose a rating from 1 to 5","Feedback category","Tell us what could be improved (optional)","Submit feedback","Maybe later","Thank you for your feedback!","Follow us on Facebook","Review or recommend on Facebook","Share KENJI","Contact me about this feedback","Please do not include private information or passwords.","Unable to submit. Try again later.","Sign in with a verified email to rate.","Overall|Design|Ease of use|AI tools|Speed|Login|Payment|Support|Feature request|Other","Very dissatisfied|Dissatisfied|Average|Satisfied|Excellent","Language","Rate KENJI"],
@@ -25,7 +26,7 @@ const locale=normalize(path.match(/\.(zh-CN|zh-TW|th|es|ms)\.html$/)?.[1]||docum
 const e=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
 const btn=text=>{const n=e("button",text);n.type="button";return n;};
 const addLink=(parent,placement,text,url=FB)=>{const a=e("a",text);a.href=url;a.target="_blank";a.rel="noopener noreferrer";a.className="kf-fb";a.addEventListener("click",()=>{try{fetch("/api/member-feedback",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"click",placement}),keepalive:true,credentials:"omit"}).catch(()=>{});}catch{}});parent.append(a);return a;};
-const social=(parent,placement,review=false)=>{const t=words[locale];addLink(parent,placement,t[8]);if(review)addLink(parent,placement,t[9]);addLink(parent,placement,t[10],"https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkenjismarttools.com%2F");};
+const social=(parent,placement,review=false)=>{if(embeddedTool)return;const t=words[locale];addLink(parent,placement,t[8]);if(review)addLink(parent,placement,t[9]);addLink(parent,placement,t[10],"https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkenjismarttools.com%2F");};
 const source=path==="/"||path==="/index.html"?"home":path.includes("account.html")?"account":path.includes("website-")?"services":path.startsWith("/workspace/")?"workspace":"tools";
 const footer=document.querySelector("footer,.foot")||document.body;const bar=e("div");bar.className="kf-links";social(bar,source);footer.append(bar);
 const support=()=>{const d=document.getElementById("kenji-help-dialog");if(d&&!d.querySelector(".kf-links")){const b=e("div");b.className="kf-links";social(b,"support");d.append(b);}};

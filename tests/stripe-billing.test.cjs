@@ -984,7 +984,7 @@ test('AI reply retries preserve an ID only for the same input and bound the upst
   const api = fs.readFileSync('api/generate-reply.js', 'utf8');
   // Chat-style AI & K J uses the same request UUID only when retrying the identical prompt.
   assert.match(page, /pendingRequest\.key!==key/);
-  assert.match(page, /JSON\.stringify\(\[requestPayload,"service","professional",activeProject\?\.id,images,earlierContext\]\)/);
+  assert.match(page, /JSON\.stringify\(\[requestPayload,"service","professional",activeProject\?\.id,images,earlierContext,task\]\)/);
   assert.match(page, /activeProject=selected;resetChat\(\)/);
   assert.match(api, /mode === "general" \? \{mode\} : \{\}/);
   assert.match(page, /requestId\}\)/);
@@ -1385,4 +1385,37 @@ test('the latest English question with a typo sets the reply language independen
  await f.c.handler({...req,body:{...req.body,earlierContext:'Different context'}},changed);
  assert.equal(changed.code,409);
  assert.equal(f.db.read(billing).creditBalance,1);
+});
+
+test('workspace shortcuts and automatic task settings preserve the latest message and current credit cost',async()=>{
+ const f=aiReplyRouteFixture({balance:5});
+ for(const [message,task,temperature,maxTokens,hint] of [
+  ['Please make this better','code',0.2,4096,'selected Coding'],
+  ['写一个 Python 函数',undefined,0.2,4096,null],
+  ['Write ad copy',undefined,0.7,2200,null],
+  ['Where are you?','customer_reply',0.35,900,'selected Customer reply'],
+  ['Read this sentence','copywriting',0.7,2200,'selected Copywriting'],
+ ]){
+  f.c.fetch=async(_url,opts)=>{
+   const payload=JSON.parse(opts.body);
+   assert.equal(payload.temperature,temperature);
+   assert.equal(payload.max_completion_tokens,maxTokens);
+   assert.equal(payload.messages.at(-1).content,message);
+   assert.match(payload.messages[0].content,/You are the Smart Tools AI assistant/);
+   if(hint)assert.ok(payload.messages[0].content.includes(hint));
+   return {ok:true,json:async()=>({choices:[{message:{content:'Sample reply'}}]})};
+  };
+  const req=f.req(randomUUID());
+  Object.assign(req.body,{mode:'general',message,...(task?{task}:{})});
+  const out=response();
+  await f.c.handler(req,out);
+  assert.equal(out.code,200);
+  assert.equal(out.body.creditCost,1);
+ }
+ assert.equal(f.db.read(billing).creditBalance,0);
+ const invalid=f.req(randomUUID());
+ Object.assign(invalid.body,{mode:'general',task:'constructor'});
+ const res=response();
+ await f.c.handler(invalid,res);
+ assert.equal(res.code,400);
 });
