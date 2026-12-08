@@ -1,4 +1,4 @@
-import {iconDefs,iconCss,toolIcons} from "./kenji-tool-icons.mjs";
+import {iconDefs,iconCss,toolIcons} from "./kenji-tool-icons.mjs?v=20261208-3d";
 const glyphs={"/":'<path d="M11 23L24 12l13 11M15 21v15h18V21M21 36V26h6v10"/>',"/workspace/":'<rect x="13" y="13" width="9" height="9" rx="2"/><rect x="26" y="13" width="9" height="9" rx="2"/><rect x="13" y="26" width="9" height="9" rx="2"/><rect x="26" y="26" width="9" height="9" rx="2"/>',"/workspace/billing.html":'<path d="M12 17l7 6 5-11 5 11 7-6-3 16H15zM16 37h16"/>',"/workspace/account.html":'<circle cx="24" cy="18" r="6"/><path d="M13 36v-3a11 11 0 0 1 22 0v3z"/>'};
 if(!document.getElementById("k3-defs"))document.body.insertAdjacentHTML("afterbegin",iconDefs);
 const style=document.createElement("style");style.textContent=iconCss.replaceAll("#tool-list button[aria-current=true]","[aria-current=page]")+".kenji-nav-icon{display:inline-flex;flex:none;vertical-align:middle}.kenji-nav-icon svg{width:28px;height:28px;display:block;filter:drop-shadow(0 2px 2px #0008)}.kenji-unified-dock a,.mobile-dock a{gap:3px}";document.head.append(style);
