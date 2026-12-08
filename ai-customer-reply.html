@@ -394,7 +394,7 @@ onAuthStateChanged(auth,user=>{
 });
 function contextualMessage(message){
  if(memoryOff())return message;
- if(document.documentElement.classList.contains("workspace-embed")){const history=turns.slice(-2).map(t=>"User: "+t.user+"\nAssistant: "+t.reply).join("\n");const latest="Latest request: "+message;const room=6000-latest.length-20;return history&&room>80?"Earlier context:\n"+history.slice(-room)+"\n"+latest:message;}
+
  const history=turns.slice(-2).map(turn=>"Customer message: "+turn.user+"\nEarlier draft: "+turn.reply).join("\n");
  // Keep the complete new message. Context is optional and limited to the API's 1,200-character cap.
  const prefix="Write an appropriate customer-service reply to the latest customer message. Do not invent prices or policies.\n";
@@ -412,9 +412,13 @@ async function submitMessage(){
  const message=draft||imageSummary;
  if(!currentUser?.emailVerified){setStatus("Please sign in with a verified email first.",true);return;}
  const userUid=currentUser.uid;
- const requestPayload=contextualMessage(message);
+ const general=document.documentElement.classList.contains("workspace-embed");
+ const requestPayload=general?message:contextualMessage(message);
+ const earlierContext=general&&!memoryOff()
+  ? turns.slice(-2).map(turn=>"User: "+turn.user+"\nAssistant: "+turn.reply).join("\n").slice(-2400)
+  : "";
  if(requestPayload.length>(document.documentElement.classList.contains("workspace-embed")?6000:1200)){setStatus("Message is too long. Please shorten it.",true);return;}
- const key=JSON.stringify([requestPayload,"service","professional",activeProject?.id,images]);
+ const key=JSON.stringify([requestPayload,"service","professional",activeProject?.id,images,earlierContext]);
  if(!pendingRequest||pendingRequest.key!==key)pendingRequest={key,id:crypto.randomUUID()};
  const requestId=pendingRequest.id;
  finishCurrentReply?.();
@@ -423,7 +427,7 @@ async function submitMessage(){
  setSending(true);setStatus(document.documentElement.classList.contains("workspace-embed")?"Generating reply…":"Generating customer reply…");
  try{
   const token=await currentUser.getIdToken();
-  const response=await fetch("/api/generate-reply",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({message:requestPayload,scenario:"service",tone:"professional",mode:document.documentElement.classList.contains("workspace-embed")?"general":"customer",...(activeProject?{projectId:activeProject.id}:{}),...(images.length?{images}:{}),requestId})});
+  const response=await fetch("/api/generate-reply",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({message:requestPayload,scenario:"service",tone:"professional",mode:general?"general":"customer",...(earlierContext?{earlierContext}:{}),...(activeProject?{projectId:activeProject.id}:{}),...(images.length?{images}:{}),requestId})});
   const data=await response.json();
   if(response.status===402){$("upgrade-notice").hidden=false;throw new Error("No AI Credits remaining. Upgrade or buy Credits to continue.");}
   if(!response.ok||typeof data.reply!=="string"||!data.reply.trim())throw new Error(data.error||"Could not generate a reply.");

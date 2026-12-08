@@ -984,7 +984,7 @@ test('AI reply retries preserve an ID only for the same input and bound the upst
   const api = fs.readFileSync('api/generate-reply.js', 'utf8');
   // Chat-style AI & K J uses the same request UUID only when retrying the identical prompt.
   assert.match(page, /pendingRequest\.key!==key/);
-  assert.match(page, /JSON\.stringify\(\[requestPayload,"service","professional",activeProject\?\.id,images\]\)/);
+  assert.match(page, /JSON\.stringify\(\[requestPayload,"service","professional",activeProject\?\.id,images,earlierContext\]\)/);
   assert.match(page, /activeProject=selected;resetChat\(\)/);
   assert.match(api, /mode === "general" \? \{mode\} : \{\}/);
   assert.match(page, /requestId\}\)/);
@@ -1363,4 +1363,26 @@ test('vision provider rejection reports a confirmed refund and restores the bala
  assert.match(res.body.error,/Image analysis is temporarily unavailable/);
  assert.doesNotMatch(res.body.error,/private provider detail/);
  assert.equal(f.db.read(billing).creditBalance,2);
+});
+
+test('the latest English question with a typo sets the reply language independently of earlier Malay text',async()=>{
+ const f=aiReplyRouteFixture();
+ const req=f.req(randomUUID());
+ Object.assign(req.body,{mode:'general',message:'where are yiu',earlierContext:'User: Di mana anda?\nAssistant: Saya pembantu AI.'});
+ f.c.fetch=async(_url,opts)=>{
+  const messages=JSON.parse(opts.body).messages;
+  assert.match(messages[0].content,/English wording/);
+  assert.match(messages[0].content,/unless it explicitly requests a different language/);
+  assert.match(messages[0].content,/never guess a hosting provider/);
+  assert.match(messages.at(-2).content,/Earlier conversation for reference only/);
+  assert.equal(messages.at(-1).content,'where are yiu');
+  return {ok:true,json:async()=>({choices:[{message:{content:'I’m KenJi Smart Tools, an AI assistant available here in this chat.'}}]})};
+ };
+ const first=response();
+ await f.c.handler(req,first);
+ assert.equal(first.code,200);
+ const changed=response();
+ await f.c.handler({...req,body:{...req.body,earlierContext:'Different context'}},changed);
+ assert.equal(changed.code,409);
+ assert.equal(f.db.read(billing).creditBalance,1);
 });
