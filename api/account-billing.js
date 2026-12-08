@@ -172,6 +172,10 @@ export default async function handler(req, res) {
     const billing = snapshot.exists ? snapshot.data() : {};
     const balance = Number(billing.creditBalance ?? 0);
     const subscriptionStatus = typeof billing.status === "string" ? billing.status : "inactive";
+    const nowMs = Date.now();
+    const creditBalance = Number.isFinite(balance) && balance >= 0 ? Math.floor(balance) : 0;
+    const trialBalance = availableTrial(billing, nowMs);
+    const capacityTier = subscriptionCapacityTier(billing, nowMs);
 
     return res.status(200).json({
       creditDebt: Number.isSafeInteger(balance) && balance < 0 ? -balance : 0,
@@ -186,12 +190,12 @@ export default async function handler(req, res) {
       },
       welcomeOfferEligibility: "checkout_confirmation_required",
       signupCreditStatus,
-      creditBalance: Number.isFinite(balance) && balance >= 0 ? Math.floor(balance) : 0,
-      trialCreditBalance: availableTrial(billing, Date.now()),
-      trialCreditExpiresAtMs: availableTrial(billing, Date.now()) > 0 ? billing.trialCreditExpiresAtMs : null,
-      totalAvailableCredits: (Number.isFinite(balance) && balance >= 0 ? Math.floor(balance) : 0) + availableTrial(billing, Date.now()),
+      creditBalance,
+      trialCreditBalance: trialBalance,
+      trialCreditExpiresAtMs: trialBalance > 0 ? billing.trialCreditExpiresAtMs : null,
+      totalAvailableCredits: creditBalance + trialBalance,
       subscriptionStatus,
-      aiCapacity: { tier: subscriptionCapacityTier(billing), proposed: capacityForTier(subscriptionCapacityTier(billing)), active: false },
+      aiCapacity: { tier: capacityTier, proposed: capacityForTier(capacityTier), active: false },
       planActive: ["active", "trialing"].includes(subscriptionStatus),
       marketingConsent: marketingSnapshot.exists && marketingSnapshot.data()?.marketingConsent === true
     });
