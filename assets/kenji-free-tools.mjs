@@ -21,9 +21,9 @@ export const freeTools = Object.freeze([
     "href": "/browser-tools.html#image"
   },
   {
-    "id": "age-calculator",
-    "title": "Age Calculator",
-    "href": "/age-calculator.html"
+    "id": "word-counter",
+    "title": "Word Counter",
+    "href": "/word-counter.html"
   },
   {
     "id": "case-converter",
@@ -51,14 +51,14 @@ export const freeTools = Object.freeze([
     "href": "/tip-calculator.html"
   },
   {
+    "id": "age-calculator",
+    "title": "Age Calculator",
+    "href": "/age-calculator.html"
+  },
+  {
     "id": "unit-converter",
     "title": "Unit Converter",
     "href": "/unit-converter.html"
-  },
-  {
-    "id": "word-counter",
-    "title": "Word Counter",
-    "href": "/word-counter.html"
   }
 ].map(Object.freeze));
 export function findFreeTool(id) { return freeTools.find(tool => tool.id === id) || freeTools[0]; }

@@ -1,0 +1,54 @@
+[data-tool="qr"]                    { --tool-neon: #54d8ff; }
+[data-tool="whatsapp"]              { --tool-neon: #6eff91; }
+[data-tool="invoice"]               { --tool-neon: #ffba57; }
+[data-tool="image"]                 { --tool-neon: #be9bff; }
+[data-tool="word-counter"]          { --tool-neon: #72a5ff; }
+[data-tool="case-converter"]        { --tool-neon: #ff83cb; }
+[data-tool="json-formatter"]        { --tool-neon: #45f4db; }
+[data-tool="password-generator"]    { --tool-neon: #ff8189; }
+[data-tool="percentage-calculator"] { --tool-neon: #ebf96b; }
+[data-tool="tip-calculator"]        { --tool-neon: #ff9d77; }
+[data-tool="age-calculator"]        { --tool-neon: #e1a3ff; }
+[data-tool="unit-converter"]        { --tool-neon: #b2f674; }
+
+html body :is(.tool-directory .tool-launch[data-tool], #free-mode #tool-list button[data-tool]) {
+  background: #102846 !important;
+  border-color: var(--tool-neon) !important;
+  border-color: color-mix(in srgb, var(--tool-neon) 48%, #102846) !important;
+  color: #edf7ff !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+
+html body :is(.tool-directory .tool-launch[data-tool], #free-mode #tool-list button[data-tool]):is(:hover, :focus-visible, [aria-current="true"]) {
+  border-color: var(--tool-neon) !important;
+  background: #163657 !important;
+  box-shadow: inset 0 0 14px color-mix(in srgb, var(--tool-neon) 24%, transparent) !important;
+}
+
+html body :is(.tool-directory .tool-launch[data-tool], #free-mode #tool-list button[data-tool]):focus-visible {
+  outline: 2px solid var(--tool-neon);
+  outline-offset: 2px;
+}
+
+html body .tool-directory .tool-launch[data-tool] :is(.tool-order, .tool-arrow) {
+  color: var(--tool-neon) !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+
+html body :is(.tool-directory .tool-launch[data-tool], #free-mode #tool-list button[data-tool]) .k3-tile {
+  fill: #142f50;
+}
+
+html body :is(.tool-directory .tool-launch[data-tool], #free-mode #tool-list button[data-tool]) :is(.k3-g, .k3-edge) {
+  stroke: var(--tool-neon);
+}
+
+html body .kenji-ocean-workspace #free-mode .free-panel[data-tool] {
+  background: #102846 !important;
+  border-color: var(--tool-neon) !important;
+}
+
+html body .kenji-ocean-workspace #free-mode .free-panel[data-tool] #tool-title {
+  color: var(--tool-neon) !important;
+  -webkit-text-fill-color: currentColor !important;
+}
