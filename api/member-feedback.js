@@ -41,6 +41,22 @@ export default async function handler(req,res){
    await db.runTransaction(async tx=>{recorded=false;const [m,d]=await Promise.all([tx.get(marker),tx.get(daily)]);if(m.exists)return;const data=d.data()||{};if(count(visit?data.visits:data.clickTotal)>=1000)return;tx.set(marker,{expiresAt:new Date(now+3*DAY)});if(visit){tx.set(daily,{visits:count(data.visits)+1},{merge:true});}else{const clicks={...(data.clicks||{})};add(clicks,placement);tx.set(daily,{clicks,clickTotal:count(data.clickTotal)+1},{merge:true});}recorded=true;});
    return res.status(200).json({recorded});
   }
+  if(["tool_counts","tool_view","tool_like","tool_status"].includes(b.action)){
+   const ids=["qr","whatsapp","invoice","image","age-calculator","case-converter","json-formatter","password-generator","percentage-calculator","tip-calculator","unit-converter","word-counter"];
+   const stats=db.collection("toolPublicStats");
+   if(b.action==="tool_counts"){const docs=await Promise.all(ids.map(id=>stats.doc(id).get()));return res.status(200).json({tools:Object.fromEntries(ids.map((id,i)=>[id,{views:count(docs[i].data()?.views),likes:count(docs[i].data()?.likes)}]))});}
+   if(!ids.includes(b.tool))throw err(400,"Invalid tool.");
+   const ref=stats.doc(b.tool);
+   if(b.action==="tool_view"){
+    const ip=String(req.headers["x-vercel-forwarded-for"]||"").trim();if(!isIP(ip))throw err(503,"View count unavailable.");
+    const key=createHmac("sha256",secret).update("tool-view:"+day+":"+ip+":"+b.tool).digest("hex");
+    const marker=db.collection("toolViewDays").doc(day+"_"+key);
+    const result=await db.runTransaction(async tx=>{const [m,t,d]=await Promise.all([tx.get(marker),tx.get(ref),tx.get(daily)]);let views=count(t.data()?.views);const likes=count(t.data()?.likes),n=count(d.data()?.toolViews);if(!m.exists&&n<1000){tx.create(marker,{expiresAt:new Date(now+3*DAY)});tx.set(ref,{views:++views},{merge:true});tx.set(daily,{toolViews:n+1},{merge:true});}return {views,likes};});return res.status(200).json(result);
+   }
+   const u=await identify(req,auth),marker=db.collection("toolMemberLikes").doc(b.tool+"_"+u.uid);
+   if(b.action==="tool_like"&&typeof b.liked!=="boolean")throw err(400,"Invalid like state.");
+   const result=await db.runTransaction(async tx=>{const [m,t]=await Promise.all([tx.get(marker),tx.get(ref)]);let liked=m.data()?.liked===true,likes=count(t.data()?.likes);const views=count(t.data()?.views);if(b.action==="tool_like"&&liked!==b.liked){liked=b.liked;likes=Math.max(0,likes+(liked?1:-1));tx.set(marker,{liked});tx.set(ref,{likes},{merge:true});}return {liked,likes,views};});return res.status(200).json(result);
+  }
   if(b.action==="public_submit"){
    const topics={"WhatsApp Business integration":"feature","Telegram integration":"feature","Existing tools":"usability","Feature request":"feature","Bug report":"other","General experience":"overall"};
    if(typeof b.id!=="string"||!uuid.test(b.id)||!Number.isInteger(b.rating)||b.rating<1||b.rating>5||typeof b.topic!=="string"||!Object.hasOwn(topics,b.topic)||!devices.includes(b.device)||typeof b.contactConsent!=="boolean"||typeof b.contact!=="string")throw err(400,"Invalid feedback.");
