@@ -60,7 +60,7 @@ function fixture(verified=false){
      for(const {r,data,create,options} of writes){if(create&&records.has(r.path))throw Error("duplicate");records.set(r.path,structuredClone(options?.merge?{...records.get(r.path),...data}:data));}return result;
    });queue=run.catch(()=>{});return run;
  }};
- const ctx=vm.createContext({createHmac,randomUUID,isIP,Date,process:{env:{VERCEL_ENV:"production"}},FieldValue:{serverTimestamp:()=>new Date()},mockServices:{db,secret:"mock-only",auth:{verifyIdToken:async()=>{authChecks++;if(verified)return {uid:"test-user",email_verified:true,email:"test@example.test"};throw Error("not authorized");},getUser:async()=>({uid:"test-user",emailVerified:true,email:"test@example.test"})}}}});
+ const ctx=vm.createContext({createHmac,randomUUID,isIP,Date,process:{env:{VERCEL_ENV:"production"}},FieldValue:{serverTimestamp:()=>new Date()},mockServices:{db,secret:"mock-only",auth:{verifyIdToken:async()=>{authChecks++;if(verified)return {uid:"test-user",email_verified:true,email:"test@example.test"};throw Error("not authorized");},getUser:async()=>({uid:"test-user",emailVerified:true,email:"test@example.test"})}}});
  vm.runInContext(read("api/member-feedback.js").replace(/^import .*;\n/gm,"").replace("export default async function","async function"),ctx);
  vm.runInContext("services=()=>mockServices",ctx);
  const body={action:"public_submit",id:randomUUID(),rating:5,topic:"Existing tools",comment:"Very useful",device:"mobile",contactConsent:false,contact:""};
