@@ -30,6 +30,15 @@ export default async function handler(req,res){
  const b=req.body;if(!b||typeof b!=="object"||Array.isArray(b)||JSON.stringify(b).length>5000)return res.status(400).json({error:"Invalid request."});
  try{
   const {auth,db,secret}=services(),now=Date.now(),day=dateKey(now),daily=db.collection("feedbackDaily").doc(day);
+  if(b.action==="weekly_insights"){
+   const u=await identify(req,auth);
+   const start=new Date(day+"T00:00:00.000Z").getTime()-6*DAY;
+   const days=Array.from({length:7},(_,i)=>({date:dateKey(start+i*DAY),requests:0,credits:0,tools:null}));
+   const snapshot=await db.collection("users").doc(u.uid).collection("creditLedger").where("completedAt",">=",new Date(start)).orderBy("completedAt","desc").limit(2001).get();
+   if(snapshot.size>2000)throw err(503,"Weekly report exceeds the current reporting limit.");
+   for(const doc of snapshot.docs){const v=doc.data();if(v.type!=="ai_reply_usage"||v.status!=="completed"||!Number.isSafeInteger(v.credits)||v.credits>=0)continue;const key=stamp(v.completedAt)?.slice(0,10);const row=days.find(d=>d.date===key);if(row){row.requests++;row.credits-=v.credits;}}
+   return res.status(200).json({timezone:"UTC",days,requests:days.reduce((a,d)=>a+d.requests,0),credits:days.reduce((a,d)=>a+d.credits,0),tools:null});
+  }
   // Anonymous click estimates: one counted click per network/day/placement; no Facebook API or pixel.
   if(b.action==="click"||b.action==="visit"){
    const visit=b.action==="visit",placement=visit?"visit":b.placement;
