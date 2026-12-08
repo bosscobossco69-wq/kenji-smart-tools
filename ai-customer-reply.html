@@ -208,15 +208,51 @@ const historyKey=()=>currentUser?.emailVerified?"kenji.chat.history.v1."+current
 function publishHistory(){if(window.parent!==window)window.parent.postMessage({type:"kenji:history",entries:readHistory().map(({id,title})=>({id,title})),activeId:conversationId},location.origin);}
 function readHistory(){try{const key=historyKey();const data=key?JSON.parse(localStorage.getItem(key)||"[]"):[];return Array.isArray(data)?data.filter(x=>x&&typeof x.id==="string"&&Array.isArray(x.turns)):[];}catch{return [];}}
 function saveHistory(){if(memoryOff())return;const key=historyKey();if(!key||!turns.length)return;try{conversationId ||= crypto.randomUUID();const entries=readHistory().filter(x=>x.id!==conversationId);entries.unshift({id:conversationId,title:turns[0].user.slice(0,80),turns:turns.slice(-4),updated:Date.now()});localStorage.setItem(key,JSON.stringify(entries.slice(0,30)));renderHistory();}catch{setStatus("Reply ready; local history could not be saved.",true);}}
-function renderHistory(){publishHistory();const list=$("history-list");list.replaceChildren();const q=$("history-search").value.toLowerCase();for(const entry of readHistory()){if(!JSON.stringify(entry.turns).toLowerCase().includes(q))continue;const b=document.createElement("button");b.type="button";b.className="secondary";b.style.cssText="display:block;width:100%;text-align:start;margin:6px 0;overflow-wrap:anywhere";b.textContent=entry.title;b.addEventListener("click",()=>{if(pending||!historyKey())return;conversationId=entry.id;pendingRequest=null;turns=entry.turns.slice(-4);log.replaceChildren();for(const turn of turns){bubble("user",turn.user);bubble("assistant",turn.reply,true);}input.value="";resizeComposer();setStatus("Saved conversation opened.");});list.append(b);}}
+function renderHistory(){publishHistory();const list=$("history-list");list.replaceChildren();const q=$("history-search").value.toLowerCase();for(const entry of readHistory()){if(!JSON.stringify(entry.turns).toLowerCase().includes(q))continue;const b=document.createElement("button");b.type="button";b.className="secondary";b.style.cssText="display:block;width:100%;text-align:start;margin:6px 0;overflow-wrap:anywhere";b.textContent=entry.title;b.addEventListener("click",()=>{if(pending||!historyKey())return;conversationId=entry.id;pendingRequest=null;turns=entry.turns.slice(-4);finishCurrentReply?.();log.replaceChildren();for(const turn of turns){bubble("user",turn.user);bubble("assistant",turn.reply,true);}input.value="";resizeComposer();setStatus("Saved conversation opened.");});list.append(b);}}
 $("history-toggle").addEventListener("click",()=>{const panel=$("chat-history");panel.hidden=!panel.hidden;$("history-toggle").setAttribute("aria-expanded",String(!panel.hidden));if(!panel.hidden)renderHistory();});
 $("history-search").addEventListener("input",renderHistory);
 $("history-delete").addEventListener("click",()=>{const key=historyKey();if(!key||pending||!confirm("Delete all saved conversations for this account on this browser?"))return;try{localStorage.removeItem(key);resetChat();renderHistory();}catch{setStatus("Unable to delete local history.",true);}});
 const statusKeys=["Generating customer reply…","New chat started.","Copied to clipboard.","Saved conversation opened.","Sign in with a verified email to chat.","Please sign in with a verified email first.","Ready. Each successful reply uses 1 AI Credit.","Message is too long. Please shorten it.","Unable to generate reply."],statusRows={"zh-Hans":["正在生成客户回复…","已开始新对话。","已复制。","已打开保存的对话。","请使用已验证邮箱登录。","请先使用已验证邮箱登录。","已就绪。每次成功回复消耗1积分。","消息过长，请缩短。","无法生成回复。"],"zh-Hant":["正在產生客戶回覆…","已開始新對話。","已複製。","已開啟儲存的對話。","請使用已驗證電郵登入。","請先使用已驗證電郵登入。","已就緒。每次成功回覆消耗1點數。","訊息過長，請縮短。","無法產生回覆。"],"ms":["Menjana balasan pelanggan…","Sembang baharu dimulakan.","Disalin.","Perbualan tersimpan dibuka.","Log masuk dengan e-mel disahkan.","Sila log masuk dengan e-mel disahkan dahulu.","Sedia. Setiap balasan berjaya menggunakan 1 Kredit AI.","Mesej terlalu panjang. Pendekkan.","Tidak dapat menjana balasan."],"th":["กำลังสร้างคำตอบลูกค้า…","เริ่มแชทใหม่แล้ว","คัดลอกแล้ว","เปิดแชทที่บันทึกแล้ว","เข้าสู่ระบบด้วยอีเมลที่ยืนยันแล้ว","โปรดเข้าสู่ระบบด้วยอีเมลที่ยืนยันแล้วก่อน","พร้อมใช้งาน การตอบสำเร็จแต่ละครั้งใช้ 1 เครดิต AI","ข้อความยาวเกินไป โปรดย่อให้สั้นลง","ไม่สามารถสร้างคำตอบได้"],"es":["Generando respuesta al cliente…","Nuevo chat iniciado.","Copiado al portapapeles.","Conversación guardada abierta.","Inicia sesión con un correo verificado.","Primero inicia sesión con un correo verificado.","Listo. Cada respuesta exitosa usa 1 crédito de IA.","Mensaje demasiado largo. Acórtalo.","No se pudo generar la respuesta."],"id":["Membuat balasan pelanggan…","Chat baru dimulai.","Disalin.","Percakapan tersimpan dibuka.","Masuk dengan email terverifikasi.","Masuk dahulu dengan email terverifikasi.","Siap. Setiap balasan berhasil memakai 1 Kredit AI.","Pesan terlalu panjang. Persingkat.","Tidak dapat membuat balasan."],"vi":["Đang tạo phản hồi khách hàng…","Đã bắt đầu chat mới.","Đã sao chép.","Đã mở cuộc trò chuyện đã lưu.","Đăng nhập bằng email đã xác minh.","Vui lòng đăng nhập bằng email đã xác minh trước.","Sẵn sàng. Mỗi phản hồi thành công dùng 1 tín dụng AI.","Tin nhắn quá dài. Hãy rút ngắn.","Không thể tạo phản hồi."],"ja":["顧客への返信を生成中…","新しいチャットを開始しました。","コピーしました。","保存した会話を開きました。","認証済みメールでログインしてください。","先に認証済みメールでログインしてください。","準備完了。返信成功ごとに1 AIクレジットを使用します。","メッセージが長すぎます。短くしてください。","返信を生成できません。"],"ko":["고객 답변 생성 중…","새 채팅을 시작했습니다.","복사했습니다.","저장된 대화를 열었습니다.","인증된 이메일로 로그인하세요.","먼저 인증된 이메일로 로그인하세요.","준비 완료. 답변 성공 시 AI 크레딧 1개를 사용합니다.","메시지가 너무 깁니다. 줄여 주세요.","답변을 생성할 수 없습니다."],"fr":["Génération de la réponse client…","Nouvelle discussion lancée.","Copié.","Conversation enregistrée ouverte.","Connectez-vous avec un e-mail vérifié.","Connectez-vous d’abord avec un e-mail vérifié.","Prêt. Chaque réponse réussie utilise 1 crédit IA.","Message trop long. Raccourcissez-le.","Impossible de générer la réponse."],"de":["Kundenantwort wird erstellt…","Neuer Chat gestartet.","Kopiert.","Gespeicherte Unterhaltung geöffnet.","Mit bestätigter E-Mail anmelden.","Bitte zuerst mit bestätigter E-Mail anmelden.","Bereit. Jede erfolgreiche Antwort kostet 1 KI-Guthaben.","Nachricht zu lang. Bitte kürzen.","Antwort konnte nicht erstellt werden."],"pt":["Gerando resposta ao cliente…","Novo chat iniciado.","Copiado.","Conversa salva aberta.","Entre com um e-mail verificado.","Primeiro entre com um e-mail verificado.","Pronto. Cada resposta bem-sucedida usa 1 crédito de IA.","Mensagem muito longa. Encurte-a.","Não foi possível gerar a resposta."],"ar":["جارٍ إنشاء رد للعميل…","بدأت محادثة جديدة.","تم النسخ.","تم فتح المحادثة المحفوظة.","سجّل الدخول ببريد إلكتروني موثّق.","يرجى تسجيل الدخول أولاً ببريد إلكتروني موثّق.","جاهز. كل رد ناجح يستهلك رصيد ذكاء اصطناعي واحداً.","الرسالة طويلة جداً. يرجى اختصارها.","تعذر إنشاء الرد."],"hi":["ग्राहक का उत्तर तैयार हो रहा है…","नई चैट शुरू हुई।","कॉपी किया गया।","सहेजी बातचीत खोली गई।","सत्यापित ईमेल से साइन इन करें।","पहले सत्यापित ईमेल से साइन इन करें।","तैयार। हर सफल उत्तर में 1 AI क्रेडिट लगता है।","संदेश बहुत लंबा है। छोटा करें।","उत्तर तैयार नहीं हो सका।"]};let lastStatus=null;const translateStatus=text=>statusRows[document.documentElement.lang]?.[statusKeys.indexOf(text)]||text;new MutationObserver(()=>{if(lastStatus)$("status").textContent=translateStatus(lastStatus);}).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
 const setStatus=(text,error=false)=>{lastStatus=text;$("status").textContent=translateStatus(text);$("status").style.color=error?"#ffabab":"#d6b88c";};
-function bubble(kind,message,copyable=false){
+let finishCurrentReply;
+function revealReply(node, text, message){
+ if(window.matchMedia("(prefers-reduced-motion: reduce)").matches||document.hidden){text.textContent=message;return;}
+ const characters=typeof Intl.Segmenter==="function"
+  ? Array.from(new Intl.Segmenter(undefined,{granularity:"grapheme"}).segment(message),part=>part.segment)
+  : Array.from(message);
+ const duration=Math.min(3000,Math.max(320,characters.length*14));
+ const showAll=document.createElement("button");
+ showAll.type="button";
+ showAll.textContent="Show full reply";
+ const actions=node.querySelector(".bubble-actions");
+ actions.prepend(showAll);
+ node.setAttribute("aria-busy","true");
+ let frame,shown=0;
+ function finish(){
+  cancelAnimationFrame(frame);
+  text.textContent=message;
+  node.removeAttribute("aria-busy");
+  showAll.remove();
+  if(finishCurrentReply===finish)finishCurrentReply=null;
+ }
+ showAll.onclick=finish;
+ finishCurrentReply=finish;
+ const start=performance.now();
+ function tick(time){
+  if(!node.isConnected){finishCurrentReply=null;return;}
+  const atBottom=log.scrollHeight-log.scrollTop-log.clientHeight<48;
+  const length=Math.min(characters.length,1+Math.floor(Math.max(0,time-start)*characters.length/duration));
+  text.append(characters.slice(shown,length).join(""));
+  shown=length;
+  if(atBottom)log.scrollTop=log.scrollHeight;
+  if(shown>=characters.length)finish();
+  else frame=requestAnimationFrame(tick);
+ }
+ frame=requestAnimationFrame(tick);
+}
+function bubble(kind,message,copyable=false,animate=false){
  const node=document.createElement("div");node.className="bubble "+kind;
- const text=document.createElement("span");text.className="bubble-text";text.textContent=message;node.append(text);
+ const text=document.createElement("span");text.className="bubble-text";if(!animate)text.textContent=message;node.append(text);
  if(copyable){
   const actions=document.createElement("div");actions.className="bubble-actions";
   const copy=document.createElement("button");copy.type="button";copy.textContent="Copy reply";copy.setAttribute("aria-label","Copy full AI reply");
@@ -226,7 +262,9 @@ function bubble(kind,message,copyable=false){
   });
   actions.append(copy);node.append(actions);
  }
- log.append(node);log.scrollTop=log.scrollHeight;return node;
+ log.append(node);log.scrollTop=log.scrollHeight;
+ if(animate)revealReply(node,text,message);
+ return node;
 }
 $("project-memory-mode").addEventListener("change",()=>{const key=memoryKey();if(!key||pending){syncMemory();return;}try{localStorage.setItem(key,$("project-memory-mode").value);resetChat();renderHistory();}catch{syncMemory();setStatus("Unable to save memory setting.",true);}});
 $("project-memory-clear").addEventListener("click",()=>{const key=historyKey();if(!activeProject||!key||pending||!confirm("Clear saved conversations for this project on this browser?"))return;try{localStorage.removeItem(key);resetChat();renderHistory();}catch{setStatus("Unable to clear project history.",true);}});
@@ -243,7 +281,7 @@ async function manageProject(action){
 }
 $("project-edit").onclick=()=>manageProject("update");
 $("project-delete").onclick=()=>manageProject("delete");
-function resetChat(){clearAttachment();
+function resetChat(){finishCurrentReply?.();clearAttachment();
  turns=[];pendingRequest=null;conversationId=null;log.replaceChildren();
  bubble("assistant","Hello! Paste a customer question or tell me how you'd like to reply. I'll help you draft a response.");
  input.value="";resizeComposer();setStatus("New chat started.");publishHistory();
@@ -264,7 +302,7 @@ async function refreshBalance(user){
   label.textContent=Number.isSafeInteger(count)&&count>=0?"Available AI Credits: "+count.toLocaleString("en-US"):"Credit balance unavailable.";
  }catch{if(auth.currentUser?.uid===user.uid)label.textContent="Unable to refresh Credits balance. See Billing Center.";}
 }
-window.addEventListener("message",event=>{if(event.origin!==location.origin||event.source!==window.parent||!currentUser?.emailVerified||pending)return;const data=event.data;if(data?.type==="kenji:new-chat"){resetChat();}else if(data?.type==="kenji:history-request"){publishHistory();}else if(data?.type==="kenji:open-chat"){const entry=readHistory().find(x=>x.id===data.id);if(!entry)return;clearAttachment();conversationId=entry.id;pendingRequest=null;turns=entry.turns.slice(-4);log.replaceChildren();for(const turn of turns){bubble("user",turn.user);bubble("assistant",turn.reply,true);}input.value="";resizeComposer();publishHistory();}});
+window.addEventListener("message",event=>{if(event.origin!==location.origin||event.source!==window.parent||!currentUser?.emailVerified||pending)return;const data=event.data;if(data?.type==="kenji:new-chat"){resetChat();}else if(data?.type==="kenji:history-request"){publishHistory();}else if(data?.type==="kenji:open-chat"){const entry=readHistory().find(x=>x.id===data.id);if(!entry)return;clearAttachment();conversationId=entry.id;pendingRequest=null;turns=entry.turns.slice(-4);finishCurrentReply?.();log.replaceChildren();for(const turn of turns){bubble("user",turn.user);bubble("assistant",turn.reply,true);}input.value="";resizeComposer();publishHistory();}});
 window.addEventListener("message",async e=>{if(e.origin!==location.origin||e.source!==window.parent||e.data?.type!=="kenji:projects")return;const user=currentUser;const send=(payload)=>{if(currentUser?.uid!==user?.uid)return;window.parent.postMessage({type:"kenji:projects-result",action:e.data.action,scope:e.data.scope,...payload,requestId:e.data.requestId},location.origin);};if(!user?.emailVerified||pending){send({error:"Sign in or wait for the current reply."});return;}try{const action=e.data.action;if(action?.startsWith("memory_")&&e.data.scope==="project"&&!activeProject){send({error:"Select a project first."});return;}if(action==="select"){const token=await user.getIdToken();const response=await fetch("/api/generate-reply?channel=projects",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({action:"list"})});const data=await response.json();if(!response.ok||currentUser?.uid!==user.uid||pending)throw Error("Unable to switch project.");const selected=e.data.id?data.projects.find(p=>p.id===e.data.id):null;if(e.data.id&&!selected)throw Error("Project not found.");activeProject=selected;resetChat();syncMemory();send({selected:activeProject?.name||"General chat"});return;}if(action==="personalization_get"||action==="personalization_set"){const token=await user.getIdToken();const response=await fetch("/api/generate-reply?channel=projects",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({action,instructions:e.data.instructions})});const data=await response.json();send(response.ok?data:{error:data.error||"Personalization unavailable."});return;}if(!["list","create","memory_get","memory_set","personalization_get","personalization_set"].includes(action))return;const projectId=e.data.scope==="project"?activeProject?.id:null;const token=await user.getIdToken();const response=await fetch("/api/generate-reply?channel=projects",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(action.startsWith("memory_")?{action,projectId,enabled:e.data.enabled,memory:e.data.memory}:{action,name:e.data.name,instructions:e.data.instructions})});const data=await response.json();if(action.startsWith("memory_")&&e.data.scope==="project"&&activeProject?.id!==projectId){send({error:"Project changed. Reopen memory settings."});return;}if(currentUser?.uid===user.uid)send(response.ok?{...data,action,scope:e.data.scope}:{error:data.error||"Projects unavailable.",action,scope:e.data.scope});}catch(err){send({error:err.message||"Projects unavailable."});}});
 let attachedImages=[];
 let attachmentEpoch=0;
@@ -379,6 +417,7 @@ async function submitMessage(){
  const key=JSON.stringify([requestPayload,"service","professional",activeProject?.id,images]);
  if(!pendingRequest||pendingRequest.key!==key)pendingRequest={key,id:crypto.randomUUID()};
  const requestId=pendingRequest.id;
+ finishCurrentReply?.();
  input.value="";resizeComposer();const sent=bubble("user",draft||("Sent "+images.length+(images.length===1?" image":" images")));
  const placeholder=bubble("assistant","Writing your reply…");
  setSending(true);setStatus(document.documentElement.classList.contains("workspace-embed")?"Generating reply…":"Generating customer reply…");
@@ -389,7 +428,7 @@ async function submitMessage(){
   if(response.status===402){$("upgrade-notice").hidden=false;throw new Error("No AI Credits remaining. Upgrade or buy Credits to continue.");}
   if(!response.ok||typeof data.reply!=="string"||!data.reply.trim())throw new Error(data.error||"Could not generate a reply.");
   if(auth.currentUser?.uid!==userUid){throw new Error("Account changed. Start a new chat.");}
-  placeholder.remove();bubble("assistant",data.reply,true);
+  placeholder.remove();bubble("assistant",data.reply,true,document.documentElement.classList.contains("workspace-embed"));
   turns.push({user:message,reply:data.reply});if(turns.length>4)turns=turns.slice(-4);
   clearAttachment();pendingRequest=null;setStatus("Reply ready. "+(data.cached?"No additional Credit used.":(data.creditCost||1)+" AI Credit used."));saveHistory();window.dispatchEvent(new CustomEvent("kenji:feedback-success",{detail:{feature:"ai_reply"}}));
  }catch(error){
