@@ -21,6 +21,13 @@ if(window.parent===window){
   const style=document.createElement("style");style.textContent="html body.single-tool .tools-grid{display:block!important;max-width:720px;margin-inline:auto}html body.single-tool .tool-card[hidden]{display:none!important}";document.head.append(style);select();window.addEventListener("hashchange",select);
  }
 }
+// Keep the same neon identity on standalone and embedded utilities.
+const neonColors=Object.freeze({qr:"#00F5D4",whatsapp:"#39FF14",invoice:"#FFD700",image:"#FF4FD8","age-calculator":"#38BDF8","case-converter":"#B794FF","json-formatter":"#FF963F","password-generator":"#FF526B","percentage-calculator":"#C6FF00","tip-calculator":"#FF85A2","unit-converter":"#638CFF","word-counter":"#00E5FF"});
+const neonStyle=document.createElement("style");
+neonStyle.textContent="html body main .tool-card,html body main .card{border-color:var(--tool-neon,#36525B)!important;box-shadow:0 0 12px color-mix(in srgb,var(--tool-neon,#36525B) 18%,transparent)!important}html body main :is(input,textarea,select):focus-visible{outline:2px solid var(--tool-neon,#00F5D4);outline-offset:2px}";
+document.head.append(neonStyle);
+function applyToolNeon(){const id=location.pathname.endsWith("browser-tools.html")?location.hash.slice(1):location.pathname.split("/").pop().replace(/\\.html$/,"");const main=document.querySelector("main");if(main)main.style.setProperty("--tool-neon",neonColors[id]||"#36525B");for(const card of document.querySelectorAll(".tools-grid > .tool-card"))if(neonColors[card.id])card.style.setProperty("--tool-neon",neonColors[card.id]);}
+applyToolNeon();window.addEventListener("hashchange",applyToolNeon);
 const main=document.querySelector("main");
 if(main){
  const gate=document.createElement("section");
