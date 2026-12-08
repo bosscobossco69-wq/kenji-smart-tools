@@ -71,8 +71,8 @@ function allowedOrigin(origin) {
   } catch { return false; }
 }
 
-function requestHash({ message, scenario, tone, mode, projectId, projectInstructions, memory, image, personalization }) {
-  return createHash("sha256").update(JSON.stringify({ message, scenario, tone, ...(mode === "general" ? {mode} : {}), ...(projectId ? {projectId,projectInstructions} : {}), ...(memory ? {memory} : {}), ...(image ? {image} : {}), ...(personalization ? {personalization} : {}) })).digest("hex");
+function requestHash({ message, scenario, tone, mode, projectId, projectInstructions, memory, image, personalization, taskMode }) {
+  return createHash("sha256").update(JSON.stringify({ message, scenario, tone, ...(mode === "general" ? {mode} : {}), ...(projectId ? {projectId,projectInstructions} : {}), ...(memory ? {memory} : {}), ...(image ? {image} : {}), ...(personalization ? {personalization} : {}), ...(taskMode && taskMode !== "chat" ? {taskMode} : {}) })).digest("hex");
 }
 
 async function reserveCredits(db, uid, requestId, hash, telegram = false, member = null) {
@@ -469,6 +469,8 @@ export default async function handler(req, res) {
   const message = typeof body.message === "string" ? body.message.trim() : "";
   const { scenario, tone } = body;
   const mode = body.mode ?? "customer";
+  const taskMode = body.taskMode ?? "chat";
+  if (!["chat","reply","copy","code"].includes(taskMode) || (mode !== "general" && taskMode !== "chat")) return res.status(400).json({error:"Invalid task mode."});
   if (!["customer", "general"].includes(mode)) return res.status(400).json({error:"Invalid AI mode."});
   const requestId = typeof body.requestId === "string" ? body.requestId : "";
   if (!message || message.length > (mode === "general" ? 6000 : MAX_MESSAGE_LENGTH)) return res.status(400).json({ error: mode === "general" ? "Enter a message of up to 6,000 characters." : "Enter a message of up to 1,200 characters." });
@@ -501,7 +503,7 @@ export default async function handler(req, res) {
     if(projectId){const project=await services.db.collection("users").doc(uid).collection("aiProjects").doc(projectId).get();if(!project.exists)return res.status(404).json({error:"Project not found."});projectInstructions=String(project.data().instructions||"").slice(0,2000);if(project.data().memoryEnabled===true)memory=String(project.data().memory||"").slice(0,3000);}
     else if(mode==="general"){const settings=await services.db.collection("users").doc(uid).collection("aiSettings").doc("memory").get();if(settings.data()?.memoryEnabled===true)memory=String(settings.data().memory||"").slice(0,3000);}
     if(mode==="general"){const preferences=await services.db.collection("users").doc(uid).collection("aiSettings").doc("personalization").get();personalization=String(preferences.data()?.instructions||"").slice(0,2000);}
-    const hash=requestHash({message,scenario,tone,mode,projectId,projectInstructions,memory,image,personalization});
+    const hash=requestHash({message,scenario,tone,mode,projectId,projectInstructions,memory,image,personalization,taskMode});
     const reservation = await reserveCredits(services.db, uid, requestId, hash);
     if (reservation.error) return res.status(reservation.status).json({
       error: reservation.error, ...(reservation.balance !== undefined ? { creditBalance: reservation.balance } : {})
@@ -528,6 +530,7 @@ export default async function handler(req, res) {
               content: `Scenario: ${scenarioLabels[scenario]}\nTone: ${toneLabels[tone]}\nCustomer message:\n<customer_message>\n${message}\n</customer_message>\nWrite one ready-to-send reply.`
             }
           ],
+          ...(mode === "general" ? {temperature:({chat:0.5,reply:0.4,copy:0.8,code:0.2})[taskMode]} : {}),
           max_tokens: mode === "general" ? 1200 : 220
         })
       });;
