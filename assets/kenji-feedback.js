@@ -2,7 +2,7 @@
 (()=>{
 const FB="https://www.facebook.com/share/1DyXpVkJEK/?mibextid=wwXIfr";
 const path=location.pathname;
-if (/^\/workspace\/login(?:\.(?:ms|es|th|zh-CN|zh-TW))?\.html$/.test(path)) return;
+if (/^\/workspace\/(?:login|signup)(?:\.(?:ms|es|th|zh-CN|zh-TW))?\.html$/.test(path)) return;
 const embeddedTool = window.parent !== window && new URLSearchParams(location.search).get("workspace") === "1";
 const authPage=/^\/workspace\/(?:login|signup|forgot-password)(?:\.(?:ms|es|th|zh-CN|zh-TW))?\.html$/.test(path);
 const words={

@@ -63,3 +63,15 @@
   .kenji-login-page { padding-inline: 12px; }
   .kenji-login-page .panel { padding: 16px; }
 }
+
+.kenji-login-page .auth-back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: .85rem; text-decoration: none; }
+.kenji-signup-page .panel { padding-block: 14px; }
+.kenji-signup-page .panel h1 { font-size: clamp(1.4rem, 5vw, 1.65rem); }
+.kenji-signup-page #signupForm > input { margin-bottom: 8px; }
+.kenji-signup-page .signup-consent { display: flex; gap: 8px; align-items: center; margin-top: 8px; font-size: .82rem; font-weight: 400; }
+.kenji-signup-page .signup-consent input { flex: none; width: 18px; min-height: 18px; margin: 0 !important; }
+.kenji-signup-page #humanCheck { margin-block: 8px; max-width: 100%; }
+.kenji-signup-page #humanCheck > * { max-width: 100%; }
+.kenji-signup-page #humanStatus { margin-bottom: 8px; }
+.kenji-signup-page .panel > small { display: block; margin-top: 8px; color: #afc8e2; }
+.kenji-signup-page .panel .links { margin-top: 8px; }
