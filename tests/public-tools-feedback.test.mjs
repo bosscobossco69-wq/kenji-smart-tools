@@ -23,7 +23,13 @@ test("12 local utilities require verified account; AI retains gate",()=>{
  assert.match(gate,/if\(preview&&user\?\.emailVerified\)\{paint\(true\);return;\}/);
  const workspace=read("assets/kenji-free-workspace.mjs");
  assert.match(workspace,/user=auth\.currentUser;if\(user\?\.emailVerified\)\{if\(gate\.open\)gate\.close\(\);return true;\}/);
- assert.match(workspace,/if\(updateHash&&!await requireTool\(tool\.id\)\)return/);
+ assert.doesNotMatch(workspace,/if\(updateHash&&!await requireTool\(tool\.id\)\)return/);
+ assert.match(workspace,/user=ready\?\(auth\?\.currentUser\|\|null\):null/);
+ assert.match(workspace,/if\(user\?\.emailVerified&&frame\.getAttribute\("src"\)!==src\)\{startLoading\(\);frame\.src=src;/);
+ assert.match(workspace,/accessButton\.onclick=\(\)=>void requireTool\(select\.value\)/);
+ assert.match(workspace,/if\(!ready\|\|!auth\?\.currentUser\?\.emailVerified\)\{e\.preventDefault\(\);void requireTool/);
+ assert.ok(workspace.indexOf('show(location.hash.slice(1),false);')<workspace.indexOf('await (window.__kenjiWorkspaceAuthReady'));
+ assert.match(workspace,/if\(!next\?\.emailVerified\)\{frame\.hidden=true;frame\.src="about:blank"/);
  assert.match(workspace,/frame\.hidden=!user\?\.emailVerified/);
  assert.match(read("api/generate-reply.js"),/verifyIdToken/);
  assert.match(local,/id="wa-phone"/);
