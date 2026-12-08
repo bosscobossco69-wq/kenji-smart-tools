@@ -167,7 +167,7 @@ import {auth,authReady,onAuthStateChanged} from "./workspace/firebase-auth.js";
 const $=id=>document.getElementById(id);
 const log=$("chat-log");
 const input=$("chat-input");
-const taskModes={reply:{placeholder:"Paste the customer message...",prefix:"[Task: customer reply] Write a ready-to-send reply. Output only the reply text.\n\n"},copy:{placeholder:"What do you need written? Product, audience, tone...",prefix:"[Task: copywriting] Write short, benefit-focused copy. Give one strong version.\n\n"},code:{placeholder:"Describe the code you need...",prefix:"[Task: code] Write clean, working code in a code block, then explain how to use it in 1-3 sentences.\n\n"}};
+const taskModes={reply:{placeholder:"Describe your business problem or customer message..."},copy:{placeholder:"What do you need written? Product, audience, tone..."},code:{placeholder:"Describe the code you need..."}};
 let activeTask="chat",defaultTaskPlaceholder=input.placeholder;
 for(const b of document.querySelectorAll(".kj-mode"))b.addEventListener("click",()=>{if(pending)return;if(activeTask==="chat")defaultTaskPlaceholder=input.placeholder;activeTask=b.dataset.mode;for(const x of document.querySelectorAll(".kj-mode"))x.setAttribute("aria-pressed",String(x.dataset.mode===activeTask));input.placeholder=taskModes[activeTask]?.placeholder||defaultTaskPlaceholder;});
 
