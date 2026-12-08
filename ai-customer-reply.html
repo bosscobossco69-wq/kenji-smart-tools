@@ -393,7 +393,11 @@ async function submitMessage(){
   turns.push({user:message,reply:data.reply});if(turns.length>4)turns=turns.slice(-4);
   clearAttachment();pendingRequest=null;setStatus("Reply ready. "+(data.cached?"No additional Credit used.":(data.creditCost||1)+" AI Credit used."));saveHistory();window.dispatchEvent(new CustomEvent("kenji:feedback-success",{detail:{feature:"ai_reply"}}));
  }catch(error){
-  placeholder.querySelector(".bubble-text").textContent="Reply unavailable: "+(error.message||"Please retry.");placeholder.classList.add("error");
+  if(images.length)placeholder.remove();
+  else{
+   placeholder.querySelector(".bubble-text").textContent="Reply unavailable: "+(error.message||"Please retry.");
+   placeholder.classList.add("error");
+  }
   if(auth.currentUser?.uid===userUid){input.value=draft;resizeComposer();}sent.remove();
   setStatus(error.message||"Unable to generate reply.",true);
  }finally{

@@ -1349,3 +1349,18 @@ test('rejects extra, invalid, and mixed legacy image attachments before spending
  }
  assert.equal(f.db.read(billing).creditBalance,2);
 });
+
+test('vision provider rejection reports a confirmed refund and restores the balance',async()=>{
+ const f=aiReplyRouteFixture({visionModel:'qwen/qwen3.8-27b'});
+ f.c.console={warn(){}};
+ f.c.fetch=async()=>({ok:false,status:401,json:async()=>({error:{message:'private provider detail'}})});
+ const req=f.req(randomUUID());
+ Object.assign(req.body,{mode:'general',images:['data:image/jpeg;base64,/9j/2Q==']});
+ const res=response();
+ await f.c.handler(req,res);
+ assert.equal(res.code,502);
+ assert.equal(res.body.creditsReturned,true);
+ assert.match(res.body.error,/Image analysis is temporarily unavailable/);
+ assert.doesNotMatch(res.body.error,/private provider detail/);
+ assert.equal(f.db.read(billing).creditBalance,2);
+});

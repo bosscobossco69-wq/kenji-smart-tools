@@ -551,7 +551,9 @@ export default async function handler(req, res) {
         source: "ai_reply", stage: "provider_unreachable", environment: process.env.VERCEL_ENV === "production" ? "live" : "test"
       });
       reserved = false;
+      if (image) console.warn("Vision provider request failed", {provider:openAiVision?"openai":"groq",stage:"connection"});
       return res.status(refunded ? 502 : 409).json({
+        creditsReturned: refunded,
         error: refunded
           ? "Unable to reach the AI service. Your Credits have been returned."
           : "A newer attempt is already processing this request. Please wait for it to finish."
@@ -560,6 +562,7 @@ export default async function handler(req, res) {
 
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
+      if (image) console.warn("Vision provider rejected request", {provider:openAiVision?"openai":"groq",status:response.status});
       const refunded = await refundCredits(services.db, uid, requestId, response.status === 429 ? "ai_provider_busy" : "ai_provider_error", reservationToken);
       if (response.status >= 500) await notifyAdminSafely(services.db, "system_failure", errorAlertReference("ai_reply", "provider_error"), {
         source: "ai_reply", stage: "provider_error", environment: process.env.VERCEL_ENV === "production" ? "live" : "test"
@@ -568,9 +571,16 @@ export default async function handler(req, res) {
       if (!refunded) {
         return res.status(409).json({ error: "A newer attempt is already processing this request. Please wait for it to finish." });
       }
-      return res.status(response.status === 429 ? 503 : 502).json({
-        error: response.status === 429 ? "The AI service is busy. Your Credits have been returned; please try again shortly." : "The AI service could not complete the request. Your Credits have been returned."
-      });
+      const busy = response.status === 429;
+      const message = busy
+        ? "The AI service is busy. Your Credits have been returned; please try again shortly."
+        : "The AI service could not complete the request. Your Credits have been returned.";
+      const imageMessage = response.status === 400 || response.status === 413
+        ? "The image service declined the attachment. Your Credits have been returned."
+        : [401,403,404].includes(response.status)
+          ? "Image analysis is temporarily unavailable. Your Credits have been returned."
+          : message;
+      return res.status(busy ? 503 : 502).json({error:image ? imageMessage : message,creditsReturned:true});
     }
 
     const reply = typeof data.choices?.[0]?.message?.content === "string"
@@ -579,6 +589,7 @@ export default async function handler(req, res) {
       const refunded = await refundCredits(services.db, uid, requestId, "empty_ai_response", reservationToken);
       reserved = false;
       return res.status(refunded ? 502 : 409).json({
+        creditsReturned: refunded,
         error: refunded
           ? "No reply was generated. Your Credits have been returned."
           : "A newer attempt is already processing this request. Please wait for it to finish."
