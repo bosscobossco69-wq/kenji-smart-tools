@@ -6,7 +6,7 @@ const { randomUUID, createHash } = require('node:crypto');
 
 // Run the actual route code with isolated Firebase/Stripe boundaries, without credentials.
 function load(file, env = {}) {
-  const context = vm.createContext({ Buffer, Date, URL, AbortSignal, console, randomUUID, createHash, process: { env },
+  const context = vm.createContext({ Buffer, Date, URL, AbortSignal, TextDecoder, console, randomUUID, createHash, process: { env },
     notifyAdminSafely: async () => {}, errorAlertReference: (source, stage) => source + ':' + stage,
     adminEmailConfigured: () => false, deliverAdminAlert: async () => ({ status: 'skipped' }),
     FieldValue: { increment: n => ({ increment: n }), serverTimestamp: () => 'timestamp', delete: () => null } });
@@ -19,6 +19,7 @@ function load(file, env = {}) {
     vm.runInContext(adjustments, context);
     if (file === 'lib/stripe-adjustments.js') return context;
   }
+  if (file === "api/generate-reply.js") vm.runInContext(fs.readFileSync("lib/ai-completion-stream.mjs","utf8").replace(/^export /gm,""),context);
   const source = fs.readFileSync(file, 'utf8').replace(/^import .*;\n/gm, '')
     .replace(/^export async function /gm, 'async function ')
     .replace('export const config', 'const config').replace('export default async function', 'async function');
@@ -1304,4 +1305,18 @@ test('personalization is private to verified accounts and can be reset',async()=
  verified=false;assert.equal((await call({action:'personalization_get'})).code,403);
  verified=true;assert.equal((await call({action:'personalization_set',instructions:''})).code,200);
  assert.equal((await call({action:'personalization_get'})).body.instructions,'');
+});
+
+test('streaming route completes once, caches replay, and refunds interrupted stream', async()=>{
+ const f=aiReplyRouteFixture();let calls=0;
+ const event='data: '+JSON.stringify({choices:[{delta:{content:"Hello"}}]})+'\n\n';
+ let interrupted=false;
+ f.c.fetch=async(url,options)=>{calls++;assert.equal(JSON.parse(options.body).stream,true);return {ok:true,body:new ReadableStream({start(c){c.enqueue(new TextEncoder().encode(event+(interrupted?"":"data: [DONE]\n\n")));c.close();}})};};
+ function streamResponse(){const res=response();res.events=[];res.write=x=>res.events.push(JSON.parse(x));res.end=()=>{};return res;}
+ const req=f.req(randomUUID());Object.assign(req.body,{mode:"general",stream:true});
+ const first=streamResponse();await f.c.handler(req,first);
+ assert.equal(first.events[0].delta,"Hello");assert.equal(first.events.at(-1).done,true);assert.equal(f.db.read(billing).creditBalance,1);
+ const cached=response();await f.c.handler(req,cached);assert.equal(cached.body.cached,true);assert.equal(calls,1);
+ interrupted=true;const failed=streamResponse();await f.c.handler({...req,body:{...req.body,requestId:randomUUID()}},failed);
+ assert.match(failed.events.at(-1).error,/returned/);assert.equal(f.db.read(billing).creditBalance,1);
 });
