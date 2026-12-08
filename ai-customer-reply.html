@@ -101,6 +101,7 @@ html.workspace-embed .ai-reply-page{background:#07111f}html.workspace-embed .ai-
 </script>
 <link rel="stylesheet" href="/assets/kenji-feedback.css">
 <link rel="stylesheet" href="/assets/kenji-member-gate.css">
+<link rel="stylesheet" href="/assets/kenji-chat-images.css">
 <script>if(window.parent===window){document.documentElement.style.visibility="hidden";location.replace("/workspace/?mode=ai");}else{document.documentElement.classList.add("workspace-embed");}</script><style>
 /* Figma composer refresh: embedded workspace only. */
 html.workspace-embed:root{--chat-bg:#0d2027;--chat-surface:#17343d;--chat-ink:#f4f7f8;--chat-muted:#b8cdd1;--chat-line:#36525b;--chat-user:#25434a;color-scheme:dark!important;background:var(--chat-bg)!important}
@@ -159,7 +160,14 @@ html.workspace-embed body #project-memory-controls small{color:#B8CDD1!important
 <div class="chat-top"><div class="chat-mark" aria-hidden="true">KJ</div><div><h2>AI &amp; K J</h2><p>Customer reply assistant · Drafts for your review</p></div></div>
 <div id="chat-log" class="chat-log" role="log" aria-label="Conversation" aria-live="polite" aria-relevant="additions"><div class="bubble assistant">Hello! Paste a customer question or tell me how you'd like to reply. I'll help you draft a response.<small>English customer replies · 1 AI Credit per successful response</small></div></div>
 <div id="project-memory-controls" hidden style="padding:8px;color:inherit"><label for="project-memory-mode">Project memory </label><select id="project-memory-mode"><option value="isolated">Project only (current conversation)</option><option value="off">Off (no earlier context or saved new replies)</option></select> <button type="button" id="project-edit">Edit project</button> <button type="button" id="project-delete">Delete project</button> <button type="button" id="project-memory-clear">Clear local project history</button><small style="display:block">Settings and history are local to this browser. Project AI instructions still apply.</small></div><div class="chat-controls"><button class="secondary" id="history-toggle" type="button" aria-expanded="false">History</button><div id="chat-history" hidden style="flex-basis:100%"><label for="history-search">Search conversations</label><input id="history-search" type="search" style="width:100%;padding:10px" placeholder="Search history"><div id="history-list"></div><button type="button" class="secondary" id="history-delete">Delete saved conversations</button></div><span class="notice" style="margin:0">Replies are drafts. Check facts before sending to customers.</span><button class="secondary" id="clear-chat" type="button">New chat</button></div>
-<form id="chat-form" class="chat-form"><label for="chat-input" class="sr-only">Message AI &amp; K J</label><textarea id="chat-input" maxlength="1200" rows="1" placeholder="Type your message..." aria-label="Message AI & K J" required></textarea><div id="image-preview" hidden><img alt="Selected image" style="max-height:80px;max-width:120px;object-fit:contain"><button type="button" id="image-remove">Remove image</button></div><div class="composer-footer"><button id="file-open" type="button" hidden aria-label="Attach text file" title="Attach text file">＋</button><input id="file-picker" type="file" accept=".pdf,.docx,.txt,.md,.json,.csv,.js,.ts,.html,.css,.py,.xml,.yaml,.yml,image/jpeg,image/png,image/webp" hidden><button id="voice-input" type="button" hidden aria-label="Dictate message" title="Dictate message">🎙</button><span class="composer-hint">Enter to send · Shift+Enter for new line</span><button id="send-chat" class="primary" type="submit" aria-label="Send message" title="Send message">Send</button></div></form>
+<form id="chat-form" class="chat-form"><label for="chat-input" class="sr-only">Message AI &amp; K J</label><textarea id="chat-input" maxlength="1200" rows="1" placeholder="Type your message..." aria-label="Message AI & K J" required></textarea><section id="image-preview" aria-label="Image attachments" hidden>
+  <p>Images are sent when you send the message.</p>
+  <div id="image-list"></div>
+</section><div class="composer-footer"><button id="file-open" type="button" hidden aria-label="Attach images or a document" title="Attach images or a document">＋</button><input id="file-picker" type="file" multiple accept=".pdf,.docx,.txt,.md,.json,.csv,.js,.ts,.html,.css,.py,.xml,.yaml,.yml,image/jpeg,image/png,image/webp" hidden><button id="voice-input" type="button" hidden aria-label="Dictate message" title="Dictate message">🎙</button><span class="composer-hint">Enter to send · Shift+Enter for new line</span><button id="send-chat" class="primary" type="submit" aria-label="Send message" title="Send message">Send</button></div></form>
+<dialog id="image-full-preview" aria-label="Image preview">
+  <form method="dialog"><button type="submit" autofocus>Close preview</button></form>
+  <img alt="">
+</dialog>
 <div class="chat-meta">
 <p id="credit-balance" class="notice" aria-live="polite">Sign in to check your available AI Credits.</p>
 <p id="upgrade-notice" class="notice" hidden><strong>No Credits remaining.</strong> <a href="/workspace/billing.html">Upgrade or buy Credits →</a></p>
@@ -174,6 +182,7 @@ html.workspace-embed body #project-memory-controls small{color:#B8CDD1!important
 </main>
 <script type="module">
 import {getToolSession} from "/assets/kenji-tool-session.mjs";
+import {isChatImage,MAX_CHAT_IMAGES,prepareChatImage} from "/assets/kenji-chat-images.mjs";
 const {auth,authReady,onAuthStateChanged}=await getToolSession("ai-tool-frame");
 const $=id=>document.getElementById(id);
 const log=$("chat-log");
@@ -257,6 +266,83 @@ async function refreshBalance(user){
 }
 window.addEventListener("message",event=>{if(event.origin!==location.origin||event.source!==window.parent||!currentUser?.emailVerified||pending)return;const data=event.data;if(data?.type==="kenji:new-chat"){resetChat();}else if(data?.type==="kenji:history-request"){publishHistory();}else if(data?.type==="kenji:open-chat"){const entry=readHistory().find(x=>x.id===data.id);if(!entry)return;clearAttachment();conversationId=entry.id;pendingRequest=null;turns=entry.turns.slice(-4);log.replaceChildren();for(const turn of turns){bubble("user",turn.user);bubble("assistant",turn.reply,true);}input.value="";resizeComposer();publishHistory();}});
 window.addEventListener("message",async e=>{if(e.origin!==location.origin||e.source!==window.parent||e.data?.type!=="kenji:projects")return;const user=currentUser;const send=(payload)=>{if(currentUser?.uid!==user?.uid)return;window.parent.postMessage({type:"kenji:projects-result",action:e.data.action,scope:e.data.scope,...payload,requestId:e.data.requestId},location.origin);};if(!user?.emailVerified||pending){send({error:"Sign in or wait for the current reply."});return;}try{const action=e.data.action;if(action?.startsWith("memory_")&&e.data.scope==="project"&&!activeProject){send({error:"Select a project first."});return;}if(action==="select"){const token=await user.getIdToken();const response=await fetch("/api/generate-reply?channel=projects",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({action:"list"})});const data=await response.json();if(!response.ok||currentUser?.uid!==user.uid||pending)throw Error("Unable to switch project.");const selected=e.data.id?data.projects.find(p=>p.id===e.data.id):null;if(e.data.id&&!selected)throw Error("Project not found.");activeProject=selected;resetChat();syncMemory();send({selected:activeProject?.name||"General chat"});return;}if(action==="personalization_get"||action==="personalization_set"){const token=await user.getIdToken();const response=await fetch("/api/generate-reply?channel=projects",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({action,instructions:e.data.instructions})});const data=await response.json();send(response.ok?data:{error:data.error||"Personalization unavailable."});return;}if(!["list","create","memory_get","memory_set","personalization_get","personalization_set"].includes(action))return;const projectId=e.data.scope==="project"?activeProject?.id:null;const token=await user.getIdToken();const response=await fetch("/api/generate-reply?channel=projects",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(action.startsWith("memory_")?{action,projectId,enabled:e.data.enabled,memory:e.data.memory}:{action,name:e.data.name,instructions:e.data.instructions})});const data=await response.json();if(action.startsWith("memory_")&&e.data.scope==="project"&&activeProject?.id!==projectId){send({error:"Project changed. Reopen memory settings."});return;}if(currentUser?.uid===user.uid)send(response.ok?{...data,action,scope:e.data.scope}:{error:data.error||"Projects unavailable.",action,scope:e.data.scope});}catch(err){send({error:err.message||"Projects unavailable."});}});
+let attachedImages=[];
+let attachmentEpoch=0;
+let preparingImages=false;
+const imageList=$("image-list"),imagePreview=$("image-full-preview");
+function renderAttachments(){
+ imageList.replaceChildren();
+ $("image-preview").hidden=!attachedImages.length;
+ attachedImages.forEach((image,index)=>{
+  const item=document.createElement("div");
+  const open=document.createElement("button");
+  open.type="button";
+  open.className="image-zoom";
+  open.setAttribute("aria-label", "Preview image "+(index+1)+": "+image.name);
+  const thumbnail=document.createElement("img");
+  thumbnail.src=image.url;
+  thumbnail.alt="Image "+(index+1);
+  open.append(thumbnail);
+  open.onclick=()=>{
+   const full=imagePreview.querySelector("img");
+   full.src=image.url;
+   full.alt=image.name;
+   imagePreview.showModal();
+  };
+  const remove=document.createElement("button");
+  remove.type="button";
+  remove.className="image-remove";
+  remove.textContent="×";
+  remove.setAttribute("aria-label", "Remove image "+(index+1)+": "+image.name);
+  remove.onclick=()=>{
+   if(pending)return;
+   attachedImages=attachedImages.filter(entry=>entry!==image);
+   renderAttachments();
+  };
+  item.append(open,remove);
+  imageList.append(item);
+ });
+}
+imagePreview.addEventListener("close",()=>imagePreview.querySelector("img").removeAttribute("src"));
+function clearAttachment(){
+ attachmentEpoch++;
+ attachedImages=[];
+ preparingImages=false;
+ if(imagePreview.open)imagePreview.close();
+ renderAttachments();
+}
+window.addEventListener("kenji:file-context",event=>{
+ if(!event.detail||typeof event.detail!=="object")return;
+ Object.assign(event.detail,{valid:!!currentUser?.emailVerified&&!pending&&!preparingImages,epoch:attachmentEpoch,uid:currentUser?.uid,project:activeProject?.id||null});
+});
+window.addEventListener("kenji:image-read",async event=>{
+ if(pending||preparingImages||!currentUser?.emailVerified)return;
+ const files=event.detail;
+ if(!Array.isArray(files)||!files.length||!files.every(isChatImage))return;
+ if(attachedImages.length+files.length>MAX_CHAT_IMAGES){
+  setStatus("Add up to 3 images per message. Remove one to add another.",true);
+  return;
+ }
+ const epoch=attachmentEpoch,uid=currentUser.uid;
+ const isCurrent=()=>epoch===attachmentEpoch&&currentUser?.uid===uid;
+ preparingImages=true;
+ setStatus("Preparing images…");
+ try{
+  const next=[];
+  for(const file of files){
+   const url=await prepareChatImage(file);
+   if(!isCurrent())return;
+   next.push({name:file.name,url});
+  }
+  attachedImages.push(...next);
+  renderAttachments();
+  setStatus(attachedImages.length+" of "+MAX_CHAT_IMAGES+" images attached.");
+ }catch(error){
+  if(isCurrent())setStatus(error.message||"Unable to prepare images.",true);
+ }finally{
+  if(isCurrent())preparingImages=false;
+ }
+});
 await authReady;
 onAuthStateChanged(auth,user=>{
  const previousUid=currentUser?.uid;
@@ -278,30 +364,27 @@ function contextualMessage(message){
  const maxHistory=1200-prefix.length-latest.length-24;
  return history&&maxHistory>80?prefix+"Earlier context:\n"+history.slice(-maxHistory)+"\n"+latest:message;
 }
-var attachedImage=null;var attachmentEpoch=0;window.addEventListener("kenji:file-context",e=>{if(e.detail&&typeof e.detail==="object"){e.detail.valid=!!currentUser?.emailVerified&&!pending;e.detail.epoch=attachmentEpoch;e.detail.uid=currentUser?.uid;e.detail.project=activeProject?.id||null;}});
-function clearAttachment(){attachmentEpoch++;attachedImage=null;const p=document.getElementById("image-preview");p.hidden=true;p.querySelector("img").removeAttribute("src");}
-function submitAttachment(event){if(pending||!currentUser?.emailVerified)return;if(event.detail?.epoch!==attachmentEpoch||event.detail?.uid!==currentUser.uid)return;attachedImage=event.detail.image;const p=document.getElementById("image-preview");p.querySelector("img").src=attachedImage;p.hidden=false;}
-window.addEventListener("kenji:image-selected",submitAttachment);
-window.addEventListener("kenji:image-read",event=>{const file=event.detail;if(pending||!currentUser?.emailVerified)return;const epoch=++attachmentEpoch,uid=currentUser.uid;const reader=new FileReader();reader.onload=()=>submitAttachment({detail:{epoch,uid,image:reader.result}});reader.readAsDataURL(file);});
-document.getElementById("image-remove").onclick=()=>{if(!pending)clearAttachment()};
 async function submitMessage(){
- const message=input.value.trim();
- if(!message)return;
+ const draft=input.value.trim();
+ const images=attachedImages.map(image=>image.url);
+ if(!draft&&!images.length)return;
  if(pending)return;
+ if(preparingImages){setStatus("Wait for the images to finish preparing.");return;}
+ const imageSummary=images.length>1?"Compare the attached images. Describe the important similarities and differences in order.":"Describe the attached image and explain any clearly readable text.";
+ const message=draft||imageSummary;
  if(!currentUser?.emailVerified){setStatus("Please sign in with a verified email first.",true);return;}
  const userUid=currentUser.uid;
  const requestPayload=contextualMessage(message);
  if(requestPayload.length>(document.documentElement.classList.contains("workspace-embed")?6000:1200)){setStatus("Message is too long. Please shorten it.",true);return;}
- const image=attachedImage;
- const key=image?JSON.stringify([requestPayload,"service","professional",activeProject?.id,image]):JSON.stringify([requestPayload,"service","professional",activeProject?.id]);
+ const key=JSON.stringify([requestPayload,"service","professional",activeProject?.id,images]);
  if(!pendingRequest||pendingRequest.key!==key)pendingRequest={key,id:crypto.randomUUID()};
  const requestId=pendingRequest.id;
- input.value="";resizeComposer();const sent=bubble("user",message);
+ input.value="";resizeComposer();const sent=bubble("user",draft||("Sent "+images.length+(images.length===1?" image":" images")));
  const placeholder=bubble("assistant","Writing your reply…");
  setSending(true);setStatus(document.documentElement.classList.contains("workspace-embed")?"Generating reply…":"Generating customer reply…");
  try{
   const token=await currentUser.getIdToken();
-  const response=await fetch("/api/generate-reply",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({message:requestPayload,scenario:"service",tone:"professional",mode:document.documentElement.classList.contains("workspace-embed")?"general":"customer",...(activeProject?{projectId:activeProject.id}:{}),...(image?{image}:{}),requestId})});
+  const response=await fetch("/api/generate-reply",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({message:requestPayload,scenario:"service",tone:"professional",mode:document.documentElement.classList.contains("workspace-embed")?"general":"customer",...(activeProject?{projectId:activeProject.id}:{}),...(images.length?{images}:{}),requestId})});
   const data=await response.json();
   if(response.status===402){$("upgrade-notice").hidden=false;throw new Error("No AI Credits remaining. Upgrade or buy Credits to continue.");}
   if(!response.ok||typeof data.reply!=="string"||!data.reply.trim())throw new Error(data.error||"Could not generate a reply.");
@@ -311,7 +394,7 @@ async function submitMessage(){
   clearAttachment();pendingRequest=null;setStatus("Reply ready. "+(data.cached?"No additional Credit used.":(data.creditCost||1)+" AI Credit used."));saveHistory();window.dispatchEvent(new CustomEvent("kenji:feedback-success",{detail:{feature:"ai_reply"}}));
  }catch(error){
   placeholder.querySelector(".bubble-text").textContent="Reply unavailable: "+(error.message||"Please retry.");placeholder.classList.add("error");
-  if(auth.currentUser?.uid===userUid){input.value=message;resizeComposer();}sent.remove();
+  if(auth.currentUser?.uid===userUid){input.value=draft;resizeComposer();}sent.remove();
   setStatus(error.message||"Unable to generate reply.",true);
  }finally{
   setSending(false);if(auth.currentUser?.uid===userUid)void refreshBalance(currentUser);
@@ -388,4 +471,9 @@ $("clear-chat").addEventListener("click",()=>{if(pending){setStatus("Please fini
     }
   });
 })();
-</script><style>html.workspace-embed #file-open:not([hidden]){background:transparent!important;color:#E5C58A!important;border:0!important;min-width:36px;min-height:44px;padding:4px;font-size:22px}</style><script>(()=>{if(!document.documentElement.classList.contains("workspace-embed"))return;const button=document.getElementById("file-open"),picker=document.getElementById("file-picker"),input=document.getElementById("chat-input"),status=document.getElementById("status");input.maxLength=6000;button.hidden=false;button.onclick=()=>picker.click();picker.onchange=async()=>{const file=picker.files?.[0];picker.value="";if(!file)return;const context={};window.dispatchEvent(new CustomEvent("kenji:file-context",{detail:context}));if(!context.valid){status.textContent="Sign in and finish the current request first.";return;}const stillCurrent=()=>{const now={};window.dispatchEvent(new CustomEvent("kenji:file-context",{detail:now}));return now.valid&&now.epoch===context.epoch&&now.uid===context.uid&&now.project===context.project;};if(/\.pdf$/i.test(file.name)){try{const {extractPdfText}=await import("/assets/kenji-pdf-reader.mjs");const content=await extractPdfText(file);if(!stillCurrent())return;const next=(input.value?input.value+"\n\n":"")+"File: "+file.name+"\n"+content;if(next.length>input.maxLength)throw Error("PDF exceeds the message limit.");if(!confirm("Insert extracted PDF text into your draft? Review before sending to AI."))return;if(!stillCurrent())return;input.value=next;input.dispatchEvent(new Event("input",{bubbles:true}));status.textContent="PDF text added to draft."}catch(e){if(stillCurrent())status.textContent=e.message||"Unable to read PDF."}return;}if(/\.docx$/i.test(file.name)){try{const {extractDocxText}=await import("/assets/kenji-docx-reader.mjs");const content=await extractDocxText(file);if(!stillCurrent())return;const next=(input.value?input.value+"\n\n":"")+"File: "+file.name+"\n"+content;if(next.length>input.maxLength)throw Error("Document exceeds the message limit. Choose a shorter excerpt.");if(!confirm("Insert extracted Word text into your draft? Review it before sending to AI."))return;if(!stillCurrent())return;input.value=next;input.dispatchEvent(new Event("input",{bubbles:true}));status.textContent="Word text added to draft."}catch(e){if(stillCurrent())status.textContent=e.message||"Unable to read Word document."}return;}if(["image/jpeg","image/png","image/webp"].includes(file.type)){if(file.size>1000000){status.textContent="Choose an image under 1 MB.";return;}if(!confirm("Attach this image? It will be sent to the AI provider when you send your message."))return;window.dispatchEvent(new CustomEvent("kenji:image-read",{detail:file}));return;}if(!/\.(txt|md|json|csv|js|ts|html|css|py|xml|yaml|yml)$/i.test(file.name)||file.size>8192){status.textContent="Choose a supported text file under 8 KB.";return;}try{const content=await file.text();if(content.includes("\u0000"))throw Error("Not a text file.");if(!stillCurrent())return;const next=(input.value?input.value+"\n\n":"")+"File: "+file.name+"\n"+content;if(next.length>input.maxLength){status.textContent="File exceeds the current message limit. Choose a shorter excerpt.";return;}if(!confirm("Insert this file into your draft? Its contents will be sent to the AI provider only when you send the message."))return;if(!stillCurrent())return;input.value=next;input.dispatchEvent(new Event("input",{bubbles:true}));status.textContent="File added to draft. Review before sending."}catch{status.textContent="Unable to read this text file."}}})();</script></body></html>
+</script><style>html.workspace-embed #file-open:not([hidden]){background:transparent!important;color:#E5C58A!important;border:0!important;min-width:36px;min-height:44px;padding:4px;font-size:22px}</style><script>(()=>{if(!document.documentElement.classList.contains("workspace-embed"))return;const button=document.getElementById("file-open"),picker=document.getElementById("file-picker"),input=document.getElementById("chat-input"),status=document.getElementById("status");input.maxLength=6000;input.required=false;button.hidden=false;button.onclick=()=>picker.click();picker.onchange=async()=>{const files=Array.from(picker.files||[]);picker.value="";if(!files.length)return;const [file]=files;const context={};window.dispatchEvent(new CustomEvent("kenji:file-context",{detail:context}));if(!context.valid){status.textContent="Sign in and finish the current request first.";return;}const stillCurrent=()=>{const now={};window.dispatchEvent(new CustomEvent("kenji:file-context",{detail:now}));return now.valid&&now.epoch===context.epoch&&now.uid===context.uid&&now.project===context.project;};if(files.every(f=>["image/jpeg","image/png","image/webp"].includes(f.type))){
+ window.dispatchEvent(new CustomEvent("kenji:image-read",{detail:files}));
+ return;
+}
+if(files.length!==1){status.textContent="Select images together or import one document at a time.";return;}
+if(/\.pdf$/i.test(file.name)){try{const {extractPdfText}=await import("/assets/kenji-pdf-reader.mjs");const content=await extractPdfText(file);if(!stillCurrent())return;const next=(input.value?input.value+"\n\n":"")+"File: "+file.name+"\n"+content;if(next.length>input.maxLength)throw Error("PDF exceeds the message limit.");if(!confirm("Insert extracted PDF text into your draft? Review before sending to AI."))return;if(!stillCurrent())return;input.value=next;input.dispatchEvent(new Event("input",{bubbles:true}));status.textContent="PDF text added to draft."}catch(e){if(stillCurrent())status.textContent=e.message||"Unable to read PDF."}return;}if(/\.docx$/i.test(file.name)){try{const {extractDocxText}=await import("/assets/kenji-docx-reader.mjs");const content=await extractDocxText(file);if(!stillCurrent())return;const next=(input.value?input.value+"\n\n":"")+"File: "+file.name+"\n"+content;if(next.length>input.maxLength)throw Error("Document exceeds the message limit. Choose a shorter excerpt.");if(!confirm("Insert extracted Word text into your draft? Review it before sending to AI."))return;if(!stillCurrent())return;input.value=next;input.dispatchEvent(new Event("input",{bubbles:true}));status.textContent="Word text added to draft."}catch(e){if(stillCurrent())status.textContent=e.message||"Unable to read Word document."}return;}if(!/\.(txt|md|json|csv|js|ts|html|css|py|xml|yaml|yml)$/i.test(file.name)||file.size>8192){status.textContent="Choose a supported text file under 8 KB.";return;}try{const content=await file.text();if(content.includes("\u0000"))throw Error("Not a text file.");if(!stillCurrent())return;const next=(input.value?input.value+"\n\n":"")+"File: "+file.name+"\n"+content;if(next.length>input.maxLength){status.textContent="File exceeds the current message limit. Choose a shorter excerpt.";return;}if(!confirm("Insert this file into your draft? Its contents will be sent to the AI provider only when you send the message."))return;if(!stillCurrent())return;input.value=next;input.dispatchEvent(new Event("input",{bubbles:true}));status.textContent="File added to draft. Review before sending."}catch{status.textContent="Unable to read this text file."}}})();</script></body></html>

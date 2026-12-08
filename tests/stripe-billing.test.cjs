@@ -984,7 +984,7 @@ test('AI reply retries preserve an ID only for the same input and bound the upst
   const api = fs.readFileSync('api/generate-reply.js', 'utf8');
   // Chat-style AI & K J uses the same request UUID only when retrying the identical prompt.
   assert.match(page, /pendingRequest\.key!==key/);
-  assert.match(page, /JSON\.stringify\(\[requestPayload,"service","professional",activeProject\?\.id\]\)/);
+  assert.match(page, /JSON\.stringify\(\[requestPayload,"service","professional",activeProject\?\.id,images\]\)/);
   assert.match(page, /activeProject=selected;resetChat\(\)/);
   assert.match(api, /mode === "general" \? \{mode\} : \{\}/);
   assert.match(page, /requestId\}\)/);
@@ -1304,4 +1304,48 @@ test('personalization is private to verified accounts and can be reset',async()=
  verified=false;assert.equal((await call({action:'personalization_get'})).code,403);
  verified=true;assert.equal((await call({action:'personalization_set',instructions:''})).code,200);
  assert.equal((await call({action:'personalization_get'})).body.instructions,'');
+});
+
+test('multiple images arrive in selection order and one request debits one credit',async()=>{
+ const firstImage='data:image/jpeg;base64,/9j/2Q==';
+ const secondImage='data:image/jpeg;base64,/9j/7g==';
+ const f=aiReplyRouteFixture({visionModel:'qwen/qwen3.8-27b'});
+ let calls=0;
+ f.c.fetch=async(_url,opts)=>{
+  calls++;
+  const content=JSON.parse(opts.body).messages.at(-1).content;
+  assert.match(content[0].text,/compare/i);
+  assert.deepEqual(content.slice(1).map(part=>part.image_url.url),[firstImage,secondImage]);
+  return {ok:true,json:async()=>({choices:[{message:{content:'Both images received'}}]})};
+ };
+ const req=f.req(randomUUID());
+ Object.assign(req.body,{mode:'general',message:'',images:[firstImage,secondImage]});
+ const res=response();
+ await f.c.handler(req,res);
+ assert.equal(res.code,200);
+ assert.equal(f.db.read(billing).creditBalance,1);
+ const cached=response();
+ await f.c.handler(req,cached);
+ assert.equal(cached.body.cached,true);
+ const conflict=response();
+ await f.c.handler({...req,body:{...req.body,images:[secondImage,firstImage]}},conflict);
+ assert.equal(conflict.code,409);
+ assert.equal(calls,1);
+});
+
+test('rejects extra, invalid, and mixed legacy image attachments before spending credits',async()=>{
+ const image='data:image/jpeg;base64,/9j/2Q==';
+ const f=aiReplyRouteFixture({visionModel:'qwen/qwen3.8-27b'});
+ for(const body of [
+  {mode:'general',images:[image,image,image,image]},
+  {mode:'general',images:[image,null]},
+  {mode:'general',images:[image],image},
+  {mode:'customer',images:[image]},
+ ]){
+  const req=f.req(randomUUID());
+  const res=response();
+  await f.c.handler({...req,body:{...req.body,...body}},res);
+  assert.equal(res.code,400);
+ }
+ assert.equal(f.db.read(billing).creditBalance,2);
 });
