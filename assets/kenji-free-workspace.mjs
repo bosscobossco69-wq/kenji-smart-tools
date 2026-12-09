@@ -44,3 +44,30 @@ if(panel){panel.hidden=true;panel.style.display="none";}
 list.style.display="flex";list.style.overflowX="auto";list.style.scrollSnapType="x proximity";list.style.touchAction="pan-x pan-y";
 for(const button of list.children){button.style.flex="0 0 100px";button.style.scrollSnapAlign="start";}
 
+
+ // Keep the original accessible cards; rotate only while idle and visible.
+const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)");
+let last=0,carry=0,pausedUntil=0,held=false,hovered=false,focused=false;
+const pause=()=>{pausedUntil=performance.now()+2500;carry=0;};
+list.addEventListener("pointerdown",()=>{held=true;pause();});
+window.addEventListener("pointerup",()=>{held=false;pause();});
+window.addEventListener("pointercancel",()=>{held=false;pause();});
+list.addEventListener("pointerenter",e=>{if(e.pointerType==="mouse")hovered=true;});
+list.addEventListener("pointerleave",()=>{hovered=false;pause();});
+list.addEventListener("focusin",()=>{focused=true;});
+list.addEventListener("focusout",e=>{focused=list.contains(e.relatedTarget);pause();});
+list.addEventListener("wheel",pause,{passive:true});
+list.style.scrollSnapType="none";
+function rotate(now){
+ const elapsed=Math.min(50,now-last);last=now;
+ if(!reducedMotion.matches&&!document.hidden&&!held&&!hovered&&!focused&&now>pausedUntil&&list.clientWidth>0&&list.scrollWidth>list.clientWidth){
+  carry+=elapsed*0.025;
+  const pixels=Math.floor(carry);carry-=pixels;
+  if(pixels){const first=list.firstElementChild;const next=first?.nextElementSibling;const width=next?next.offsetLeft-first.offsetLeft:0;
+   if(width>0&&list.scrollLeft>=width){const old=list.scrollLeft;list.append(first);list.scrollLeft=Math.max(0,old-width);}
+   list.scrollLeft+=pixels;
+  }
+ }
+ requestAnimationFrame(rotate);
+}
+requestAnimationFrame(rotate);
