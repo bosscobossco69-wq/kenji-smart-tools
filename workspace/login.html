@@ -16,8 +16,21 @@ const form=document.getElementById("loginForm"),button=document.getElementById("
 let unverifiedUser=null;
 const googleButton=document.getElementById("googleButton");
 let returnTarget;
-function kenjiReturn(){try{const ai=sessionStorage.getItem("kenji-return-to-tool");if(/^\/workspace\/billing\.html#(?:plan-(?:lite|pro|pro_plus|ultra)-(?:monthly|yearly|quarterly)|pack-(?:mini|basic|pro|business))$/.test(ai||"")){sessionStorage.removeItem("kenji-return-to-tool");sessionStorage.removeItem("kenji-free-return");return ai;}if(ai==="/workspace/?mode=ai"||ai==="/workspace/"||ai==="/ai-customer-reply.html"){sessionStorage.removeItem("kenji-return-to-tool");sessionStorage.removeItem("kenji-free-return");return "/workspace/?mode=ai";}const p=sessionStorage.getItem("kenji-free-return");if(p&&/^\/workspace\/\?mode=free(?:#[a-z-]+)?$/.test(p)){sessionStorage.removeItem("kenji-free-return");return p;}}catch{}return "/workspace/account.html";}
-function freeReturn(){if(returnTarget)return returnTarget;const direct=kenjiReturn();if(direct!=="/workspace/account.html")return returnTarget=direct;try{const p=sessionStorage.getItem("kenji-free-return");sessionStorage.removeItem("kenji-free-return");if(p&&(/^\/workspace\/\?mode=free(?:#[a-z-]+)?$/.test(p)||/^\/(?:browser-tools|age-calculator|case-converter|json-formatter|password-generator|percentage-calculator|tip-calculator|unit-converter|word-counter)\.html(?:[?#]|$)/.test(p)))return returnTarget=p;}catch{}return returnTarget="/workspace/account.html";}
+function freeReturn(){
+ if(returnTarget)return returnTarget;
+ const fallback="/workspace/account.html";
+ try{
+  const ai=sessionStorage.getItem("kenji-return-to-tool");
+  const free=sessionStorage.getItem("kenji-free-return");
+  const allowedBilling=/^\/workspace\/billing\.html#(?:plan-(?:lite|pro|pro_plus|ultra)-(?:monthly|yearly|quarterly)|pack-(?:mini|basic|pro|business))$/;
+  const allowedFree=/^\/workspace\/\?mode=free(?:#[a-z-]+)?$/;
+  const allowedLegacy=/^\/(?:browser-tools|age-calculator|case-converter|json-formatter|password-generator|percentage-calculator|tip-calculator|unit-converter|word-counter)\.html(?:[?#][^\r\n]*)?$/;
+  returnTarget=allowedBilling.test(ai||"")?ai:["/workspace/?mode=ai","/workspace/","/ai-customer-reply.html"].includes(ai)?"/workspace/?mode=ai":allowedFree.test(free||"")||allowedLegacy.test(free||"")?free:fallback;
+  sessionStorage.removeItem("kenji-return-to-tool");
+  sessionStorage.removeItem("kenji-free-return");
+ }catch{returnTarget=fallback;}
+ return returnTarget;
+}
 await authReady;
 onAuthStateChanged(auth,user=>{
  if(document.getElementById("loginForm").inert)return;
