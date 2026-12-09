@@ -216,7 +216,7 @@ export default async function handler(req, res) {
     if (interval === "quarterly" && (!["production", "preview"].includes(process.env.VERCEL_ENV) || process.env.STRIPE_QUARTERLY_ENABLED !== "true")) {
       return res.status(503).json({ error: "Quarterly subscriptions are not available yet." });
     }
-    if (interval === "halfyear" && (process.env.VERCEL_ENV !== "preview" || process.env.STRIPE_HALFYEAR_ENABLED !== "true")) {
+    if (interval === "halfyear" && (process.env.VERCEL_ENV !== "preview" || (body.action !== "paid_welcome_quote" && process.env.STRIPE_HALFYEAR_ENABLED !== "true"))) {
       return res.status(503).json({error:"Six-month subscriptions are not available yet."});
     }
     const priceEnv = PLAN_PRICE_ENV[planId][interval];
@@ -242,6 +242,7 @@ export default async function handler(req, res) {
       }
       const amounts = welcomeAmounts(price.unit_amount);
       if (body.action === "paid_welcome_quote") {
+        if (!amounts) return res.status(409).json({error:"Invalid welcome offer price."});
         return res.status(200).json({...amounts,checkoutAvailable:false,eligibilityConfirmed:false});
       }
       return res.status(503).json({error:"Paid welcome checkout is not enabled."});
