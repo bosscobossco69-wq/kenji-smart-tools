@@ -32,3 +32,15 @@ test("sitemap has no duplicate URLs and robots advertises it",()=>{
  assert.equal(new Set(urls).size,urls.length);
  assert.ok(read("robots.txt").includes("Sitemap: https://kenjismarttools.com/sitemap.xml"));
 });
+
+test("new tools redirect only the legacy production host",()=>{
+ const config=JSON.parse(read("vercel.json"));
+ for(const slug of tools.slice(0,4)){
+ const source="/"+slug+".html";
+ const rules=config.redirects.filter(r=>r.source===source);
+ assert.equal(rules.length,1);
+ assert.equal(rules[0].destination,"https://kenjismarttools.com"+source);
+ assert.equal(rules[0].permanent,true);
+ assert.deepEqual(rules[0].has,[{type:"host",value:"kenji-smart-tools.vercel.app"}]);
+ }
+});
