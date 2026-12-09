@@ -69,13 +69,13 @@ html body .account-action{display:inline-block;margin-top:12px;color:#f4f7f8!imp
 }
 </style>
 <style>html body.account-page :is([data-private-account], #guestAccount, #accountGreeting)[hidden]{display:none!important}</style>
-</head>
+<style id="compact-account">html body.account-page main{max-width:680px!important;margin:18px auto!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important}html body.account-page main h1{font:700 24px/1.3 system-ui!important;margin:0 0 12px!important}html body.account-page main .grid{display:grid;grid-template-columns:1fr!important;gap:10px!important;margin:12px 0!important}html body.account-page main .grid>article.card{padding:14px!important;border-radius:14px!important}html body.account-page main .grid>article.card h2{font:650 16px/1.4 system-ui!important}html body.account-page #notice{font-size:13px!important;padding:8px 12px!important;margin:8px 0!important}html body.account-page .account-settings-link{margin-left:auto;color:#e5c58a!important;font-size:23px;line-height:44px;text-align:center;width:44px}html body.account-page .account-row{display:flex;align-items:center;gap:12px;color:#f4f7f8!important}html body.account-page .account-row small{display:block;color:#b8cdd1}html body.account-page .account-row .arrow{margin-left:auto}html body.account-page .kenji-unified-dock a{white-space:nowrap!important;font-size:clamp(9px,2.8vw,11px)!important} @media(max-width:760px){html body.account-page header.top[data-kenji-header]{grid-template-columns:44px minmax(0,1fr) 44px!important}html body.account-page header.top>.brand{justify-content:flex-start!important}html body.account-page header.top>.brand img{width:155px!important}html body.account-page header.top>.account-settings-link{grid-column:3;grid-row:1}}</style></head>
 <body class="account-page">
-<header class="top" data-kenji-header data-header-row><div class="kenji-header-menu" data-header-menu><button type="button" class="kenji-menu-toggle" data-menu-toggle data-menu-close-on-link aria-label="Open menu" aria-expanded="false" aria-controls="kenji-mobile-links">☰</button><div role="navigation" class="kenji-menu-links" data-header-popover id="kenji-mobile-links" hidden aria-label="Main menu"><a href="/">Home</a><a href="/workspace/">Workspace</a><a href="/workspace/billing.html">Membership</a><a href="/workspace/account.html">Account</a><a id="mobileSessionAction" href="/workspace/login.html" style="border-top:1px solid #476f98">Sign in</a></div></div><a class="brand" data-header-brand href="/workspace/" aria-label="KenJi SMART TOOLS"><img src="/assets/kenji-brand.png.png" alt="KenJi SMART TOOLS" width="208" height="69" style="display:block;width:208px;max-width:100%;height:auto;object-fit:contain"></a><nav data-header-desktop><a href="/workspace/">Workspace home</a></nav></header>
+<header class="top" data-kenji-header data-header-row><div class="kenji-header-menu" data-header-menu><button type="button" class="kenji-menu-toggle" data-menu-toggle data-menu-close-on-link aria-label="Open menu" aria-expanded="false" aria-controls="kenji-mobile-links">☰</button><div role="navigation" class="kenji-menu-links" data-header-popover id="kenji-mobile-links" hidden aria-label="Main menu"><a href="/">Home</a><a href="/workspace/">Workspace</a><a href="/workspace/billing.html">Membership</a><a href="/workspace/account.html">Account</a><a id="mobileSessionAction" href="/workspace/login.html" style="border-top:1px solid #476f98">Sign in</a></div></div><a class="brand" data-header-brand href="/workspace/" aria-label="KenJi SMART TOOLS"><img src="/assets/kenji-brand.png.png" alt="KenJi SMART TOOLS" width="208" height="69" style="display:block;width:208px;max-width:100%;height:auto;object-fit:contain"></a><a class="account-settings-link" id="settingsLink" href="/workspace/login.html" aria-label="Account settings">⚙</a><nav data-header-desktop><a href="/workspace/">Workspace home</a></nav></header>
 <main>
-<div class="eyebrow">Account dashboard</div>
+
 <h1>Account<span id="accountGreeting" hidden> · <span id="name"></span></span></h1>
-<p class="muted">Your account details and security settings.</p>
+
 <div id="notice" role="status" aria-live="polite">Loading your secure account session…</div>
 <section class="grid" data-private-account hidden>
 <article class="card"><h2>Account email</h2><div class="value" id="email">Checking…</div></article>
@@ -83,7 +83,7 @@ html body .account-action{display:inline-block;margin-top:12px;color:#f4f7f8!imp
 <article class="card"><h2>Workspace plan</h2><div class="value" id="planStatus">Checking…</div><p class="muted" id="planNote">Checking your subscription status.</p><a class="account-action" href="/workspace/billing.html">Manage membership</a></article>
 <article class="card"><h2>AI Credits</h2><div class="value" id="creditBalance">Loading…</div><p class="muted">Available Credits in your Workspace account.</p><p class="muted" id="trialCreditNote" hidden></p><p class="muted" id="signupCreditNote" hidden></p><a class="account-action" href="/workspace/billing.html#credits-title">View credit packs</a></article>
 </section>
-<section class="grid" data-private-account hidden>
+<section class="grid" id="accountSettings" data-private-account hidden>
 <article class="card"><h2>Profile</h2><label for="displayName">Display name</label><p><input id="displayName" maxlength="80" style="width:100%;padding:11px;border-radius:9px;border:1px solid #405875;background:#091526;color:white"></p><button id="save" type="button">Save name</button></article>
 <article class="card"><h2>Email preferences</h2>
 <details class="kenji-info"><summary>ⓘ Email preferences</summary><div><p class="muted">Optional product news and promotions. You can decline without affecting account access, paid Credits or essential receipts.</p></div></details>
@@ -93,10 +93,10 @@ html body .account-action{display:inline-block;margin-top:12px;color:#f4f7f8!imp
 <article class="card"><h2>Security</h2><p class="muted">Send a password reset email to your account address.</p><p><button class="secondary" id="reset" type="button">Send password reset</button></p><button class="secondary" id="logout" type="button">Sign out</button></article>
 </section>
 <section id="guestAccount" class="grid" aria-label="Guest account" hidden>
-<article class="card"><h2>Continue with an account</h2><p class="muted">Sign in to access your AI Credits, subscription and settings.</p><a class="button" href="/workspace/login.html">Sign in</a></article>
-<article class="card"><h2>Free access</h2><p class="muted">Use the free tools as a guest or explore membership options.</p><a class="account-action" href="/workspace/?mode=free">Open free tools</a> · <a class="account-action" href="/workspace/billing.html">View plans</a></article>
+<article class="card"><a class="account-row" href="/workspace/login.html"><span aria-hidden="true" style="font-size:30px;color:#e5c58a">◎</span><span><strong>Sign in</strong><small>Sign in or create an account</small></span><span class="arrow">›</span></a></article>
+<article class="card"><div class="account-row"><strong>Free User</strong><a class="button arrow" href="/workspace/billing.html">♔ Upgrade</a></div><a class="account-action" href="/workspace/?mode=free">Open free tools</a></article>
 </section>
-<footer>KENJI AI Workspace · Account and security</footer>
+<section class="grid" aria-label="Work insights"><h2 style="font:650 18px system-ui;margin:8px 0">Work Insights</h2><article class="card"><h2>Tasks completed</h2><p class="muted">Statistics unavailable</p></article><article class="card"><h2>AI Credits used</h2><p class="muted">Statistics unavailable</p></article><article class="card"><h2>Words processed</h2><p class="muted">Statistics unavailable</p></article></section><footer>KENJI AI Workspace · Account and security</footer>
 </main>
 <script type="module">
 const el=id=>document.getElementById(id);
@@ -112,8 +112,11 @@ const notice=(message,isError=false)=>{el("notice").textContent=message;el("noti
 
    const verified=Boolean(user?.emailVerified);
    el("guestAccount").hidden=verified;
+   el("settingsLink").href=verified?"#accountSettings":"/workspace/login.html";
    el("accountGreeting").hidden=!verified;
    for(const section of document.querySelectorAll("[data-private-account]"))section.hidden=!verified;
+   el("accountSettings").hidden=true;
+   el("settingsLink").onclick=verified?event=>{event.preventDefault();el("accountSettings").hidden=!el("accountSettings").hidden;if(!el("accountSettings").hidden)el("accountSettings").scrollIntoView({block:"start"});}:null;
    if(!user){
     for(const id of ["name","email","verified","creditBalance","planStatus","planNote","trialCreditNote","signupCreditNote","marketingStatus"])el(id).textContent="";
     el("displayName").value="";
