@@ -4,7 +4,9 @@ function visitor(){
 }
 export async function recordTraffic(kind,tool){
  const id=visitor();if(!id)return;
- try{await fetch("/api/public-traffic",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({kind,visitor:id,...(tool?{tool}:{})}),keepalive:true});}catch{}
+ const key="kenji-traffic-sent:"+day+":"+kind+":"+(tool||"");
+ try{if(sessionStorage.getItem(key))return;}catch{}
+ try{const response=await fetch("/api/public-traffic",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({kind,visitor:id,...(tool?{tool}:{})}),keepalive:true});if(response.ok){try{sessionStorage.setItem(key,"1");}catch{}}}catch{}
 }
 if(window.top===window){recordTraffic("visit");const tool=new URLSearchParams(location.search).get("tool");if(location.pathname==="/workspace/free-tool.html"&&tool)recordTraffic("tool_open",tool);}
 const host=document.querySelector("#public-traffic");
