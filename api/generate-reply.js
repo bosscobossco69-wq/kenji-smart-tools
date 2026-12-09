@@ -296,7 +296,7 @@ async function refundCredits(db, uid, requestId, reason, leaseToken) {
   });
 }
 
-async function completeCredits(db, uid, requestId, hash, reply, leaseToken) {
+async function completeCredits(db, uid, requestId, hash, reply, leaseToken, usageCategory = "unknown") {
   const userRef = db.collection("users").doc(uid);
   const ledgerRef = userRef.collection("creditLedger").doc(requestId);
   const cacheRef = userRef.collection("aiReplyCache").doc(requestId);
@@ -314,6 +314,7 @@ async function completeCredits(db, uid, requestId, hash, reply, leaseToken) {
     });
     tx.set(ledgerRef, {
       status: "completed",
+      usageCategory: ["customer_reply","copywriting","code","auto","telegram"].includes(usageCategory) ? usageCategory : "unknown",
       outputWordCount: Array.from(new Intl.Segmenter(undefined,{granularity:"word"}).segment(reply)).filter(part=>part.isWordLike).length,
       completedAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
@@ -402,7 +403,7 @@ async function handleTelegramPilot(req, res) {
     const reply = await generateTelegramReply(apiKey, msg.text, fetch, process.env.GROQ_MODEL || "openai/gpt-oss-20b");
     await markTelegramDeliveryAttempt(services.db, uid, msg.requestId, leaseToken);
     await postTelegramMessage(config.token, msg.chatId, reply);
-    await completeCredits(services.db, uid, msg.requestId, hash, reply, leaseToken);
+    await completeCredits(services.db, uid, msg.requestId, hash, reply, leaseToken, "telegram");
     reserved = false;
     return res.status(200).json({ ok: true });
   } catch {
@@ -652,7 +653,7 @@ export default async function handler(req, res) {
       });
     }
 
-    await completeCredits(services.db, uid, requestId, hash, reply, reservationToken);
+    await completeCredits(services.db, uid, requestId, hash, reply, reservationToken, mode === "customer" ? "customer_reply" : task === "auto" ? inferWorkspaceTask(message) : task);
     reserved = false;
     return res.status(200).json({ reply, creditCost: CREDIT_COST });
   } catch (error) {
