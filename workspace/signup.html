@@ -60,7 +60,12 @@ googleButton.addEventListener("click",async()=>{
   await reload(credential.user);
   if(!credential.user.email||!credential.user.emailVerified){await signOut(auth);showMessage("Google did not return a verified email address. If you already registered with email and password, sign in using those details. Do not create another account. If you use Google, try the correct Google account or contact support.",true);return;}
   track("Signup Google Authenticated");
-  location.replace(freeReturn());
+  const destination=freeReturn();
+  const {getAdditionalUserInfo}=await import("https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js");
+  if(getAdditionalUserInfo(credential)?.isNewUser){
+    try{sessionStorage.setItem("smart-tools-membership-return",destination);}catch{}
+    location.replace("/workspace/membership-intro.html");
+  }else location.replace(destination);
  }catch(error){if(error?.code==="auth/account-exists-with-different-credential"){showMessage("Google did not return a verified email address. If you already registered with email and password, sign in using those details. Do not create another account. If you use Google, try the correct Google account or contact support.",true);}else{showMessage(friendlyAuthError(error),true);}}
  finally{googleButton.disabled=false;googleButton.removeAttribute("aria-busy");}
 });
