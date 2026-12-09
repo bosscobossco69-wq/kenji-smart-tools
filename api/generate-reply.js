@@ -238,7 +238,12 @@ async function reserveCredits(db, uid, requestId, hash, telegram = false, member
 
     const current = billingSnap.exists ? Number(billingSnap.data()?.creditBalance ?? 0) : 0;
     const balance = Number.isFinite(current) && current >= 0 ? Math.floor(current) : 0;
-    const debit = allocateDebit({...billingSnap.data(), creditBalance: balance}, requestedCost, nowMs);
+    const totalAvailable = balance + availableTrial(billingSnap.data(), nowMs);
+    // Dynamic requests can use a smaller reservation when the balance is low.
+    // The actual charge remains bounded by the reserved amount.
+    const reservationCost = pricingSnapshot && totalAvailable >= pricingSnapshot.policy.minimumCredits
+      ? Math.min(requestedCost, totalAvailable) : requestedCost;
+    const debit = allocateDebit({...billingSnap.data(), creditBalance: balance}, reservationCost, nowMs);
     if (!debit) {
       // Deduplicate even the free insufficient-Credits notice, without adding
       // a financial ledger entry or changing the balance.
@@ -255,7 +260,7 @@ async function reserveCredits(db, uid, requestId, hash, telegram = false, member
     }, { merge: true });
     tx.set(ledgerRef, {
       type: "ai_reply_usage",
-      credits: -requestedCost,
+      credits: -reservationCost,
       pricingSnapshot: pricingSnapshot || FieldValue.delete(),
       creditAllocation: debit,
       requestHash: hash,
@@ -269,7 +274,7 @@ async function reserveCredits(db, uid, requestId, hash, telegram = false, member
       refundedAt: FieldValue.delete()
     }, { merge: true });
     if (cacheSnap.exists) tx.delete(cacheRef);
-    return { reserved: true, balance: balance + availableTrial(billingSnap.data(), nowMs) - requestedCost, leaseToken, reservedCost: requestedCost, pricingSnapshot };
+    return { reserved: true, balance: balance + availableTrial(billingSnap.data(), nowMs) - reservationCost, leaseToken, reservedCost: reservationCost, pricingSnapshot };
   });
 }
 
