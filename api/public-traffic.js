@@ -23,6 +23,8 @@ export default async function handler(req,res){
  if(req.headers.origin!=="https://"+req.headers.host)return res.status(403).end();
  const event=validateTrafficEvent(req.body);
  if(!event)return res.status(400).end();
+ if(req.headers["content-type"]?.split(";")[0]!=="application/json")return res.status(415).end();
+ if(req.headers["sec-fetch-site"]&&req.headers["sec-fetch-site"]!=="same-origin")return res.status(403).end();
  const col=collection(),date=new Date().toISOString().slice(0,10);
  const key=createHash("sha256").update(date+":"+event.visitor+":"+event.kind+":"+(event.tool||"")).digest("hex");
  const day=col.doc(date),total=col.doc("total"),marker=day.collection("dedup").doc(key);
