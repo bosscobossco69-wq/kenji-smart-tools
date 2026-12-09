@@ -21,17 +21,18 @@ function kenjiReturn(){
  return returnTarget;
 }
 </script><script type="module">
-import {auth,authReady,onAuthStateChanged,signInWithEmailAndPassword,sendEmailVerification,signOut,reload,GoogleAuthProvider,signInWithPopup,friendlyAuthError as originalAuthError} from "./firebase-auth.js";
+import {auth,authReady,onAuthStateChanged,signInWithEmailAndPassword,sendEmailVerification,signOut,reload,GoogleAuthProvider,signInWithPopup,linkExistingGoogle,friendlyAuthError as originalAuthError} from "./firebase-auth.js";
 function membershipDestination(user){const destination=kenjiReturn();try{if(user?.emailVerified&&localStorage.getItem("smart-tools-new-email-uid")===user.uid){localStorage.removeItem("smart-tools-new-email-uid");sessionStorage.setItem("smart-tools-membership-return",destination);return "/workspace/membership-intro.zh-CN.html";}}catch{}return destination;}
 
 const localizedErrors={"auth/invalid-credential":"邮箱或密码不正确。","auth/user-not-found":"邮箱或密码不正确。","auth/wrong-password":"邮箱或密码不正确。","auth/missing-password":"邮箱或密码不正确。","auth/email-already-in-use":"该邮箱可能已有账户，请登录或重置密码。","auth/invalid-email":"请输入有效邮箱。","auth/weak-password":"密码至少需要 6 个字符。","auth/too-many-requests":"请求过多，请稍后重试。","auth/network-request-failed":"网络错误，请检查连接。","auth/popup-closed-by-user":"Google 登录窗口已关闭，请重试。","auth/cancelled-popup-request":"Google 登录窗口已关闭，请重试。","auth/popup-blocked":"浏览器阻止了弹窗，请允许弹窗或使用 Safari、Chrome。","auth/operation-not-allowed":"当前登录方式或域名未获授权，请联系支持。","auth/unauthorized-domain":"当前登录方式或域名未获授权，请联系支持。","auth/unauthorized-continue-uri":"当前登录方式或域名未获授权，请联系支持。","auth/user-disabled":"此账户已停用，请联系支持。","auth/account-exists-with-different-credential":"此邮箱已有其他登录方式，请使用原登录方式。"};
 function friendlyAuthError(error){return localizedErrors[error?.code] || "操作未完成，请重试。";}
 
 const form=document.getElementById("loginForm"),button=document.getElementById("submitButton"),message=document.getElementById("formMessage"),resend=document.getElementById("resendButton");
-let unverifiedUser=null;
+let unverifiedUser=null, pendingGoogle=null, signingIn=false;
 const googleButton=document.getElementById("googleButton");
 await authReady;
 onAuthStateChanged(auth,user=>{
+ if(signingIn)return;
  if(user && user.emailVerified){
   message.textContent="你已登录，正在打开账户…";
   message.hidden=false;
@@ -40,7 +41,7 @@ onAuthStateChanged(auth,user=>{
 });
 function showMessage(text,isError=false){message.textContent=text;message.hidden=false;message.classList.toggle("error",isError);}
 form.addEventListener("submit",async event=>{
- event.preventDefault();button.disabled=true;button.textContent="正在登录…";resend.hidden=true;message.hidden=true;unverifiedUser=null;
+ event.preventDefault();signingIn=true;googleButton.disabled=true;button.disabled=true;button.textContent="正在登录…";resend.hidden=true;message.hidden=true;unverifiedUser=null;
  try{
   await authReady;
   const email=document.getElementById("email").value.trim();
@@ -52,20 +53,21 @@ form.addEventListener("submit",async event=>{
    showMessage("请先验证邮箱。检查收件箱，或重新请求验证邮件。",true);
    resend.hidden=false;return;
   }
+  if(pendingGoogle){const pending=pendingGoogle;pendingGoogle=null;try{await linkExistingGoogle(credential.user,pending);}catch(error){await signOut(auth);throw error;}}
   location.replace(membershipDestination(credential.user));
  }catch(error){showMessage(friendlyAuthError(error),true);}
- finally{button.disabled=false;button.textContent="登录";}
+ finally{signingIn=false;googleButton.disabled=false;button.disabled=false;button.textContent="登录";}
 });
 googleButton.addEventListener("click",async()=>{
- googleButton.disabled=true;googleButton.setAttribute("aria-busy","true");showMessage("正在打开 Google 安全登录…");
+ pendingGoogle=null;signingIn=true;button.disabled=true;googleButton.disabled=true;googleButton.setAttribute("aria-busy","true");showMessage("正在打开 Google 安全登录…");
  try{
   await authReady;
   const credential=await signInWithPopup(auth,new GoogleAuthProvider());
   await reload(credential.user);
   if(!credential.user.email||!credential.user.emailVerified){await signOut(auth);showMessage("Google 未返回已验证的邮箱。如果你已使用邮箱和密码注册，请使用原来的邮箱和密码登录，不要重复注册。如果你使用 Google 注册，请确认选择正确的 Google 账户或联系客服。",true);return;}
   location.assign("/workspace/account.html");
- }catch(error){if(error?.code==="auth/account-exists-with-different-credential"){showMessage("Google 未返回已验证的邮箱。如果你已使用邮箱和密码注册，请使用原来的邮箱和密码登录，不要重复注册。如果你使用 Google 注册，请确认选择正确的 Google 账户或联系客服。",true);}else{showMessage(friendlyAuthError(error),true);}}
- finally{googleButton.disabled=false;googleButton.removeAttribute("aria-busy");}
+ }catch(error){if(error?.code==="auth/account-exists-with-different-credential"){const credential=GoogleAuthProvider.credentialFromError(error),email=error.customData?.email;if(credential&&email){pendingGoogle={credential,email};document.getElementById("email").value=email;showMessage("请使用原账户密码登录一次，以安全关联 Google。",true);document.getElementById("emailEntry")?.click();document.getElementById("password")?.focus();}else{showMessage(friendlyAuthError(error),true);}}else{showMessage(friendlyAuthError(error),true);}}
+ finally{signingIn=false;button.disabled=false;googleButton.disabled=false;googleButton.removeAttribute("aria-busy");}
 });
 resend.addEventListener("click",async()=>{
  const email=document.getElementById("email").value.trim(),password=document.getElementById("password").value;
