@@ -7,4 +7,4 @@ const params=new URLSearchParams(location.search),tool=freeTools.find(t=>t.id===
 const zh=params.get("lang")==="zh-CN";
 if(zh){document.documentElement.lang="zh-CN";document.getElementById("back").setAttribute("aria-label","返回免费工具");document.getElementById("back").href="/workspace/?mode=free&lang=zh-CN";}
 if(tool){const names={qr:"二维码生成器",whatsapp:"WhatsApp 链接生成器",invoice:"发票生成器",image:"图片尺寸调整","word-counter":"字数统计","case-converter":"大小写转换","json-formatter":"JSON 格式化","password-generator":"密码生成器","percentage-calculator":"百分比计算器","tip-calculator":"小费计算器","age-calculator":"年龄计算器","unit-converter":"单位转换器"};const title=zh?names[tool.id]:tool.title;document.getElementById("title").textContent=title;document.title=title+" | KENJI Smart Tools";frame.title=title;const url=new URL(tool.href,location.origin);url.searchParams.set("workspace","1");frame.src=url.pathname+url.search+url.hash;frame.hidden=false;}else{status.textContent=zh?"请选择有效的免费工具。":"Please select a valid free tool.";status.hidden=false;}
-</script></body></html>
+</script><script type="module" src="/assets/kenji-public-traffic.mjs"></script></body></html>
