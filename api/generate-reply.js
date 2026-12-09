@@ -305,7 +305,7 @@ async function refundCredits(db, uid, requestId, reason, leaseToken) {
   });
 }
 
-async function completeCredits(db, uid, requestId, hash, reply, leaseToken, usageCategory = "unknown") {
+async function completeCredits(db, uid, requestId, hash, reply, leaseToken, usageCategory = "unknown", providerUsage = null) {
   const userRef = db.collection("users").doc(uid);
   const ledgerRef = userRef.collection("creditLedger").doc(requestId);
   const cacheRef = userRef.collection("aiReplyCache").doc(requestId);
@@ -324,6 +324,7 @@ async function completeCredits(db, uid, requestId, hash, reply, leaseToken, usag
     tx.set(ledgerRef, {
       status: "completed",
       usageCategory: ["customer_reply","copywriting","code","auto","telegram"].includes(usageCategory) ? usageCategory : "unknown",
+      ...(providerUsage ? { providerUsage } : {}),
       outputWordCount: Array.from(new Intl.Segmenter(undefined,{granularity:"word"}).segment(reply)).filter(part=>part.isWordLike).length,
       completedAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
@@ -661,7 +662,12 @@ export default async function handler(req, res) {
       });
     }
 
-    await completeCredits(services.db, uid, requestId, hash, reply, reservationToken, mode === "customer" ? "customer_reply" : task === "auto" ? inferWorkspaceTask(message) : task);
+    const rawUsage = data.usage;
+    const validCount = n => Number.isSafeInteger(n) && n >= 0;
+    const providerUsage = rawUsage && validCount(rawUsage.prompt_tokens) && validCount(rawUsage.completion_tokens) && Number.isSafeInteger(rawUsage.prompt_tokens + rawUsage.completion_tokens)
+      ? { inputTokens: rawUsage.prompt_tokens, outputTokens: rawUsage.completion_tokens, totalTokens: rawUsage.prompt_tokens + rawUsage.completion_tokens, provider: openAiVision ? "openai" : "groq", model }
+      : null;
+    await completeCredits(services.db, uid, requestId, hash, reply, reservationToken, mode === "customer" ? "customer_reply" : task === "auto" ? inferWorkspaceTask(message) : task, providerUsage);
     reserved = false;
     return res.status(200).json({ reply, creditCost: CREDIT_COST });
   } catch (error) {
