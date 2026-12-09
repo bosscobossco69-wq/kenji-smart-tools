@@ -52,3 +52,13 @@ test("shared palettes are attached to free tools and primary site pages",()=>{
 });
 
 test("tutorial replaces duplicate links and retains all twelve direct tool cards",()=>{const home=read("index.html");assert.doesNotMatch(home,/Free tool guides and standalone calculators/);assert.equal((home.match(/class="tool-launch" data-tool=/g)||[]).length,12);assert.match(home,/id="tutorial-tv"/);assert.match(home,/src="\/assets\/smart-tutorial-player.mjs"/);const player=read("assets/smart-tutorial-player.mjs");assert.match(player,/i===17\?45000:i<12\?12000:15000/);assert.doesNotMatch(player,/\bfetch\s*\(/);assert.match(player,/Preview only/);});
+
+test("terms retains exactly one privacy link and remains indexable",()=>{
+ const page=read("terms.html");
+ assert.equal([...page.matchAll(/<a\b[^>]*href=["'](?:https:\/\/kenjismarttools\.com)?\/privacy\.html["']/gi)].length,1);
+ assert.match(page,/<h2>8\. Privacy<\/h2>\s*<p>[^<]*<a href="\/privacy\.html">Privacy Policy<\/a>/);
+ assert.match(page,/<a href="\/">Back to KENJI Smart Tools<\/a>/);
+ assert.match(page,/<meta name="robots" content="index,follow">/);
+ assert.match(page,/<link rel="canonical" href="https:\/\/kenjismarttools\.com\/terms\.html">/);
+ assert.ok(read("sitemap.xml").includes("<loc>https://kenjismarttools.com/terms.html</loc>"));
+});
