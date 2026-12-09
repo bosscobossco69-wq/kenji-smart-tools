@@ -3,6 +3,7 @@ import {
   getAuth,
   GoogleAuthProvider,
   signInWithPopup,
+  linkWithCredential,
   createUserWithEmailAndPassword,
   updateProfile,
   sendEmailVerification as firebaseSendEmailVerification,
@@ -37,6 +38,15 @@ export {
   onAuthStateChanged,
   reload
 };
+
+// Link only after the existing account has been authenticated and verified.
+export async function linkExistingGoogle(user, pending) {
+  if (!pending || !user?.emailVerified || auth.currentUser?.uid !== user.uid ||
+      !pending.email || user.email?.toLowerCase() !== pending.email.toLowerCase()) {
+    throw Object.assign(new Error("Account verification required"), {code:"auth/invalid-credential"});
+  }
+  return linkWithCredential(user, pending.credential);
+}
 
 export function friendlyAuthError(error) {
   const code = error?.code || "";
