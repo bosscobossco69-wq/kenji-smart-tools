@@ -610,7 +610,11 @@ export default async function handler(req, res) {
         if (!Number.isSafeInteger(cap) || cap < 1 || cap > 1000 ||
             quoteUsageCredits({inputTokens:0,outputTokens:0},rate,policy) === null ||
             policy.minimumCredits > cap) throw new Error("Invalid pricing configuration");
-        pricingSnapshot = {rate,policy};
+        // Vision requires a separately verified per-image input budget.
+        const imageInputTokens = image ? rate.imageInputTokens : 0;
+        if (image && (!Number.isSafeInteger(imageInputTokens) || imageInputTokens < 1 ||
+            !Number.isSafeInteger(imageInputTokens * images.length))) throw new Error("Missing vision budget");
+        pricingSnapshot = {rate,policy,imageInputTokens};
         requestedCost = cap;
       } catch {
         return res.status(503).json({error:"Dynamic credit pricing is not configured. No Credits used."});
@@ -638,10 +642,14 @@ export default async function handler(req, res) {
             }
           ];
     let outputLimit = mode === "general" ? taskSettings.maxTokens : 220;
-    if (reservation.pricingSnapshot && !image) {
+    if (reservation.pricingSnapshot) {
       // UTF-8 byte count plus framing allowance is a conservative estimate,
       // not an exact model tokenizer. Includes system instructions and history.
-      const inputEstimate = Buffer.byteLength(JSON.stringify(providerMessages),"utf8") + 128;
+      const textMessages = providerMessages.map(m => ({...m,content:Array.isArray(m.content)
+        ? m.content.filter(part=>part.type==="text") : m.content}));
+      const visionBudget = image ? reservation.pricingSnapshot.imageInputTokens : 0;
+      const inputEstimate = image && (!Number.isSafeInteger(visionBudget) || visionBudget < 1)
+        ? Number.NaN : Buffer.byteLength(JSON.stringify(textMessages),"utf8") + 128 + visionBudget * images.length;
       const {rate,policy} = reservation.pricingSnapshot;
       outputLimit = affordableOutputTokens(inputEstimate, outputLimit, reservation.reservedCost, rate, policy);
       if (outputLimit < 1) {
