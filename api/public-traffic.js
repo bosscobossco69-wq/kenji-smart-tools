@@ -28,11 +28,15 @@ export default async function handler(req,res){
  const col=collection(),date=new Date().toISOString().slice(0,10);
  const key=createHash("sha256").update(date+":"+event.visitor+":"+event.kind+":"+(event.tool||"")).digest("hex");
  const day=col.doc(date),total=col.doc("total"),marker=day.collection("dedup").doc(key);
+ // Bound anonymous writes per UTC day; reject further new markers at the ceiling.
+ const ceiling=10000;
  await col.firestore.runTransaction(async tx=>{
   if((await tx.get(marker)).exists)return;
+  const current=await tx.get(day);
+  if((current.data()?.acceptedEvents||0)>=ceiling)return;
   const increment=event.kind==="visit"?{visits:FieldValue.increment(1)}:{tools:{[event.tool]:FieldValue.increment(1)}};
   tx.set(marker,{expiresAt:new Date(Date.now()+2*86400000)});
-  tx.set(day,{date,...increment},{merge:true});
+  tx.set(day,{date,...increment,acceptedEvents:FieldValue.increment(1)},{merge:true});
   tx.set(total,increment,{merge:true});
  });
  return res.status(204).end();
