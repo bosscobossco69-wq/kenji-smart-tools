@@ -11,6 +11,15 @@ function collection(){
 export default async function handler(req,res){
  res.setHeader("Cache-Control","no-store");
  try{
+ if(req.method==="GET"&&req.query?.action==="cleanup"){
+  const secret=process.env.CRON_SECRET;
+  if(!secret||req.headers.authorization!=="Bearer "+secret)return res.status(401).end();
+  const col=collection();const cutoff=new Date(Date.now()-2*86400000).toISOString().slice(0,10);
+  const days=await col.where("date","<",cutoff).orderBy("date").limit(7).get();
+  let deleted=0;
+  for(const day of days.docs){const markers=await day.ref.collection("dedup").where("expiresAt","<=",new Date()).limit(100).get();if(markers.empty)continue;const batch=col.firestore.batch();for(const marker of markers.docs)batch.delete(marker.ref);await batch.commit();deleted+=markers.size;}
+  return res.status(200).json({deleted});
+ }
  if(req.method==="GET"){
   const col=collection(),today=new Date().toISOString().slice(0,10);
   const [total,days]=await Promise.all([col.doc("total").get(),col.where("date",">=",new Date(Date.now()-29*86400000).toISOString().slice(0,10)).orderBy("date").limit(30).get()]);
