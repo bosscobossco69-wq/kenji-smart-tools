@@ -6,17 +6,17 @@ import { getAuth } from "firebase-admin/auth";
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
 
 const PLAN_PRICE_ENV = {
-  lite: { monthly: "STRIPE_PRICE_LITE_MONTHLY", yearly: "STRIPE_PRICE_LITE_YEARLY", quarterly: "STRIPE_PRICE_LITE_QUARTERLY" },
-  pro: { monthly: "STRIPE_PRICE_PRO_MONTHLY", yearly: "STRIPE_PRICE_PRO_YEARLY", quarterly: "STRIPE_PRICE_PRO_QUARTERLY" },
-  pro_plus: { monthly: "STRIPE_PRICE_PRO_PLUS_MONTHLY", yearly: "STRIPE_PRICE_PRO_PLUS_YEARLY", quarterly: "STRIPE_PRICE_PRO_PLUS_QUARTERLY" },
-  ultra: { monthly: "STRIPE_PRICE_ULTRA_MONTHLY", yearly: "STRIPE_PRICE_ULTRA_YEARLY", quarterly: "STRIPE_PRICE_ULTRA_QUARTERLY" }
+  lite: { monthly: "STRIPE_PRICE_LITE_MONTHLY", yearly: "STRIPE_PRICE_LITE_YEARLY", quarterly: "STRIPE_PRICE_LITE_QUARTERLY", halfyear: "STRIPE_PRICE_LITE_HALFYEAR" },
+  pro: { monthly: "STRIPE_PRICE_PRO_MONTHLY", yearly: "STRIPE_PRICE_PRO_YEARLY", quarterly: "STRIPE_PRICE_PRO_QUARTERLY", halfyear: "STRIPE_PRICE_PRO_HALFYEAR" },
+  pro_plus: { monthly: "STRIPE_PRICE_PRO_PLUS_MONTHLY", yearly: "STRIPE_PRICE_PRO_PLUS_YEARLY", quarterly: "STRIPE_PRICE_PRO_PLUS_QUARTERLY", halfyear: "STRIPE_PRICE_PRO_PLUS_HALFYEAR" },
+  ultra: { monthly: "STRIPE_PRICE_ULTRA_MONTHLY", yearly: "STRIPE_PRICE_ULTRA_YEARLY", quarterly: "STRIPE_PRICE_ULTRA_QUARTERLY", halfyear: "STRIPE_PRICE_ULTRA_HALFYEAR" }
 };
 
 const PLAN_PRICE_AMOUNTS = {
-  lite: { monthly: 1000, yearly: 10000, quarterly: 3000 },
-  pro: { monthly: 2000, yearly: 20000, quarterly: 6000 },
-  pro_plus: { monthly: 6000, yearly: 60000, quarterly: 18000 },
-  ultra: { monthly: 20000, yearly: 200000, quarterly: 60000 }
+  lite: { monthly: 1000, yearly: 10000, quarterly: 3000, halfyear: 5500 },
+  pro: { monthly: 2000, yearly: 20000, quarterly: 6000, halfyear: 11000 },
+  pro_plus: { monthly: 6000, yearly: 60000, quarterly: 18000, halfyear: 33000 },
+  ultra: { monthly: 20000, yearly: 200000, quarterly: 60000, halfyear: 110000 }
 };
 
 const ACTIVE_SUBSCRIPTION_STATUSES = new Set([
