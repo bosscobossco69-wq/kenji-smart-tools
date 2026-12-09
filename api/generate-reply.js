@@ -397,7 +397,7 @@ async function handleTelegramMemberLink(req,res){
 async function handleProjects(req,res) {
   res.setHeader("Cache-Control","no-store, private");
   if(req.method!=="POST" || !allowedOrigin(req.headers.origin)) return res.status(403).json({error:"Request not allowed."});
-  if(Number(req.headers["content-length"]||0)>8192)return res.status(413).json({error:"Request too large."});
+  if(Number(req.headers["content-length"]||0)>32768)return res.status(413).json({error:"Request too large."});
   const token=req.headers.authorization;
   if(typeof token!=="string"||!token.startsWith("Bearer ")||token.length>8199)return res.status(401).json({error:"Sign in required."});
   let services,user;
