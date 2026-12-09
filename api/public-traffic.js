@@ -1,0 +1,38 @@
+import {createHash} from "node:crypto";
+import {cert,getApps,initializeApp} from "firebase-admin/app";
+import {getFirestore,FieldValue} from "firebase-admin/firestore";
+import {validateTrafficEvent,summarizeTraffic} from "../lib/public-traffic.mjs";
+function collection(){
+ const projectId=process.env.FIREBASE_PROJECT_ID,account=JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON||"null");
+ if(!projectId||account?.project_id!==projectId)throw Error("Unavailable");
+ const app=getApps()[0]||initializeApp({credential:cert(account),projectId});
+ return getFirestore(app).collection("traffic_"+(process.env.VERCEL_ENV==="production"?"live":"test"));
+}
+export default async function handler(req,res){
+ res.setHeader("Cache-Control","no-store");
+ try{
+ if(req.method==="GET"){
+  const col=collection(),today=new Date().toISOString().slice(0,10);
+  const [total,days]=await Promise.all([col.doc("total").get(),col.where("date",">=",new Date(Date.now()-29*86400000).toISOString().slice(0,10)).orderBy("date").limit(30).get()]);
+  const summary=summarizeTraffic(days.docs.map(d=>d.data()));
+  const all=summarizeTraffic([total.data()||{}]);
+  res.setHeader("Cache-Control","public, s-maxage=60");
+  return res.status(200).json({...summary,totals:all.totals,popular:all.popular,today:summary.trend.find(d=>d.date===today)||{date:today,visits:0,toolOpens:0},scope:"daily anonymous browser visits and tool opens since tracking began"});
+ }
+ if(req.method!=="POST")return res.status(405).end();
+ if(req.headers.origin!=="https://"+req.headers.host)return res.status(403).end();
+ const event=validateTrafficEvent(req.body);
+ if(!event)return res.status(400).end();
+ const col=collection(),date=new Date().toISOString().slice(0,10);
+ const key=createHash("sha256").update(date+":"+event.visitor+":"+event.kind+":"+(event.tool||"")).digest("hex");
+ const day=col.doc(date),total=col.doc("total"),marker=day.collection("dedup").doc(key);
+ await col.firestore.runTransaction(async tx=>{
+  if((await tx.get(marker)).exists)return;
+  const increment=event.kind==="visit"?{visits:FieldValue.increment(1)}:{tools:{[event.tool]:FieldValue.increment(1)}};
+  tx.set(marker,{expiresAt:new Date(Date.now()+2*86400000)});
+  tx.set(day,{date,...increment},{merge:true});
+  tx.set(total,increment,{merge:true});
+ });
+ return res.status(204).end();
+ }catch{return res.status(503).json({error:"Traffic statistics unavailable"});}
+}
