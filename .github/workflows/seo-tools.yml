@@ -6,6 +6,7 @@ on:
       - '**.html'
       - sitemap.xml
       - robots.txt
+      - vercel.json
       - assets/kenji-local-tools.js
       - tests/seo-tools.test.mjs
       - .github/workflows/seo-tools.yml
