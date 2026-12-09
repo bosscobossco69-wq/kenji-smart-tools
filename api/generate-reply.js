@@ -1,3 +1,4 @@
+import { settleReservedCredits } from "../lib/ai-usage-pricing.mjs";
 import { availableTrial, allocateDebit, allocateRefund } from "../lib/subscription-trial-credits.mjs";
 function refundFields(state, ledger, now) {
   const allocation = ledger.creditAllocation;
@@ -305,15 +306,29 @@ async function refundCredits(db, uid, requestId, reason, leaseToken) {
   });
 }
 
-async function completeCredits(db, uid, requestId, hash, reply, leaseToken, usageCategory = "unknown", providerUsage = null) {
+async function completeCredits(db, uid, requestId, hash, reply, leaseToken, usageCategory = "unknown", providerUsage = null, actualCost = null) {
   const userRef = db.collection("users").doc(uid);
   const ledgerRef = userRef.collection("creditLedger").doc(requestId);
   const cacheRef = userRef.collection("aiReplyCache").doc(requestId);
-  await db.runTransaction(async tx => {
+  return db.runTransaction(async tx => {
     const ledgerSnap = await tx.get(ledgerRef);
     const ledger = ledgerSnap.exists ? ledgerSnap.data() : null;
     if (!ledger || ledger.status !== "processing" || ledger.leaseToken !== leaseToken) {
       throw new Error("The AI reply reservation expired or was replaced. Please retry the request.");
+    }
+    const reservedCost = -ledger.credits;
+    const finalCost = actualCost ?? reservedCost;
+    if (!Number.isSafeInteger(finalCost) || finalCost < 1 || finalCost > reservedCost) throw new Error("Invalid final AI charge");
+    let settlement = null;
+    if (finalCost < reservedCost) {
+      settlement = settleReservedCredits(ledger.creditAllocation, finalCost);
+      if (!settlement || settlement.reserved !== reservedCost) throw new Error("Invalid reservation settlement");
+      const billingRef = userRef.collection(billingCollection()).doc("current");
+      const billingSnap = await tx.get(billingRef);
+      const refund = allocateRefund(billingSnap.data(), settlement.refund, Date.now());
+      tx.set(billingRef, {creditBalance: FieldValue.increment(refund.paid),
+        ...(refund.trial ? {trialCreditBalance: FieldValue.increment(refund.trial)} : {}),
+        updatedAt: FieldValue.serverTimestamp()}, {merge:true});
     }
     tx.set(cacheRef, {
       requestHash: hash,
@@ -323,6 +338,7 @@ async function completeCredits(db, uid, requestId, hash, reply, leaseToken, usag
     });
     tx.set(ledgerRef, {
       status: "completed",
+      ...(settlement ? {credits: -finalCost, creditAllocation: settlement.charge, reservedCredits: reservedCost} : {}),
       usageCategory: ["customer_reply","copywriting","code","auto","telegram"].includes(usageCategory) ? usageCategory : "unknown",
       ...(providerUsage ? { providerUsage } : {}),
       outputWordCount: Array.from(new Intl.Segmenter(undefined,{granularity:"word"}).segment(reply)).filter(part=>part.isWordLike).length,
@@ -332,6 +348,7 @@ async function completeCredits(db, uid, requestId, hash, reply, leaseToken, usag
       leaseExpiresAtMs: FieldValue.delete(),
       reply: FieldValue.delete()
     }, { merge: true });
+    return finalCost;
   });
 }
 
