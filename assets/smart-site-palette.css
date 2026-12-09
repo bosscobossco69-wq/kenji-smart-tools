@@ -8,3 +8,9 @@ html body.smart-site-palette.smart-site-palette :is(input,textarea)::placeholder
 html body.smart-site-palette.smart-site-palette :is(.tool-order,.badge,.tool-icon){background:#07182c!important;background-image:none!important;color:#e5c58a!important;-webkit-text-fill-color:#e5c58a!important;border-color:#34516d!important}
 html body.smart-site-palette.smart-site-palette :is(button,a,input,select,textarea):focus-visible{outline:2px solid #c6ff00!important;outline-offset:3px}
 html body.smart-site-palette.smart-site-palette button:disabled{opacity:.5!important;cursor:not-allowed!important}
+
+/* Homepage support controls, preserving selected and disabled states. */
+html body.smart-site-palette.smart-site-palette #feedback #kenji-like-panel .support-actions>button,html body.smart-site-palette.smart-site-palette #feedback #kenji-like-panel .support-actions>a{background:#102846!important;background-image:none!important;border-color:#e5c58a!important;color:#e5c58a!important;box-shadow:none!important}
+html body.smart-site-palette.smart-site-palette #feedback #kenji-like-panel .support-actions>button[aria-expanded="true"]{background:#c6ff00!important;color:#07182c!important;border-color:#c6ff00!important}
+html body.smart-site-palette.smart-site-palette #feedback #kenji-like-panel .support-actions>button[aria-expanded="true"] span{color:#07182c!important;-webkit-text-fill-color:#07182c!important}
+html body.smart-site-palette.smart-site-palette #feedback button[type=submit]{background:#c6ff00!important;background-image:none!important;color:#07182c!important;-webkit-text-fill-color:#07182c!important;border-color:#c6ff00!important}
