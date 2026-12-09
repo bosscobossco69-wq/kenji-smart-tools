@@ -1,0 +1,29 @@
+const root=document.querySelector("#tutorial-tv");
+if(root){
+const scenes=[
+["QR Code Generator","https://example.com","Generate QR code","QR code ready — download PNG"],
+["WhatsApp Link Generator","15551234567 · Hello","Create link","https://wa.me/15551234567?text=Hello"],
+["Invoice Generator","2 × USD 50","Update invoice","Total: USD 100.00"],
+["Image Resizer","1200 × 800 → 600 × 400","Resize image","600 × 400 pixels"],
+["Word Counter","Smart tools save time.","Count words","4 words · 22 characters"],
+["Case Converter","hello world","Uppercase","HELLO WORLD"],
+["JSON Formatter",'{"name":"Smart Tools"}',"Format JSON",'{\n  "name": "Smart Tools"\n}'],
+["Password Generator","Length: 16","Generate password","Example: R7!mQ2#vL9@kT4$x"],
+["Percentage Calculator","15% of 200","Calculate","30"],
+["Tip Calculator","USD 80 · 15%","Calculate tip","Tip: USD 12 · Total: USD 92"],
+["Age Calculator","2000-01-01 to 2026-01-01","Calculate age","26 years"],
+["Unit Converter","2 km → m","Convert","2,000 m"],
+["AI Reply","Customer: When will my order arrive?","Generate reply","Thanks for reaching out! Please share your order number so we can check the delivery status."],
+["AI Write","Write a short business introduction.","Generate copy","Save time with practical digital tools for your everyday business."],
+["AI Code","Create a JavaScript function to add two numbers.","Generate code","const add = (a, b) => a + b;"],
+["AI Translation","Translate Hello into Spanish.","Translate","Hola"],
+["AI Analysis","Summarize: Sales rose from 100 to 120.","Analyze","Sales increased by 20%."],
+["Membership preview","40% OFF · 300 AI Credits","Proposed $3 / 72-hour experience","Day 2: reminder email. Day 3: remaining first-period payment if not canceled. Renewal at regular price. Offer not yet available."]
+];
+const $=s=>root.querySelector(s),duration=i=>i===17?45000:i<12?12000:15000,total=scenes.reduce((n,_,i)=>n+duration(i),0);
+let elapsed=0,last=performance.now(),visible=false,paused=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const observer=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;last=performance.now()},{threshold:.2});observer.observe(root);
+function render(){let t=elapsed%total,i=0;while(t>=duration(i)){t-=duration(i++);}const [name,input,action,result]=scenes[i],p=t/duration(i);root.dataset.phase=i<12?"free":i<17?"ai":"offer";$("[data-title]").textContent=name;$("[data-step]").textContent=(i+1)+" / "+scenes.length;$("[data-input]").textContent=input.slice(0,Math.floor(input.length*Math.min(1,p*4)));$("[data-action]").textContent=action;$("[data-result]").textContent=p>.45?result.slice(0,Math.ceil(result.length*Math.min(1,(p-.45)*4))):"";$("[data-progress]").value=elapsed%total;$("[data-progress]").max=total;$("[data-cursor]").style.transform=p<.3?"translate(10px,-45px)":"translate(0,0)";$("[data-offer]").hidden=i!==17;}
+function tick(now){if(visible&&!paused&&!document.hidden)elapsed+=Math.min(now-last,100);last=now;render();requestAnimationFrame(tick);}
+$("[data-pause]").addEventListener("click",()=>{paused=!paused;$("[data-pause]").textContent=paused?"Play":"Pause";});$("[data-pause]").textContent=paused?"Play":"Pause";render();requestAnimationFrame(tick);
+}
