@@ -17,7 +17,7 @@ export default async function handler(req,res){
   const summary=summarizeTraffic(days.docs.map(d=>d.data()));
   const all=summarizeTraffic([total.data()||{}]);
   res.setHeader("Cache-Control","public, s-maxage=60");
-  return res.status(200).json({...summary,totals:all.totals,popular:all.popular,today:summary.trend.find(d=>d.date===today)||{date:today,visits:0,toolOpens:0},scope:"daily anonymous browser visits and tool opens since tracking began"});
+  return res.status(200).json({...summary,totals:all.totals,popular:all.popular,today:summary.trend.find(d=>d.date===today)||{date:today,visits:0,toolOpens:0},scope:"daily anonymous browser visits and tool opens since tracking began",dailyLimit:10000,limited:days.docs.some(d=>(d.data().acceptedEvents||0)>=10000)});
  }
  if(req.method!=="POST")return res.status(405).end();
  if(req.headers.origin!=="https://"+req.headers.host)return res.status(403).end();
