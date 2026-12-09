@@ -81,6 +81,23 @@ export default async function handler(req, res) {
     }
 
     await assertLegacyReviewed(db, user.uid);
+    if (req.method === "GET" && req.query?.action === "work_insights") {
+      const now = Date.now(), day = 86400000;
+      const start = Math.floor(now / day) * day - 29 * day;
+      const days = Array.from({length:30}, (_,i)=>({date:new Date(start+i*day).toISOString().slice(0,10),tasks:0,credits:0}));
+      const snapshot = await db.collection("users").doc(user.uid).collection("creditLedger")
+        .where("createdAt", ">=", new Date(start)).orderBy("createdAt","desc").limit(1001).get();
+      if (snapshot.size > 1000) return res.status(200).json({state:"limit_exceeded"});
+      for (const doc of snapshot.docs) {
+        const entry = doc.data();
+        if (entry.type !== "ai_reply_usage" || entry.status !== "completed" || !Number.isSafeInteger(entry.credits) || entry.credits >= 0) continue;
+        const ms = entry.createdAt?.toMillis?.();
+        const index = Math.floor((ms-start)/day);
+        if (index >= 0 && index < days.length) {days[index].tasks++;days[index].credits -= entry.credits;}
+      }
+      return res.status(200).json({state:"ok",timezone:"UTC",days});
+    }
+
     // Verify the *specific* paid Credits order for the signed-in user without adding
     // a new Serverless Function (Vercel Hobby limit). Balance alone is not a receipt.
     if (!marketingUpdate && req.query?.session_id !== undefined) {
