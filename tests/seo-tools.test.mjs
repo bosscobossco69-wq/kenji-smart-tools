@@ -62,3 +62,17 @@ test("terms retains exactly one privacy link and remains indexable",()=>{
  assert.match(page,/<link rel="canonical" href="https:\/\/kenjismarttools\.com\/terms\.html">/);
  assert.ok(read("sitemap.xml").includes("<loc>https://kenjismarttools.com/terms.html</loc>"));
 });
+
+test("all standalone tools have one compact back header and no repeated All tools link",()=>{
+ for(const slug of tools){
+ const page=read(slug+".html");
+ const headers=[...page.matchAll(/<header\b[^>]*>[\s\S]*?<\/header>/gi)];
+ assert.equal(headers.length,1,slug);
+ assert.match(headers[0][0],/class="tool-return-header"/);
+ assert.match(headers[0][0],/href="\/#all-tools"/);
+ assert.doesNotMatch(headers[0][0],/KENJI Smart Tools|AI Pricing|<nav\b/i);
+ assert.equal((page.match(/>All tools</gi)||[]).length,1,slug);
+ assert.equal((page.match(/<h1\b/gi)||[]).length,1,slug);
+ }
+ for(const slug of tools.slice(0,4))assert.doesNotMatch(read(slug+".html"),/<h3>/i);
+});
