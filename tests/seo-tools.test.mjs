@@ -50,3 +50,5 @@ test("shared palettes are attached to free tools and primary site pages",()=>{
  for(const page of ["index.html","workspace/index.html","workspace/billing.html","workspace/account.html","workspace/login.html","workspace/signup.html","workspace/login.zh-CN.html","workspace/signup.zh-CN.html","ai-customer-reply.html"])assert.match(read(page),/href="\/assets\/smart-site-palette\.css"/);
  for(const path of ["assets/smart-site-palette.css","assets/smart-tool-unified.css"])for(const color of ["#07182c","#102846","#c6ff00","#e5c58a"])assert.ok(read(path).toLowerCase().includes(color));
 });
+
+test("tutorial replaces duplicate links and retains all twelve direct tool cards",()=>{const home=read("index.html");assert.doesNotMatch(home,/Free tool guides and standalone calculators/);assert.equal((home.match(/class="tool-launch" data-tool=/g)||[]).length,12);assert.match(home,/id="tutorial-tv"/);assert.match(home,/src="\/assets\/smart-tutorial-player.mjs"/);const player=read("assets/smart-tutorial-player.mjs");assert.match(player,/i===17\?45000:i<12\?12000:15000/);assert.doesNotMatch(player,/\bfetch\s*\(/);assert.match(player,/Preview only/);});
