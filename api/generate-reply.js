@@ -314,6 +314,7 @@ async function completeCredits(db, uid, requestId, hash, reply, leaseToken) {
     });
     tx.set(ledgerRef, {
       status: "completed",
+      outputWordCount: Array.from(new Intl.Segmenter(undefined,{granularity:"word"}).segment(reply)).filter(part=>part.isWordLike).length,
       completedAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
       leaseToken: FieldValue.delete(),
