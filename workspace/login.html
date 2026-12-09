@@ -12,11 +12,11 @@ if (new URLSearchParams(location.search).get("view") === "login") {
 </script>
 <script>document.getElementById("passwordToggle").addEventListener("click",function(){const p=document.getElementById("password");const visible=p.type==="password";p.type=visible?"text":"password";this.setAttribute("aria-pressed",String(visible));this.setAttribute("aria-label",visible?"Hide password":"Show password");});</script>
 <script type="module">
-import {auth,authReady,onAuthStateChanged,signInWithEmailAndPassword,sendEmailVerification,signOut,reload,GoogleAuthProvider,signInWithPopup,friendlyAuthError} from "./firebase-auth.js";
+import {auth,authReady,onAuthStateChanged,signInWithEmailAndPassword,sendEmailVerification,signOut,reload,GoogleAuthProvider,signInWithPopup,linkExistingGoogle,friendlyAuthError} from "./firebase-auth.js";
 function membershipDestination(user){const destination=freeReturn();try{if(user?.emailVerified&&localStorage.getItem("smart-tools-new-email-uid")===user.uid){localStorage.removeItem("smart-tools-new-email-uid");sessionStorage.setItem("smart-tools-membership-return",destination);return "/workspace/membership-intro.html";}}catch{}return destination;}
 
 const form=document.getElementById("loginForm"),button=document.getElementById("submitButton"),message=document.getElementById("formMessage"),resend=document.getElementById("resendButton");
-let unverifiedUser=null;
+let unverifiedUser=null, pendingGoogle=null, signingIn=false;
 const googleButton=document.getElementById("googleButton");
 let returnTarget;
 function freeReturn(){
@@ -36,6 +36,7 @@ function freeReturn(){
 }
 await authReady;
 onAuthStateChanged(auth,user=>{
+ if(signingIn)return;
  if(document.getElementById("loginForm").inert)return;
  if(user && user.emailVerified){
   message.textContent="You are already signed in. Opening your account…";
@@ -45,7 +46,7 @@ onAuthStateChanged(auth,user=>{
 });
 function showMessage(text,isError=false){message.textContent=text;message.hidden=false;message.classList.toggle("error",isError);}
 form.addEventListener("submit",async event=>{
- event.preventDefault();button.disabled=true;button.textContent="Signing in…";resend.hidden=true;message.hidden=true;unverifiedUser=null;
+ event.preventDefault();signingIn=true;googleButton.disabled=true;button.disabled=true;button.textContent="Signing in…";resend.hidden=true;message.hidden=true;unverifiedUser=null;
  try{
   await authReady;
   const email=document.getElementById("email").value.trim();
@@ -57,12 +58,13 @@ form.addEventListener("submit",async event=>{
    showMessage("Please verify your email address before signing in. Check your inbox or request another verification email.",true);
    resend.hidden=false;return;
   }
+  if(pendingGoogle){const pending=pendingGoogle;pendingGoogle=null;try{await linkExistingGoogle(credential.user,pending);}catch(error){await signOut(auth);throw error;}}
   location.replace(membershipDestination(credential.user));
  }catch(error){showMessage(friendlyAuthError(error),true);}
- finally{button.disabled=false;button.textContent="Sign in";}
+ finally{signingIn=false;googleButton.disabled=false;button.disabled=false;button.textContent="Sign in";}
 });
 googleButton.addEventListener("click",async()=>{
- googleButton.disabled=true;googleButton.setAttribute("aria-busy","true");showMessage("Opening secure Google sign-in…");
+ pendingGoogle=null;signingIn=true;button.disabled=true;googleButton.disabled=true;googleButton.setAttribute("aria-busy","true");showMessage("Opening secure Google sign-in…");
  let stage="initialization";
  try{
   await authReady;
@@ -82,9 +84,9 @@ googleButton.addEventListener("click",async()=>{
  }catch(error){
   const raw=typeof error?.code==="string"?error.code:"";
   const code=/^auth\/[a-z0-9-]{1,80}$/.test(raw)?raw:"unknown";
-  if(error?.code==="auth/account-exists-with-different-credential"){showMessage("This email already has an account with another sign-in method. Continue with Email to access your existing account. Do not register again. [google-popup / auth/account-exists-with-different-credential]",true);document.getElementById("emailEntry")?.focus();}else{showMessage(friendlyAuthError(error)+" ["+stage+" / "+code+"]",true);}
+  if(error?.code==="auth/account-exists-with-different-credential"){const credential=GoogleAuthProvider.credentialFromError(error),email=error.customData?.email;if(credential&&email){pendingGoogle={credential,email};document.getElementById("email").value=email;showMessage("Sign in once with your existing password to securely link Google.",true);document.getElementById("emailEntry")?.click();document.getElementById("password")?.focus();}else{showMessage(friendlyAuthError(error),true);}}else{showMessage(friendlyAuthError(error)+" ["+stage+" / "+code+"]",true);}
  }
- finally{googleButton.disabled=false;googleButton.removeAttribute("aria-busy");}
+ finally{signingIn=false;button.disabled=false;googleButton.disabled=false;googleButton.removeAttribute("aria-busy");}
 });
 resend.addEventListener("click",async()=>{
  const email=document.getElementById("email").value.trim(),password=document.getElementById("password").value;
