@@ -68,21 +68,22 @@ html body .account-action{display:inline-block;margin-top:12px;color:#f4f7f8!imp
   }
 }
 </style>
+<style>html body.account-page :is([data-private-account], #guestAccount, #accountGreeting)[hidden]{display:none!important}</style>
 </head>
 <body class="account-page">
 <header class="top" data-kenji-header data-header-row><div class="kenji-header-menu" data-header-menu><button type="button" class="kenji-menu-toggle" data-menu-toggle data-menu-close-on-link aria-label="Open menu" aria-expanded="false" aria-controls="kenji-mobile-links">☰</button><div role="navigation" class="kenji-menu-links" data-header-popover id="kenji-mobile-links" hidden aria-label="Main menu"><a href="/">Home</a><a href="/workspace/">Workspace</a><a href="/workspace/billing.html">Membership</a><a href="/workspace/account.html">Account</a><a id="mobileSessionAction" href="/workspace/login.html" style="border-top:1px solid #476f98">Sign in</a></div></div><a class="brand" data-header-brand href="/workspace/" aria-label="KenJi SMART TOOLS"><img src="/assets/kenji-brand.png.png" alt="KenJi SMART TOOLS" width="208" height="69" style="display:block;width:208px;max-width:100%;height:auto;object-fit:contain"></a><nav data-header-desktop><a href="/workspace/">Workspace home</a></nav></header>
 <main>
 <div class="eyebrow">Account dashboard</div>
-<h1>Welcome, <span id="name">there</span>.</h1>
+<h1>Account<span id="accountGreeting" hidden> · <span id="name"></span></span></h1>
 <p class="muted">Your account details and security settings.</p>
 <div id="notice" role="status" aria-live="polite">Loading your secure account session…</div>
-<section class="grid">
+<section class="grid" data-private-account hidden>
 <article class="card"><h2>Account email</h2><div class="value" id="email">Checking…</div></article>
 <article class="card"><h2>Email verification</h2><div class="value" id="verified">Checking…</div></article>
 <article class="card"><h2>Workspace plan</h2><div class="value" id="planStatus">Checking…</div><p class="muted" id="planNote">Checking your subscription status.</p><a class="account-action" href="/workspace/billing.html">Manage membership</a></article>
 <article class="card"><h2>AI Credits</h2><div class="value" id="creditBalance">Loading…</div><p class="muted">Available Credits in your Workspace account.</p><p class="muted" id="trialCreditNote" hidden></p><p class="muted" id="signupCreditNote" hidden></p><a class="account-action" href="/workspace/billing.html#credits-title">View credit packs</a></article>
 </section>
-<section class="grid">
+<section class="grid" data-private-account hidden>
 <article class="card"><h2>Profile</h2><label for="displayName">Display name</label><p><input id="displayName" maxlength="80" style="width:100%;padding:11px;border-radius:9px;border:1px solid #405875;background:#091526;color:white"></p><button id="save" type="button">Save name</button></article>
 <article class="card"><h2>Email preferences</h2>
 <details class="kenji-info"><summary>ⓘ Email preferences</summary><div><p class="muted">Optional product news and promotions. You can decline without affecting account access, paid Credits or essential receipts.</p></div></details>
@@ -90,6 +91,10 @@ html body .account-action{display:inline-block;margin-top:12px;color:#f4f7f8!imp
 <p><button id="saveMarketing" class="secondary" type="button" disabled>Save email preference</button></p>
 <p class="muted" id="marketingStatus" role="status">Loading preference…</p></article>
 <article class="card"><h2>Security</h2><p class="muted">Send a password reset email to your account address.</p><p><button class="secondary" id="reset" type="button">Send password reset</button></p><button class="secondary" id="logout" type="button">Sign out</button></article>
+</section>
+<section id="guestAccount" class="grid" aria-label="Guest account" hidden>
+<article class="card"><h2>Continue with an account</h2><p class="muted">Sign in to access your AI Credits, subscription and settings.</p><a class="button" href="/workspace/login.html">Sign in</a></article>
+<article class="card"><h2>Free access</h2><p class="muted">Use the free tools as a guest or explore membership options.</p><a class="account-action" href="/workspace/?mode=free">Open free tools</a> · <a class="account-action" href="/workspace/billing.html">View plans</a></article>
 </section>
 <footer>KENJI AI Workspace · Account and security</footer>
 </main>
@@ -103,9 +108,19 @@ const notice=(message,isError=false)=>{el("notice").textContent=message;el("noti
   f.onAuthStateChanged(f.auth,user=>{
  const mobileSessionAction=document.getElementById("mobileSessionAction");
  mobileSessionAction.textContent=user?"Sign out":"Sign in";
- mobileSessionAction.onclick=user?async event=>{event.preventDefault();try{await f.signOut(f.auth);location.replace("/workspace/login.html");}catch(error){notice(f.friendlyAuthError(error),true);}}:null;
+ mobileSessionAction.onclick=user?async event=>{event.preventDefault();try{await f.signOut(f.auth);location.replace("/workspace/account.html");}catch(error){notice(f.friendlyAuthError(error),true);}}:null;
 
-   if(!user){location.replace("/workspace/login.html");return;}
+   const verified=Boolean(user?.emailVerified);
+   el("guestAccount").hidden=verified;
+   el("accountGreeting").hidden=!verified;
+   for(const section of document.querySelectorAll("[data-private-account]"))section.hidden=!verified;
+   if(!user){
+    for(const id of ["name","email","verified","creditBalance","planStatus","planNote","trialCreditNote","signupCreditNote","marketingStatus"])el(id).textContent="";
+    el("displayName").value="";
+    el("marketingConsent").checked=false;
+    notice("You’re browsing as a guest.");
+    return;
+   }
    if(!user.emailVerified){notice("Your email is not verified. Please sign in again after verifying your email.",true);return;}
    el("name").textContent=user.displayName||"there";
    el("email").textContent=user.email||"—";
@@ -122,6 +137,7 @@ const notice=(message,isError=false)=>{el("notice").textContent=message;el("noti
     const token=await user.getIdToken();
     const response=await fetch("/api/account-billing",{method:"GET",headers:{Authorization:"Bearer "+token},cache:"no-store"});
     const data=await response.json().catch(()=>({}));
+    if(f.auth.currentUser?.uid!==user.uid)return;
     if(!response.ok)throw new Error(data.error||"Could not load billing details.");
     const credits=Number(data.totalAvailableCredits ?? data.creditBalance);
     const trial=Number(data.trialCreditBalance || 0);
@@ -192,7 +208,7 @@ const notice=(message,isError=false)=>{el("notice").textContent=message;el("noti
    try{await f.sendPasswordResetEmail(f.auth,user.email,{url:location.origin+"/workspace/login.html",handleCodeInApp:false});notice("Password reset email sent. Please check your inbox and spam folder.");}
    catch(e){notice(f.friendlyAuthError(e),true);}
   });
-  el("logout").addEventListener("click",async()=>{try{await f.signOut(f.auth);location.replace("/workspace/login.html");}catch(e){notice(f.friendlyAuthError(e),true);}});
+  el("logout").addEventListener("click",async()=>{try{await f.signOut(f.auth);location.replace("/workspace/account.html");}catch(e){notice(f.friendlyAuthError(e),true);}});
  }catch(e){notice("Account page loaded, but Firebase could not start: "+(e?.message||"Check network and Firebase configuration."),true);}
 })();
 </script>

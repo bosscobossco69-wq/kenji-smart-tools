@@ -213,7 +213,15 @@ let currentUser=null;
 let selectedPeriod=annualButton?.getAttribute("aria-pressed")==="true"?"yearly":"monthly";
 const pricingChoice=/^#(?:plan-(lite|pro|pro_plus|ultra)-(monthly|yearly|quarterly)|pack-(mini|basic|pro|business))$/.exec(location.hash);
 function rememberChoice(hash){try{sessionStorage.setItem("kenji-return-to-tool","/workspace/billing.html"+hash);}catch{}}
-function signInFor(hash){rememberChoice(hash);location.assign("/workspace/login.html");}
+const paidGate=document.createElement("dialog");
+paidGate.setAttribute("aria-labelledby","billing-signin-title");
+paidGate.style.cssText="max-width:min(390px,calc(100% - 28px));padding:20px;border:1px solid #345d84;border-radius:16px;background:#102846;color:#edf7ff";
+paidGate.innerHTML='<h2 id="billing-signin-title">Sign in to continue</h2><p>Sign in to subscribe or buy AI Credits.</p><p><a href="/workspace/login.html">Sign in</a> · <a href="/workspace/signup.html">Create an account</a></p><button type="button">Keep browsing</button>';
+document.body.append(paidGate);
+paidGate.querySelector("button").addEventListener("click",()=>paidGate.close());
+let pendingBillingChoice="";
+for(const link of paidGate.querySelectorAll("a"))link.addEventListener("click",()=>rememberChoice(pendingBillingChoice));
+function signInFor(hash){pendingBillingChoice=hash;if(!paidGate.open)paidGate.showModal();}
 monthlyButton?.addEventListener("click",()=>{selectedPeriod="monthly";});
 annualButton?.addEventListener("click",()=>{selectedPeriod="yearly";});
 quarterlyButton?.addEventListener("click",()=>{if(!quarterlyButton.hidden)selectedPeriod="quarterly";});
@@ -310,7 +318,8 @@ onAuthStateChanged(auth,async user=>{
   }catch{}
  }
  if(request!==billingCapabilityRequest)return;
- if(pricingChoice&&!user){signInFor(location.hash);return;}
+ if(pricingChoice&&!user)signInFor(location.hash);
+ if(user&&paidGate.open)paidGate.close();
  if(pricingChoice&&user&&!user.emailVerified){rememberChoice(location.hash);setNotice("Verify your email in My account before purchasing.");}
  if(!nav)return;
  if(user && user.emailVerified){nav.innerHTML=`<a href="/workspace/account.html">My account</a> · <button id="billingSignOut" type="button" style="width:auto;margin:0;padding:6px 10px">Sign out</button> · <a href="/">Main website</a>`;document.getElementById("billingSignOut")?.addEventListener("click",async()=>{await signOut(auth);location.href="/workspace/login.html";});}

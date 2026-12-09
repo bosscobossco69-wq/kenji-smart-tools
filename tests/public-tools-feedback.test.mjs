@@ -9,9 +9,9 @@ import {freeTools} from "../assets/kenji-free-tools.mjs";
 import {toolIcons} from "../assets/kenji-tool-icons.mjs";
 test("all twelve free tools have glass tile SVG icons",()=>{assert.equal(Object.keys(toolIcons).length,12);for(const tool of freeTools){assert.match(toolIcons[tool.id],/<svg\b/);assert.match(toolIcons[tool.id],/k3-shine/);assert.match(toolIcons[tool.id],/k3-g/);}});
 const home=read("index.html"), local=read("browser-tools.html");
-test("12 local utilities require verified account; AI retains gate",()=>{
+test("Guests can use the 12 local utilities; AI retains its verified account gate",()=>{
  for(const p of ["browser-tools.html","age-calculator.html","case-converter.html","json-formatter.html","password-generator.html","percentage-calculator.html","tip-calculator.html","unit-converter.html","word-counter.html"]){
-   const s=read(p);assert.match(s,/<main hidden inert>/);assert.match(s,/kenji-free-auth\.mjs/);
+   const s=read(p);assert.match(s,/<main\b/);assert.doesNotMatch(s,/<main\b[^>]*\b(?:hidden|inert)\b[^>]*>/);assert.match(s,/kenji-free-auth\.mjs/);
  }
  const ai=read("ai-customer-reply.html"), gate=read("assets/kenji-member-gate.js");
  assert.match(ai,/data-kenji-unlock hidden/);
@@ -22,9 +22,9 @@ test("12 local utilities require verified account; AI retains gate",()=>{
  assert.match(gate,/e\.preventDefault\(\);e\.stopImmediatePropagation\(\)/);
  assert.match(gate,/if\(preview&&user\?\.emailVerified\)\{paint\(true\);return;\}/);
  const workspace=read("assets/kenji-free-workspace.mjs");
- assert.match(workspace,/user=auth\.currentUser;if\(user\?\.emailVerified\)\{if\(gate\.open\)gate\.close\(\);return true;\}/);
- assert.match(workspace,/if\(updateHash&&!await requireTool\(tool\.id\)\)return/);
- assert.match(workspace,/frame\.hidden=!user\?\.emailVerified/);
+ assert.doesNotMatch(workspace,/authReady|requireTool|emailVerified/);
+ assert.match(workspace,/frame\.src = src/);
+ assert.doesNotMatch(home,/toolDialog|toolAuthReady/);
  assert.match(read("api/generate-reply.js"),/verifyIdToken/);
  assert.match(local,/id="wa-phone"/);
  assert.doesNotMatch(home,/id="wa-phone"/);
@@ -117,5 +117,21 @@ test("AI and free tools share the verified parent session, including both worksp
  assert.equal(localCalls,1);
  assert.match(read("ai-customer-reply.html"),/getToolSession\("ai-tool-frame"\)/);
  assert.match(read("assets/kenji-member-gate.js"),/getToolSession\("ai-tool-frame"\)/);
- assert.match(read("assets/kenji-free-auth.mjs"),/getToolSession\("tool-frame"\)/);
+ assert.doesNotMatch(read("assets/kenji-free-auth.mjs"),/getToolSession|emailVerified/);
+});
+
+
+test("guest account stays open after sign-out and paid flows prompt before checkout", () => {
+  const account = read("workspace/account.html");
+  const billing = read("workspace/billing.html");
+  assert.match(account, /id="guestAccount"/);
+  assert.match(account, /data-private-account hidden/);
+  assert.doesNotMatch(account, /if\(!user\)\{location\.replace/);
+  assert.match(billing, /paidGate\.showModal\(\)/);
+  assert.match(billing, /if\(!currentUser\)\{signInFor\(/);
+  for (const path of ["workspace/login.html", "workspace/signup.html"]) {
+    const source = read(path);
+    assert.match(source, /class="auth-privacy"><a href="\/privacy\.html"/);
+    assert.ok(source.includes("plan-(?:lite|pro|pro_plus|ultra)"));
+  }
 });

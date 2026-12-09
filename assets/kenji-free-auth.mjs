@@ -1,4 +1,3 @@
-import {getToolSession} from "./kenji-tool-session.mjs";
 // Embedded workspace displays only the selected tool; standalone pages retain their layout.
 if(window.parent!==window){
  document.addEventListener("click",e=>{const a=e.target.closest("a[href]");if(!a||a.hasAttribute("download")||a.target==="_blank")return;const u=new URL(a.href,location.href);if(!["http:","https:"].includes(u.protocol))return;if(u.origin!==location.origin||u.pathname!==location.pathname)a.target="_top";});
@@ -10,15 +9,4 @@ if(window.parent!==window){
  document.head.append(style);
  const cards=[...document.querySelectorAll(".tools-grid > .tool-card")];
  if(cards.length){const select=()=>{const id=location.hash.slice(1);const selected=cards.find(c=>c.id===id)||cards[0];for(const card of cards){card.hidden=card!==selected;card.inert=card!==selected;}};select();window.addEventListener("hashchange",select);}
-}
-const main=document.querySelector("main");
-if(main){
- const gate=document.createElement("section");
- gate.style.cssText="max-width:560px;margin:32px auto;padding:24px;text-align:center;background:#102846;color:#f4f7f8;border:1px solid #345d84;border-radius:16px";
- gate.innerHTML='<h2 style="font-size:18px;color:#F4F7F8">Sign in to use tools</h2><p style="font-size:13px;color:#B8CDD1">Free verified account · No payment</p><a style="display:block;padding:12px;border-radius:10px;background:#E5C58A!important;color:#07182c!important;-webkit-text-fill-color:#07182c!important;font-weight:700;text-decoration:none" href="/workspace/login.html" target="_top">Sign in</a><a style="display:block;padding:10px;color:#E5C58A" href="/workspace/signup.html" target="_top">Create free account</a><p id="freeGateStatus" role="status">Checking your account…</p>';
- gate.hidden=true;gate.style.setProperty("display","none","important");
- const pending=document.createElement("p");pending.setAttribute("role","status");pending.style.cssText="text-align:center;color:#B8CDD1;padding:16px;font-size:14px";pending.textContent="Loading tool…";main.before(pending,gate);
- const status=gate.querySelector("#freeGateStatus");
- for(const link of gate.querySelectorAll("a"))link.addEventListener("click",()=>{try{sessionStorage.setItem("kenji-free-return",(()=>{try{if(window.parent!==window&&window.parent.location.pathname==="/workspace/")return window.parent.location.pathname+window.parent.location.search+window.parent.location.hash;}catch{}return location.pathname+location.search+location.hash;})());}catch{}});
- try{const source=await getToolSession("tool-frame");await source.authReady;await source.auth.authStateReady();const paint=user=>{const allowed=!!user?.emailVerified;main.hidden=!allowed;main.inert=!allowed;pending.remove();gate.hidden=allowed;gate.style.setProperty("display",allowed?"none":"block","important");status.textContent=user&&!allowed?"Please verify your email before using tools.":"";};paint(source.auth.currentUser);const unsubscribe=source.onAuthStateChanged(source.auth,paint);window.addEventListener("pagehide",unsubscribe,{once:true});}catch{pending.remove();gate.hidden=false;gate.style.setProperty("display","block","important");status.textContent="Account verification unavailable. Please try again.";}
 }

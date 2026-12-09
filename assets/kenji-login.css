@@ -75,3 +75,4 @@
 .kenji-signup-page #humanStatus { margin-bottom: 8px; }
 .kenji-signup-page .panel > small { display: block; margin-top: 8px; color: #afc8e2; }
 .kenji-signup-page .panel .links { margin-top: 8px; }
+.kenji-login-page .auth-privacy { margin: 10px 0 0; font-size: .78rem; }

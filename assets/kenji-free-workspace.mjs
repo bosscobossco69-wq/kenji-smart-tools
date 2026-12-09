@@ -7,14 +7,33 @@ const panel=document.querySelector("#free-mode .free-panel");
 const select=document.querySelector("#tool-select"), list=document.querySelector("#tool-list"), frame=document.querySelector("#tool-frame"), title=document.querySelector("#tool-title"), standalone=document.querySelector("#standalone");
 if(!document.getElementById("k3-defs")){document.body.insertAdjacentHTML("afterbegin",iconDefs);const style=document.createElement("style");style.textContent=iconCss;document.head.append(style);}
 for(const tool of freeTools){const option=document.createElement("option");option.value=tool.id;option.textContent=tool.title;select.append(option);const button=document.createElement("button");button.type="button";const icons={qr:"▦",whatsapp:"◉",invoice:"▤",image:"▧","age-calculator":"◷","case-converter":"Aa","json-formatter":"{ }","password-generator":"⚿","percentage-calculator":"%","tip-calculator":"＋","unit-converter":"↔","word-counter":"≡"};const icon=document.createElement("span");icon.className="tool-icon";icon.setAttribute("aria-hidden","true");if(toolIcons[tool.id])icon.innerHTML=toolIcons[tool.id];else icon.textContent=icons[tool.id]||"◇";const label=document.createElement("span");label.textContent=({qr:"QR Code",whatsapp:"WhatsApp",invoice:"Invoice",image:"Resize Image","age-calculator":"Age","case-converter":"Text Case","json-formatter":"JSON","password-generator":"Password","percentage-calculator":"Percentage","tip-calculator":"Tip","unit-converter":"Units","word-counter":"Word Count"})[tool.id]||tool.title;button.setAttribute("aria-label",tool.title);button.append(icon,label);button.dataset.tool=tool.id;button.addEventListener("click",()=>show(tool.id));list.append(button);}
-const {auth,authReady,onAuthStateChanged}=await (window.__kenjiWorkspaceAuthReady||import("/workspace/firebase-auth.js"));
-let ready=false,user=null,requested="",renderedKey="",selectionEpoch=0;
-const gate=document.createElement("dialog");
-gate.style.cssText="max-width:min(420px,90vw);padding:24px;border:1px solid #617285;border-radius:18px;background:#142538;color:#f4efe6";
-gate.innerHTML='<h2>Create a free account</h2><p data-gate-message>Sign in or register to use this free tool.</p><p><a href="/workspace/login.html">Sign in</a> · <a href="/workspace/signup.html" data-gate-signup>Create account</a></p><button type="button">Continue browsing</button>';
-document.body.append(gate);gate.querySelector("button").onclick=()=>gate.close();
-for(const a of gate.querySelectorAll("a"))a.onclick=()=>{try{sessionStorage.removeItem("kenji-return-to-tool");sessionStorage.setItem("kenji-free-return","/workspace/?mode=free#"+requested);}catch{}};
-async function requireTool(id){await authReady;await auth.authStateReady();user=auth.currentUser;if(user?.emailVerified){if(gate.open)gate.close();return true;}if(ready){requested=findFreeTool(id).id;gate.querySelector("h2").textContent=user?"Verify your email":"Sign in to use free tools";gate.querySelector("[data-gate-message]").textContent=user?"Your account is signed in, but your email is not verified. Verify your email and sign in again.":"Sign in with a verified email to use this tool. You can keep browsing the free tool demos.";gate.querySelector("[data-gate-signup]").hidden=!!user;if(!gate.open)gate.showModal();}return false;}
-await authReady;await auth.authStateReady();user=auth.currentUser;ready=true;onAuthStateChanged(auth,next=>{user=next;ready=true;if(next?.emailVerified){if(gate.open)gate.close();show(location.hash.slice(1),false);}else{selectionEpoch++;renderedKey="";if(frame.getAttribute("src")!=="about:blank")frame.src="about:blank";frame.hidden=true;}});
-async function show(id,updateHash=true){const epoch=++selectionEpoch;const tool=findFreeTool(id);if(updateHash&&!await requireTool(tool.id))return;if(epoch!==selectionEpoch)return;user=auth.currentUser;const key=JSON.stringify([user?.uid||null,!!user?.emailVerified,tool.id]);if(updateHash)history.replaceState(history.state,"","#"+tool.id);if(renderedKey===key)return;renderedKey=key;showDemo(tool.id);const guide=document.querySelector("#guide-steps");if(guide){guide.replaceChildren(...(toolGuides[tool.id]||[]).map(step=>{const li=document.createElement("li");li.textContent=step;return li;}));}select.value=tool.id;if(panel)panel.dataset.tool=tool.id;title.textContent=tool.title;frame.title=tool.title;standalone.href=tool.href;const url=new URL(tool.href,location.origin);url.searchParams.set("workspace","1");const src=url.pathname+url.search+url.hash;frame.hidden=!user?.emailVerified;if(user?.emailVerified&&frame.getAttribute("src")!==src)frame.src=src;for(const button of list.children)button.setAttribute("aria-current",String(button.dataset.tool===tool.id));}
-standalone.addEventListener("click",e=>{if(!auth.currentUser?.emailVerified){e.preventDefault();void requireTool(select.value);}});select.addEventListener("change",()=>show(select.value));window.addEventListener("hashchange",()=>show(location.hash.slice(1),false));show(location.hash.slice(1),false);
+let renderedTool = "";
+function show(id, updateHash = true) {
+  const tool = findFreeTool(id);
+  if (updateHash) history.replaceState(history.state, "", "#" + tool.id);
+  if (renderedTool === tool.id) return;
+  renderedTool = tool.id;
+
+  showDemo(tool.id);
+  const guide = document.querySelector("#guide-steps");
+  if (guide) {
+    guide.replaceChildren(...(toolGuides[tool.id] || []).map(step => {
+      const item = document.createElement("li");
+      item.textContent = step;
+      return item;
+    }));
+  }
+  select.value = tool.id;
+  if (panel) panel.dataset.tool = tool.id;
+  title.textContent = tool.title;
+  frame.title = tool.title;
+  standalone.href = tool.href;
+  const url = new URL(tool.href, location.origin);
+  url.searchParams.set("workspace", "1");
+  const src = url.pathname + url.search + url.hash;
+  if (frame.getAttribute("src") !== src) frame.src = src;
+  for (const button of list.children) {
+    button.setAttribute("aria-current", String(button.dataset.tool === tool.id));
+  }
+}
+select.addEventListener("change",()=>show(select.value));window.addEventListener("hashchange",()=>show(location.hash.slice(1),false));show(location.hash.slice(1),false);
