@@ -159,7 +159,7 @@ html.workspace-embed body .chat-meta #status:empty{display:none!important;min-he
 html.workspace-embed body .chat-meta #status{min-height:0!important}
 html.workspace-embed body .bubble-actions{justify-content:flex-start!important;border:0!important;padding-top:0!important;margin-top:6px!important}
 html.workspace-embed body .bubble-actions button{background:transparent!important;border:0!important;color:#fff!important;padding:4px 8px!important}
-</style><style>#upgrade-notice{display:none!important}.credit-upgrade-action{display:inline-flex;margin-top:12px;padding:10px 16px;border-radius:12px;background:#c6ff00!important;color:#071321!important;-webkit-text-fill-color:#071321!important;font-weight:700;text-decoration:none}</style></head>
+</style><style>#upgrade-notice{display:none!important}.credit-shortage-message,.credit-shortage-message p,.credit-shortage-message .message-text{color:#ff5252!important;-webkit-text-fill-color:#ff5252!important;white-space:pre-line}.credit-shortage-message small{color:#ff5252!important}.credit-upgrade-action{display:inline-flex;margin-top:12px;padding:10px 16px;border-radius:12px;background:#c6ff00!important;color:#071321!important;-webkit-text-fill-color:#071321!important;font-weight:700;text-decoration:none}</style></head>
 <body class="ai-reply-page">
 <header class="ai-shell nav">
 <a class="brand" href="/workspace/"><b>KENJI</b> AI WORKSPACE</a>
@@ -495,7 +495,7 @@ async function submitMessage(){
    if(auth.currentUser?.uid!==userUid){placeholder.remove();sent.remove();return;}
    placeholder.remove();
    const zh=/^zh/i.test(document.documentElement.lang);
-   const notice=bubble("assistant",zh?"目前 AI 积分不足，请订阅 Pro 会员或购买积分后继续使用。":"You have insufficient AI Credits. Subscribe to Pro or purchase Credits to continue.");
+   const notice=bubble("assistant",zh?"AI Credits 不足\n升级 Pro 会员，继续使用 AI 工作台。":"Insufficient AI Credits\nUpgrade to Pro to continue using AI Workspace.");notice.classList.add("credit-shortage-message");
    const link=document.createElement("a");link.href="/workspace/billing.html#plan-pro-monthly";link.target="_top";link.className="credit-upgrade-action";link.textContent=zh?"升级 Pro · 首次付款立减 40%":"Upgrade to Pro · 40% OFF";link.title=zh?"符合优惠资格的首次付款适用":"For eligible first payments";const terms=document.createElement("small");terms.style.cssText="display:block;margin-top:6px";terms.textContent=zh?"仅限符合优惠资格的首次付款":"Eligible first payments only";notice.append(link,terms);log.scrollTop=log.scrollHeight;
    input.value=draft;resizeComposer();setStatus("");return;
   }
