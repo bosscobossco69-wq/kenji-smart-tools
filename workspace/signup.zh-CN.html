@@ -97,6 +97,7 @@ form.addEventListener("submit",async event=>{
     });
     if(!resp.ok)console.warn("Marketing preference was not saved; no marketing is enabled.");
   }catch{console.warn("Marketing preference unavailable; no marketing is enabled.");}
+  try{localStorage.setItem("smart-tools-new-email-uid",credential.user.uid);}catch{}
   track("Signup Account Created");
   await signOut(auth);
   form.reset();
