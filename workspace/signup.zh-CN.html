@@ -60,7 +60,12 @@ googleButton.addEventListener("click",async()=>{
   await reload(credential.user);
   if(!credential.user.email||!credential.user.emailVerified){await signOut(auth);showMessage("Google 未返回已验证的邮箱。已有账户请使用原登录方式，不要重复注册。",true);return;}
   track("Signup Google Authenticated");
-  location.replace(freeReturn());
+  const destination=freeReturn();
+  const {getAdditionalUserInfo}=await import("https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js");
+  if(getAdditionalUserInfo(credential)?.isNewUser){
+    try{sessionStorage.setItem("smart-tools-membership-return",destination);}catch{}
+    location.replace("/workspace/membership-intro.zh-CN.html");
+  }else location.replace(destination);
  }catch(error){if(error?.code==="auth/account-exists-with-different-credential"){showMessage("Google 未返回已验证的邮箱。已有账户请使用原登录方式，不要重复注册。",true);}else{showMessage(friendlyAuthError(error),true);}}
  finally{googleButton.disabled=false;googleButton.removeAttribute("aria-busy");}
 });
