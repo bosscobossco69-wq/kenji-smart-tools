@@ -11,3 +11,6 @@ test("all twelve membership prices preserve the $3 credit and 40% discount",()=>
  }
 });
 test("invalid prices fail closed",()=>{for(const p of [0,-1,499,1001,NaN,Infinity,"2000"])assert.throws(()=>welcomeAmounts(p));});
+
+test("monthly experience is included in regular first period",()=>{for(const price of [1000,2000,6000,20000]){const q=welcomeAmounts(price,"monthly");assert.equal(q.experienceCents,300);assert.equal(q.remainingCents,price-300);assert.equal(q.firstPeriodCents,price);assert.equal(q.renewalCents,price);}});
+test("unsupported intervals are rejected",()=>assert.throws(()=>welcomeAmounts(1000,"quarterly")));
