@@ -1,3 +1,4 @@
+import { welcomeAmounts } from "../lib/paid-welcome-pricing.mjs";
 import { billingCollection, billingDb, assertStripeKey, assertStripeObject, assertLegacyReviewed } from "../lib/billing-environment.js";
 import Stripe from "stripe";
 import { randomUUID } from "node:crypto";
@@ -234,6 +235,17 @@ export default async function handler(req, res) {
       return res.status(409).json({ error: "The configured Stripe price does not match this plan and billing period." });
     }
 
+    // Quote-only paid experience contract. Never fall through to the legacy free trial.
+    if (body.action === "paid_welcome_quote" || body.requirePaidWelcome === true) {
+      if (process.env.VERCEL_ENV !== "preview" || !["halfyear","yearly"].includes(interval)) {
+        return res.status(409).json({error:"Paid welcome offer is unavailable."});
+      }
+      const amounts = welcomeAmounts(price.unit_amount);
+      if (body.action === "paid_welcome_quote") {
+        return res.status(200).json({...amounts,checkoutAvailable:false,eligibilityConfirmed:false});
+      }
+      return res.status(503).json({error:"Paid welcome checkout is not enabled."});
+    }
     const base = siteBase(req);
     const billingRef = db.collection("users").doc(user.uid).collection(billingCollection()).doc("current");
     const billingSnap = await billingRef.get();
