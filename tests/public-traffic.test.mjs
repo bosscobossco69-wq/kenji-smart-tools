@@ -18,3 +18,14 @@ test("aggregate only valid counters and twelve canonical tools",()=>{
 test("empty statistics are zero rather than fabricated",()=>{
  assert.deepEqual(summarizeTraffic([]).totals,{visits:0,toolOpens:0,toolCount:12});
 });
+
+test("likes accept only canonical tools and anonymous IDs",()=>{
+ for(const tool of Object.keys(summarizeTraffic([]).likes))assert.deepEqual(validateTrafficEvent({kind:"tool_like",visitor,tool}),{kind:"tool_like",visitor,tool});
+ assert.equal(validateTrafficEvent({kind:"tool_like",visitor,tool:"unknown"}),null);
+ assert.equal(validateTrafficEvent({kind:"tool_like",visitor,tool:"qr",email:"x"}),null);
+});
+test("likes are independent from opens and reject invalid counters",()=>{
+ const result=summarizeTraffic([{likes:{qr:2,image:-1,unknown:999},tools:{qr:5}},{likes:{qr:3,image:1}}]);
+ assert.equal(result.likes.qr,5);assert.equal(result.likes.image,1);
+ assert.equal(Object.keys(result.likes).length,12);assert.equal(result.totals.toolOpens,5);
+});
