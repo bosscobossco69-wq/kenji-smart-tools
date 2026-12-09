@@ -79,7 +79,7 @@ export default async function handler(req, res) {
       return res.status(trialReminders.error || trialReminders.failed ? 503 : 200).json({ ok: !trialReminders.error && !trialReminders.failed, trialReminders });
     }
     const now = new Date();
-    const query = db.collectionGroup("billing").where("interval", "in", ["year", "quarter"]);
+    const query = db.collectionGroup("billing").where("interval", "in", ["year", "quarter", "halfyear"]);
     const pageSize = 200;
     let lastDoc = null;
     let scanned = 0;
@@ -122,6 +122,7 @@ export default async function handler(req, res) {
           const livePeriodStart = stripePeriodStart(subscription);
           const recurring = subscription.items?.data?.[0]?.price?.recurring;
           if (data.interval === "year" && (recurring?.interval !== "year" || (recurring?.interval_count ?? 1) !== 1)) { skipped++; continue; }
+          if (data.interval === "halfyear" && (recurring?.interval !== "month" || recurring?.interval_count !== 6)) { skipped++; continue; }
           if (data.interval === "quarter" && (recurring?.interval !== "month" || recurring?.interval_count !== 3)) { skipped++; continue; }
           if (!["active", "trialing"].includes(subscription.status) ||
               !livePeriodStart || livePeriodStart.getTime() !== grantPeriodStart.getTime() ||
@@ -147,7 +148,7 @@ export default async function handler(req, res) {
             const currentEnd = asDate(current.currentPeriodEnd);
             const currentPeriodStart = asDate(current.currentPeriodStart);
             const grantPeriodStart = asDate(current.annualCreditGrantPeriodStart);
-            if ((current.annualCreditGrantAmount ?? PLAN_CREDITS[planId]) !== credits || current.stripeSubscriptionId !== subscriptionId ||
+            if (current.interval !== data.interval || (current.annualCreditGrantAmount ?? PLAN_CREDITS[planId]) !== credits || current.stripeSubscriptionId !== subscriptionId ||
                 current.annualCreditGrantSubscriptionId !== subscriptionId ||
                 !current.active || !currentDue || currentDue.getTime() !== dueAt.getTime() ||
                 !currentPeriodStart || !grantPeriodStart ||
@@ -159,7 +160,7 @@ export default async function handler(req, res) {
             if (!Number.isSafeInteger(balance)) throw new Error("Invalid Credits balance.");
 
             tx.create(ledgerRef, {
-              type: data.interval === "quarter" ? "quarterly_subscription_monthly_grant" : "annual_subscription_monthly_grant",
+              type: data.interval === "halfyear" ? "halfyear_subscription_monthly_grant" : data.interval === "quarter" ? "quarterly_subscription_monthly_grant" : "annual_subscription_monthly_grant",
               source: "scheduled_subscription_credit",
               stripeSubscriptionId: subscriptionId,
               planId,
