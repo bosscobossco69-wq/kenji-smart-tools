@@ -237,10 +237,10 @@ export default async function handler(req, res) {
 
     // Quote-only paid experience contract. Never fall through to the legacy free trial.
     if (body.action === "paid_welcome_quote" || body.requirePaidWelcome === true) {
-      if (process.env.VERCEL_ENV !== "preview" || !["halfyear","yearly"].includes(interval)) {
+      if (process.env.VERCEL_ENV !== "preview" || !["monthly","halfyear","yearly"].includes(interval)) {
         return res.status(409).json({error:"Paid welcome offer is unavailable."});
       }
-      const amounts = welcomeAmounts(price.unit_amount);
+      const amounts = welcomeAmounts(price.unit_amount, interval);
       if (body.action === "paid_welcome_quote") {
         if (!amounts) return res.status(409).json({error:"Invalid welcome offer price."});
         return res.status(200).json({...amounts,checkoutAvailable:false,eligibilityConfirmed:false});
