@@ -1,0 +1,23 @@
+/* Shared standalone free tool theme; workspace iframe keeps its own layout. */
+html body.smart-tool-unified{background:#07182c!important;color:#f4f7f8!important;width:100%!important;max-width:none!important;margin:0!important;min-height:100vh;--bg:#07182c;--panel:#102846;--text:#f4f7f8;--muted:#f4f7f8;--line:#34516d}
+html body.smart-tool-unified::before{display:none!important}
+html body.smart-tool-unified :is(main,header,footer,.shell){width:min(760px,100%)!important;max-width:760px!important;margin-inline:auto!important;box-sizing:border-box!important}
+html body.smart-tool-unified main{padding:20px 16px!important;background:transparent!important}
+html body.smart-tool-unified :is(.section,.tools-grid){padding:0!important;margin:0!important;width:100%!important;display:block!important}
+html body.smart-tool-unified .section-head{margin:0 0 16px!important;padding:0!important}
+html body.smart-tool-unified h1{font-size:clamp(24px,5vw,32px)!important;line-height:1.2!important;letter-spacing:0!important;margin:0 0 10px!important;color:#f4f7f8!important}
+html body.smart-tool-unified :is(h2,h3){font-size:19px!important;line-height:1.35!important;letter-spacing:0!important;color:#f4f7f8!important}
+html body.smart-tool-unified :is(p,label,small,.sub,.hint){color:#f4f7f8!important;line-height:1.55!important}
+html body.smart-tool-unified :is(.card,.tool-card,.seo-guide,.nav-inner){background:#102846!important;border:1px solid #34516d!important;border-radius:14px!important;box-shadow:none!important;color:#f4f7f8!important;padding:16px!important;margin-bottom:16px!important}
+html body.smart-tool-unified :is(input:not([type=checkbox]):not([type=radio]),textarea,select){background:#07182c!important;color:#f4f7f8!important;-webkit-text-fill-color:#f4f7f8!important;border:1px solid #34516d!important;border-radius:9px!important;font-size:16px!important;max-width:100%;color-scheme:dark}
+html body.smart-tool-unified :is(input,textarea)::placeholder{color:#b8c8d8!important;-webkit-text-fill-color:#b8c8d8!important}
+html body.smart-tool-unified :is(main button,.file-button){background:#c6ff00!important;color:#07182c!important;-webkit-text-fill-color:#07182c!important;border:1px solid #c6ff00!important;border-radius:9px!important;box-shadow:none!important;min-height:44px;font-size:14px!important;font-weight:700!important}
+html body.smart-tool-unified main :is(button.alt,button.secondary){background:#102846!important;color:#e5c58a!important;-webkit-text-fill-color:#e5c58a!important;border-color:#e5c58a!important}
+html body.smart-tool-unified :is(a,.tool-icon,.badge,.result b){color:#e5c58a!important}
+html body.smart-tool-unified :is(.tool-icon,.badge,.result,#invoice-preview){background:#07182c!important;border-color:#34516d!important;box-shadow:none!important;color:#f4f7f8!important}
+html body.smart-tool-unified .result:empty,html body.smart-tool-unified #qrcode:empty{display:none!important}
+html body.smart-tool-unified #invoice-preview{color:#f4f7f8!important}
+html body.smart-tool-unified header{background:#07182c!important;padding:12px 16px!important;border-color:#34516d!important}
+html body.smart-tool-unified footer{background:#07182c!important;color:#f4f7f8!important;padding:16px!important}
+html body.smart-tool-unified :focus-visible{outline:2px solid #c6ff00!important;outline-offset:3px}
+@media print{html body.smart-tool-unified #invoice-preview{background:white!important;color:black!important}html body.smart-tool-unified #invoice-preview *{color:black!important}}
