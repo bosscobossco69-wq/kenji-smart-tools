@@ -1,4 +1,4 @@
-import { settleReservedCredits } from "../lib/ai-usage-pricing.mjs";
+import { settleReservedCredits, quoteUsageCredits } from "../lib/ai-usage-pricing.mjs";
 import { availableTrial, allocateDebit, allocateRefund } from "../lib/subscription-trial-credits.mjs";
 function refundFields(state, ledger, now) {
   const allocation = ledger.creditAllocation;
@@ -125,7 +125,7 @@ function requestHash({ message, scenario, tone, mode, projectId, projectInstruct
   return createHash("sha256").update(JSON.stringify({ message, scenario, tone, ...(mode === "general" ? {mode} : {}), ...(projectId ? {projectId,projectInstructions} : {}), ...(memory ? {memory} : {}), ...(image ? {image} : {}), ...(personalization ? {personalization} : {}), ...(earlierContext ? {earlierContext} : {}), ...(task&&task!=="auto" ? {task} : {}) })).digest("hex");
 }
 
-async function reserveCredits(db, uid, requestId, hash, telegram = false, member = null) {
+async function reserveCredits(db, uid, requestId, hash, telegram = false, member = null, requestedCost = CREDIT_COST, pricingSnapshot = null) {
   const userRef = db.collection("users").doc(uid);
   const billingRef = userRef.collection(billingCollection()).doc("current");
   const ledgerRef = userRef.collection("creditLedger").doc(requestId);
@@ -229,7 +229,7 @@ async function reserveCredits(db, uid, requestId, hash, telegram = false, member
         if (cacheSnap.exists) tx.delete(cacheRef);
         const current = billingSnap.exists ? Number(billingSnap.data()?.creditBalance ?? 0) : 0;
         const balance = Number.isFinite(current) && current >= 0 ? Math.floor(current) : 0;
-        return { reserved: true, recovered: true, balance, leaseToken };
+        return { reserved: true, recovered: true, balance, leaseToken, reservedCost: -existing.credits, pricingSnapshot: existing.pricingSnapshot || null };
       }
       if (existing.status !== "refunded") {
         return { error: "This request cannot be retried. Please start a new request.", status: 409 };
@@ -238,7 +238,7 @@ async function reserveCredits(db, uid, requestId, hash, telegram = false, member
 
     const current = billingSnap.exists ? Number(billingSnap.data()?.creditBalance ?? 0) : 0;
     const balance = Number.isFinite(current) && current >= 0 ? Math.floor(current) : 0;
-    const debit = allocateDebit({...billingSnap.data(), creditBalance: balance}, CREDIT_COST, nowMs);
+    const debit = allocateDebit({...billingSnap.data(), creditBalance: balance}, requestedCost, nowMs);
     if (!debit) {
       // Deduplicate even the free insufficient-Credits notice, without adding
       // a financial ledger entry or changing the balance.
@@ -255,7 +255,8 @@ async function reserveCredits(db, uid, requestId, hash, telegram = false, member
     }, { merge: true });
     tx.set(ledgerRef, {
       type: "ai_reply_usage",
-      credits: -CREDIT_COST,
+      credits: -requestedCost,
+      pricingSnapshot: pricingSnapshot || FieldValue.delete(),
       creditAllocation: debit,
       requestHash: hash,
       status: "processing",
@@ -268,7 +269,7 @@ async function reserveCredits(db, uid, requestId, hash, telegram = false, member
       refundedAt: FieldValue.delete()
     }, { merge: true });
     if (cacheSnap.exists) tx.delete(cacheRef);
-    return { reserved: true, balance: balance + availableTrial(billingSnap.data(), nowMs) - CREDIT_COST, leaseToken };
+    return { reserved: true, balance: balance + availableTrial(billingSnap.data(), nowMs) - requestedCost, leaseToken, reservedCost: requestedCost, pricingSnapshot };
   });
 }
 
@@ -592,7 +593,25 @@ export default async function handler(req, res) {
     else if(mode==="general"){const settings=await services.db.collection("users").doc(uid).collection("aiSettings").doc("memory").get();if(settings.data()?.memoryEnabled===true)memory=String(settings.data().memory||"").slice(0,3000);}
     if(mode==="general"){const preferences=await services.db.collection("users").doc(uid).collection("aiSettings").doc("personalization").get();personalization=String(preferences.data()?.instructions||"").slice(0,2000);}
     const hash=requestHash({message,scenario,tone,mode,projectId,projectInstructions,memory,image,personalization,earlierContext,task});
-    const reservation = await reserveCredits(services.db, uid, requestId, hash);
+    // Preview-only opt-in. Explicit per-model pricing and a disclosed hard charge cap.
+    let pricingSnapshot = null;
+    let requestedCost = CREDIT_COST;
+    if (process.env.VERCEL_ENV === "preview" && process.env.AI_DYNAMIC_CREDITS_ENABLED === "true") {
+      try {
+        const config = JSON.parse(process.env.AI_DYNAMIC_CREDITS_CONFIG || "{}");
+        const rate = config.rates?.[(openAiVision ? "openai" : "groq") + ":" + model];
+        const policy = config.policy;
+        const cap = config.reservationCredits;
+        if (!Number.isSafeInteger(cap) || cap < 1 || cap > 1000 ||
+            quoteUsageCredits({inputTokens:0,outputTokens:0},rate,policy) === null ||
+            policy.minimumCredits > cap) throw new Error("Invalid pricing configuration");
+        pricingSnapshot = {rate,policy};
+        requestedCost = cap;
+      } catch {
+        return res.status(503).json({error:"Dynamic credit pricing is not configured. No Credits used."});
+      }
+    }
+    const reservation = await reserveCredits(services.db, uid, requestId, hash, false, null, requestedCost, pricingSnapshot);
     if (reservation.error) return res.status(reservation.status).json({
       error: reservation.error, ...(reservation.balance !== undefined ? { creditBalance: reservation.balance } : {})
     });
@@ -684,9 +703,13 @@ export default async function handler(req, res) {
     const providerUsage = rawUsage && validCount(rawUsage.prompt_tokens) && validCount(rawUsage.completion_tokens) && Number.isSafeInteger(rawUsage.prompt_tokens + rawUsage.completion_tokens)
       ? { inputTokens: rawUsage.prompt_tokens, outputTokens: rawUsage.completion_tokens, totalTokens: rawUsage.prompt_tokens + rawUsage.completion_tokens, provider: openAiVision ? "openai" : "groq", model }
       : null;
-    await completeCredits(services.db, uid, requestId, hash, reply, reservationToken, mode === "customer" ? "customer_reply" : task === "auto" ? inferWorkspaceTask(message) : task, providerUsage);
+    const pricing = reservation.pricingSnapshot;
+    const quote = pricing ? quoteUsageCredits(providerUsage, pricing.rate, pricing.policy) : null;
+    // Missing usage is charged at the disclosed minimum; the reservation is a hard cap.
+    const actualCost = pricing ? Math.min(reservation.reservedCost, quote ?? pricing.policy.minimumCredits) : null;
+    const finalCost = await completeCredits(services.db, uid, requestId, hash, reply, reservationToken, mode === "customer" ? "customer_reply" : task === "auto" ? inferWorkspaceTask(message) : task, providerUsage, actualCost);
     reserved = false;
-    return res.status(200).json({ reply, creditCost: CREDIT_COST });
+    return res.status(200).json({ reply, creditCost: finalCost });
   } catch (error) {
     if (reserved && services && uid) {
       try { await refundCredits(services.db, uid, requestId, "internal_error", reservationToken); } catch {}
