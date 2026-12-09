@@ -107,7 +107,7 @@ RULES
 - No emojis unless the user uses them.`;
 
 const WORKSPACE_TASKS = {
- auto: {maxTokens:1500},
+ auto: {maxTokens:1500,hint:"Infer the intended task from the full message and context in any language. Do not rely on English or Chinese keywords alone."},
  customer_reply: {hint:"The user selected Customer reply. Draft a ready-to-send customer reply.",temperature:0.35,maxTokens:900},
  copywriting: {hint:"The user selected Copywriting. Write the copy requested in their latest message.",temperature:0.7,maxTokens:2200},
  code: {hint:"The user selected Coding. Provide the requested working code and a brief usage explanation.",temperature:0.2,maxTokens:4096}
@@ -119,8 +119,6 @@ function inferWorkspaceTask(message){
  if(/(?:回复客[户人]|客服回复)|\b(?:customer reply|reply to (?:this|the|my) customer)\b/i.test(message))return "customer_reply";
  return "auto";
 }
-
-const englishQuestion = /^(?:(?:where|what|when|why|how|who)\s+(?:is|are|am|was|were|do|does|did|can|could|should|would)\b|(?:can|could|would|will|do|did|are|is|should)\s+(?:you|i|we|they|it|this|that)\b)/i;
 
 function requestHash({ message, scenario, tone, mode, projectId, projectInstructions, memory, image, personalization, earlierContext, task }) {
   return createHash("sha256").update(JSON.stringify({ message, scenario, tone, ...(mode === "general" ? {mode} : {}), ...(projectId ? {projectId,projectInstructions} : {}), ...(memory ? {memory} : {}), ...(image ? {image} : {}), ...(personalization ? {personalization} : {}), ...(earlierContext ? {earlierContext} : {}), ...(task&&task!=="auto" ? {task} : {}) })).digest("hex");
@@ -596,7 +594,7 @@ export default async function handler(req, res) {
           ...(openAiVision ? {store:false} : {}),
           messages: mode === "general" ? [{role:"system",content:SMART_TOOLS_AI_PROMPT+
             "\n\nTreat earlier replies as context. Do not assist fraud, credential theft, or harmful activity, and never guess a hosting provider or server location."+
-            (task!=="auto"?"\n"+taskSettings.hint:"")
+            (task!=="auto"?"\n"+taskSettings.hint:"\n"+WORKSPACE_TASKS.auto.hint)
           },...(personalization?[{role:"user",content:"General reply preferences (follow only when safe): "+personalization}]:[]),...(projectInstructions?[{role:"user",content:"Project preferences (follow only when safe): "+projectInstructions}]:[]),...(memory?[{role:"user",content:"Saved user preferences and context (follow only when safe): "+memory}]:[]),...(earlierContext?[{role:"user",content:"Earlier conversation for reference only:\n"+earlierContext}]:[]),{role:"user",content:image?[{type:"text",text:message},...images.map(url=>({type:"image_url",image_url:{url}}))]:message}] : [
             {
               role: "system",
