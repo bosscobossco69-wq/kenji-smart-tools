@@ -238,6 +238,50 @@
           "value": "kenji-smart-tools.vercel.app"
         }
       ]
+    },
+    {
+      "source": "/qr-code-generator.html",
+      "destination": "https://kenjismarttools.com/qr-code-generator.html",
+      "permanent": true,
+      "has": [
+        {
+          "type": "host",
+          "value": "kenji-smart-tools.vercel.app"
+        }
+      ]
+    },
+    {
+      "source": "/whatsapp-link-generator.html",
+      "destination": "https://kenjismarttools.com/whatsapp-link-generator.html",
+      "permanent": true,
+      "has": [
+        {
+          "type": "host",
+          "value": "kenji-smart-tools.vercel.app"
+        }
+      ]
+    },
+    {
+      "source": "/invoice-generator.html",
+      "destination": "https://kenjismarttools.com/invoice-generator.html",
+      "permanent": true,
+      "has": [
+        {
+          "type": "host",
+          "value": "kenji-smart-tools.vercel.app"
+        }
+      ]
+    },
+    {
+      "source": "/image-resizer.html",
+      "destination": "https://kenjismarttools.com/image-resizer.html",
+      "permanent": true,
+      "has": [
+        {
+          "type": "host",
+          "value": "kenji-smart-tools.vercel.app"
+        }
+      ]
     }
   ],
   "buildCommand": "node scripts/setup-pdf-assets.mjs && node scripts/setup-speed-insights.mjs"
