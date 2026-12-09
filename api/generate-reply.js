@@ -185,7 +185,7 @@ async function reserveCredits(db, uid, requestId, hash, telegram = false, member
           ? cached.expiresAt.toDate().getTime()
           : (cached.expiresAt instanceof Date ? cached.expiresAt.getTime() : 0);
         if (typeof cached.reply === "string" && cached.requestHash === hash && expiresAtMs > nowMs) {
-          return { cachedReply: cached.reply };
+          return { cachedReply: cached.reply, cachedCreditCost: -existing.credits };
         }
 
         // One-time migration for older ledger entries that stored the reply
@@ -201,7 +201,7 @@ async function reserveCredits(db, uid, requestId, hash, telegram = false, member
             reply: FieldValue.delete(),
             updatedAt: FieldValue.serverTimestamp()
           }, { merge: true });
-          return { cachedReply: existing.reply };
+          return { cachedReply: existing.reply, cachedCreditCost: -existing.credits };
         }
 
         if (cacheSnap.exists) tx.delete(cacheRef);
@@ -615,7 +615,7 @@ export default async function handler(req, res) {
     if (reservation.error) return res.status(reservation.status).json({
       error: reservation.error, ...(reservation.balance !== undefined ? { creditBalance: reservation.balance } : {})
     });
-    if (reservation.cachedReply) return res.status(200).json({ reply: reservation.cachedReply, cached: true });
+    if (reservation.cachedReply) return res.status(200).json({ reply: reservation.cachedReply, cached: true, creditCost: reservation.cachedCreditCost });
     reservationToken = reservation.leaseToken;
     reserved = true;
 
