@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {quoteUsageCredits} from "../lib/ai-usage-pricing.mjs";
+import {quoteUsageCredits,settleReservedCredits} from "../lib/ai-usage-pricing.mjs";
 const rate={inputMicroUsdPerMillion:1000000,outputMicroUsdPerMillion:4000000};
 const policy={creditMicroUsd:1000,multiplierBps:10000,minimumCredits:1};
 test("minimum and exact rounding",()=>{
@@ -22,4 +22,20 @@ test("invalid or missing usage and rates never produce a charge",()=>{
 });
 test("unsafe result rejected",()=>{
  assert.equal(quoteUsageCredits({inputTokens:Number.MAX_SAFE_INTEGER,outputTokens:0},{...rate,inputMicroUsdPerMillion:Number.MAX_SAFE_INTEGER},{...policy,creditMicroUsd:1}),null);
+});
+
+test("settlement refunds unused paid credits first",()=>{
+ const result=settleReservedCredits({trialDebit:10,paidDebit:20,trialGrantId:"trial"},12);
+ assert.deepEqual(result.charge,{trialDebit:10,paidDebit:2,trialGrantId:"trial"});
+ assert.equal(result.refund.paidDebit,18);
+ assert.equal(result.refund.trialDebit,0);
+});
+test("settlement preserves trial grant on partial trial refund",()=>{
+ const result=settleReservedCredits({trialDebit:10,paidDebit:20,trialGrantId:"trial"},4);
+ assert.deepEqual(result.refund,{trialDebit:6,paidDebit:20,trialGrantId:"trial"});
+});
+test("settlement rejects overcharge and malformed allocation",()=>{
+ assert.equal(settleReservedCredits({trialDebit:0,paidDebit:3},4),null);
+ assert.equal(settleReservedCredits({trialDebit:1,paidDebit:3},2),null);
+ assert.equal(settleReservedCredits({trialDebit:0,paidDebit:3},0),null);
 });
