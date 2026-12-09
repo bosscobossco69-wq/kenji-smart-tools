@@ -7,6 +7,7 @@ on:
       - 'lib/subscription-trial-credits.mjs'
       - 'lib/ai-usage-pricing.mjs'
       - 'tests/ai-usage-pricing.test.mjs'
+      - 'tests/ai-usage-settlement.test.mjs'
       - '.github/workflows/ai-usage-pricing.yml'
 permissions:
   contents: read
@@ -19,4 +20,4 @@ jobs:
         with:
           node-version: '22'
       - run: node --check api/generate-reply.js
-      - run: node --test tests/ai-usage-pricing.test.mjs
+      - run: node --test tests/ai-usage-pricing.test.mjs tests/ai-usage-settlement.test.mjs
