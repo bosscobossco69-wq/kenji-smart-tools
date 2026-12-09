@@ -4,6 +4,7 @@ const FB="https://www.facebook.com/share/1DyXpVkJEK/?mibextid=wwXIfr";
 const path=location.pathname;
 if (/^\/workspace\/(?:login|signup)(?:\.(?:ms|es|th|zh-CN|zh-TW))?\.html$/.test(path)) return;
 const embeddedTool = window.parent !== window && new URLSearchParams(location.search).get("workspace") === "1";
+if(embeddedTool)return; // Shared free-tool shell owns post-success likes; avoid competing rating dialogs.
 const authPage=/^\/workspace\/(?:login|signup|forgot-password)(?:\.(?:ms|es|th|zh-CN|zh-TW))?\.html$/.test(path);
 const words={
 en:["Rate your experience","Your feedback helps us improve.","Choose a rating from 1 to 5","Feedback category","Tell us what could be improved (optional)","Submit feedback","Maybe later","Thank you for your feedback!","Follow us on Facebook","Review or recommend on Facebook","Share KENJI","Contact me about this feedback","Please do not include private information or passwords.","Unable to submit. Try again later.","Sign in with a verified email to rate.","Overall|Design|Ease of use|AI tools|Speed|Login|Payment|Support|Feature request|Other","Very dissatisfied|Dissatisfied|Average|Satisfied|Excellent","Language","Rate KENJI"],
