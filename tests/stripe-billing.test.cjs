@@ -193,6 +193,34 @@ test('unlinked billing events retry and release their processing lease without e
   assert.equal(db.read('stripeWebhookEvents/unlinked').processed, false);
   assert.equal(db.read(billing), undefined);
 });
+for (const [type, metadata, clock, environment, expected] of [
+  ['customer.subscription.created', {}, 'clock_1', 'preview', 200],
+  ['invoice.paid', {}, 'clock_1', 'preview', 200],
+  ['invoice.payment_failed', {}, 'clock_1', 'preview', 200],
+  ['invoice.paid', { orderId: 'website-order' }, 'clock_1', 'preview', 500],
+  ['customer.subscription.created', {}, 'clock_other', 'preview', 500],
+  ['customer.subscription.created', {}, 'clock_1', 'production', 500]
+]) test(`standalone Test Clock: ${type}, ${clock}, ${environment}, HTTP ${expected}`, async () => {
+  const c = load('api/stripe-webhook.js', { VERCEL_ENV: environment });
+  const db = store();
+  const livemode = environment === 'production';
+  const subscription = { id: 'sub_1', customer: 'cus_1', livemode, test_clock: 'clock_1', metadata };
+  const invoice = { id: 'in_1', customer: 'cus_1', livemode, subscription: 'sub_1', status: 'paid' };
+  const object = type.startsWith('invoice.') ? invoice : subscription;
+  c.mockServices = { db, stripe: {
+    webhooks: { constructEvent: () => ({ livemode, id: 'clock_event', type, data: { object } }) },
+    subscriptions: { retrieve: async () => subscription },
+    invoices: { retrieve: async () => invoice },
+    customers: { retrieve: async () => ({ id: 'cus_1', livemode, test_clock: clock }) }
+  } };
+  vm.runInContext('servicesPromise = Promise.resolve(mockServices)', c);
+  const res = { setHeader() {}, status(code) { this.code = code; return this; }, json(body) { this.body = body; return this; } };
+  await c.handler({ method: 'POST', headers: { 'stripe-signature': 'mock' }, rawBody: Buffer.from('{}') }, res);
+  assert.equal(res.code, expected);
+  assert.equal(db.read('stripeWebhookEvents/clock_event').ignoredReason,
+    expected === 200 ? 'standalone_test_clock' : undefined);
+  assert.equal(db.paths().some(path => path.startsWith('users/')), false);
+});
 test('order timestamps retain nanosecond ordering', () => {
   const c = load('api/stripe-webhook.js');
   assert.ok(c.timestampOrderKey({ seconds: 100, nanoseconds: 1 }) < c.timestampOrderKey({ seconds: 100, nanoseconds: 2 }));
