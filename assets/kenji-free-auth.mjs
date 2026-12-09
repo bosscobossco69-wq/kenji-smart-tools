@@ -10,3 +10,11 @@ if(window.parent!==window){
  const cards=[...document.querySelectorAll(".tools-grid > .tool-card")];
  if(cards.length){const select=()=>{const id=location.hash.slice(1);const selected=cards.find(c=>c.id===id)||cards[0];for(const card of cards){card.hidden=card!==selected;card.inert=card!==selected;}};select();window.addEventListener("hashchange",select);}
 }
+
+// Forward only successful operations after real user interaction, never initial defaults.
+if(window.parent!==window&&new URLSearchParams(location.search).get("workspace")==="1"){
+ const map={word:"word-counter",password:"password-generator",case:"case-converter",json:"json-formatter",percentage:"percentage-calculator",tip:"tip-calculator",age:"age-calculator",unit:"unit-converter",qr:"qr",whatsapp:"whatsapp",invoice:"invoice",image:"image"};
+ let interacted=false;
+ for(const type of ["click","input","change","keydown"])document.addEventListener(type,e=>{if(e.isTrusted)interacted=true;},true);
+ window.addEventListener("kenji:feedback-success",e=>{const tool=map[e.detail?.feature];if(!interacted||!tool)return;window.parent.postMessage({type:"kenji-tool-completed",tool},location.origin);});
+}
