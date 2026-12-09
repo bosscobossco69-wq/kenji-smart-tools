@@ -3,6 +3,8 @@ on:
   push:
     branches: [test/full-site-acceptance]
     paths:
+      - 'api/generate-reply.js'
+      - 'lib/subscription-trial-credits.mjs'
       - 'lib/ai-usage-pricing.mjs'
       - 'tests/ai-usage-pricing.test.mjs'
       - '.github/workflows/ai-usage-pricing.yml'
@@ -16,4 +18,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - run: node --check api/generate-reply.js
       - run: node --test tests/ai-usage-pricing.test.mjs
