@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {quoteUsageCredits,settleReservedCredits} from "../lib/ai-usage-pricing.mjs";
+import {quoteUsageCredits,settleReservedCredits,affordableOutputTokens} from "../lib/ai-usage-pricing.mjs";
 const rate={inputMicroUsdPerMillion:1000000,outputMicroUsdPerMillion:4000000};
 const policy={creditMicroUsd:1000,multiplierBps:10000,minimumCredits:1};
 test("minimum and exact rounding",()=>{
@@ -38,4 +38,11 @@ test("settlement rejects overcharge and malformed allocation",()=>{
  assert.equal(settleReservedCredits({trialDebit:0,paidDebit:3},4),null);
  assert.equal(settleReservedCredits({trialDebit:1,paidDebit:3},2),null);
  assert.equal(settleReservedCredits({trialDebit:0,paidDebit:3},0),null);
+});
+
+test("output budget limits generation without exceeding quoted credits",()=>{
+ assert.equal(affordableOutputTokens(1000,4096,5,rate,policy),1000);
+ assert.equal(affordableOutputTokens(1000,4096,1,rate,policy),0);
+ assert.equal(affordableOutputTokens(2000,4096,1,rate,policy),0);
+ assert.equal(affordableOutputTokens(0,100,10,rate,policy),100);
 });
