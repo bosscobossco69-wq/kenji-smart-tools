@@ -137,8 +137,29 @@ html.workspace-embed body #project-memory-controls[hidden]{display:none!importan
 html.workspace-embed body #project-memory-controls select,html.workspace-embed body #project-memory-controls button{background:#07182c!important;color:#F4F7F8!important;-webkit-text-fill-color:#F4F7F8!important;border:1px solid #476f98!important;border-radius:8px;padding:7px;max-width:100%;font-size:13px}
 html.workspace-embed body #project-memory-controls small{color:#B8CDD1!important;flex-basis:100%}
 </style><style>[data-kenji-unlock][aria-busy="true"] .ku-mark,[data-kenji-unlock][aria-busy="true"] h2,[data-kenji-unlock][aria-busy="true"] .ku-copy>p:not([data-kenji-gate-status]),[data-kenji-unlock][aria-busy="true"] .ku-actions{display:none!important}[data-kenji-unlock][aria-busy="true"]{display:flex;justify-content:center;align-items:center;min-height:120px}[data-kenji-unlock][aria-busy="true"] [data-kenji-gate-status]::before{content:"";display:inline-block;width:16px;height:16px;border:2px solid #56677a;border-top-color:#e5c58c;border-radius:50%;margin-right:10px;vertical-align:middle;animation:kenji-access-spin .8s linear infinite}@keyframes kenji-access-spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){[data-kenji-unlock][aria-busy="true"] [data-kenji-gate-status]::before{animation:none}}</style><link rel="stylesheet" href="/assets/kenji-ocean.css">
-<link rel="stylesheet" href="/assets/kenji-chat-tasks.css">
-</head>
+<link rel="stylesheet" href="/assets/kenji-chat-tasks.css?v=20261209-neon">
+<style id="compact-neon-chat">
+html.workspace-embed:not([data-theme=light]) body.ai-reply-page{background:radial-gradient(ellipse at 0 0,#07505b 0,transparent 32%),radial-gradient(ellipse at 100% 100%,#32116a 0,transparent 35%),#041321!important}
+html.workspace-embed:not([data-theme=light]) body .chat-panel{background:transparent!important}
+html.workspace-embed body .chat-log{padding:12px 10px!important;gap:14px!important}
+html.workspace-embed:not([data-theme=light]) body .bubble.user{background:linear-gradient(145deg,#07515a,#07303c)!important;border:1px solid #00d9d9!important;color:#fff!important}
+html.workspace-embed:not([data-theme=light]) body .bubble.assistant{background:linear-gradient(145deg,#142b48,#0b2036)!important;border:1px solid #477eaa!important;color:#fff!important}
+html.workspace-embed body .bubble{max-width:90%!important;padding:12px!important}
+html.workspace-embed body .chat-form#chat-form{width:auto!important;align-items:stretch!important;gap:7px!important;margin:4px 8px 8px!important;padding:8px!important;background:#10263d!important;border:1px solid #39d8ed!important;border-radius:18px!important}
+html.workspace-embed body #workspace-tasks{width:100%;flex:none;border-color:#35627d;background:#07182c}
+html.workspace-embed body #workspace-tasks button{--task-tone:#00e5ff;background:transparent!important;min-height:36px!important}
+html.workspace-embed body #workspace-tasks [data-task=copywriting]{--task-tone:#e879ff}
+html.workspace-embed body #workspace-tasks [data-task=code]{--task-tone:#60c9ff}
+html.workspace-embed body #workspace-tasks button[aria-pressed=true]{border-color:#c6ff00!important;color:#c6ff00!important;box-shadow:inset 0 0 12px #c6ff0033!important}
+html.workspace-embed body .chat-form .composer-footer{justify-content:flex-start!important;gap:10px!important;min-height:40px!important}
+html.workspace-embed body .chat-form button#send-chat{margin-left:auto!important;background:#07343e!important;border:1px solid #00e5ff!important;color:#00e5ff!important;-webkit-text-fill-color:#00e5ff!important;box-shadow:0 0 12px #00e5ff55!important}
+html.workspace-embed body #send-chat::after{content:"➤"!important;font-size:22px!important}
+html.workspace-embed body .chat-meta #credit-balance{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+html.workspace-embed body .chat-meta #status:empty{display:none!important;min-height:0!important}
+html.workspace-embed body .chat-meta #status{min-height:0!important}
+html.workspace-embed body .bubble-actions{justify-content:flex-start!important;border:0!important;padding-top:0!important;margin-top:6px!important}
+html.workspace-embed body .bubble-actions button{background:transparent!important;border:0!important;color:#fff!important;padding:4px 8px!important}
+</style></head>
 <body class="ai-reply-page">
 <header class="ai-shell nav">
 <a class="brand" href="/workspace/"><b>KENJI</b> AI WORKSPACE</a>
@@ -160,7 +181,7 @@ html.workspace-embed body #project-memory-controls small{color:#B8CDD1!important
 </dialog><section class="chat-layout" data-kenji-locked aria-label="AI & K J customer reply chat">
 <div class="chat-panel">
 <div class="chat-top"><div class="chat-mark" aria-hidden="true">KJ</div><div><h2>AI &amp; K J</h2><p>Customer reply assistant · Drafts for your review</p></div></div>
-<div id="chat-log" class="chat-log" role="log" aria-label="Conversation" aria-live="polite" aria-relevant="additions"><div class="bubble assistant">Welcome to AI Mode. Choose AI Reply, AI Write or AI Code, or type what you need.<small>English customer replies · 1 AI Credit per successful response</small></div></div>
+<div id="chat-log" class="chat-log" role="log" aria-label="Conversation" aria-live="polite" aria-relevant="additions"></div>
 <div id="project-memory-controls" hidden style="padding:8px;color:inherit"><label for="project-memory-mode">Project memory </label><select id="project-memory-mode"><option value="isolated">Project only (current conversation)</option><option value="off">Off (no earlier context or saved new replies)</option></select> <button type="button" id="project-edit">Edit project</button> <button type="button" id="project-delete">Delete project</button> <button type="button" id="project-memory-clear">Clear local project history</button><small style="display:block">Settings and history are local to this browser. Project AI instructions still apply.</small></div><div class="chat-controls"><button class="secondary" id="history-toggle" type="button" aria-expanded="false">History</button><div id="chat-history" hidden style="flex-basis:100%"><label for="history-search">Search conversations</label><input id="history-search" type="search" style="width:100%;padding:10px" placeholder="Search history"><div id="history-list"></div><button type="button" class="secondary" id="history-delete">Delete saved conversations</button></div><span class="notice" style="margin:0">Replies are drafts. Check facts before sending to customers.</span><button class="secondary" id="clear-chat" type="button">New chat</button></div>
 <form id="chat-form" class="chat-form"><div id="workspace-tasks" role="group" aria-label="AI task shortcuts" hidden>
   <button type="button" data-task="customer_reply" aria-pressed="false">AI Reply</button>
@@ -323,8 +344,8 @@ $("project-edit").onclick=()=>manageProject("update");
 $("project-delete").onclick=()=>manageProject("delete");
 function resetChat(){finishCurrentReply?.();clearAttachment();
  turns=[];pendingRequest=null;conversationId=null;log.replaceChildren();
- bubble("assistant","Welcome to AI Mode. Choose AI Reply, AI Write or AI Code, or type what you need.");
- input.value="";resizeComposer();setStatus("New chat started.");publishHistory();
+
+ input.value="";resizeComposer();setStatus("");publishHistory();
 }
 function setSending(busy){pending=busy;send.disabled=busy;send.textContent=busy?"…":"↑";send.setAttribute("aria-label",busy?"Sending message":"Send message");}
 async function refreshBalance(user){
