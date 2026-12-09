@@ -96,7 +96,7 @@ html body .account-action{display:inline-block;margin-top:12px;color:#f4f7f8!imp
 <article class="card"><a class="account-row" href="/workspace/login.html"><span aria-hidden="true" style="font-size:30px;color:#e5c58a">◎</span><span><strong>Sign in</strong><small>Sign in or create an account</small></span><span class="arrow">›</span></a></article>
 <article class="card"><div class="account-row"><strong>Free User</strong><a class="button arrow" href="/workspace/billing.html">♔ Upgrade</a></div><a class="account-action" href="/workspace/?mode=free">Open free tools</a></article>
 </section>
-<section class="grid" id="workInsights" aria-label="Work insights"><h2 style="font:650 18px system-ui;margin:8px 0">Work Insights</h2><div class="insight-period" role="group" aria-label="Statistics period"><button type="button" data-days="1">Today</button><button type="button" data-days="7" aria-pressed="true">7 days</button><button type="button" data-days="30">30 days</button></div><p id="insightStatus" class="muted" role="status">Sign in to see your activity.</p><article class="card"><h2>Productivity</h2><div class="insight-chart"><svg id="tasksChart" viewBox="0 0 240 90" role="img" aria-label="Completed AI tasks trend"></svg><div><strong id="tasksTotal">—</strong><small>AI tasks completed</small></div></div></article><article class="card"><h2>AI Usage</h2><div class="insight-chart"><svg id="creditsChart" viewBox="0 0 240 90" role="img" aria-label="AI Credits usage trend"></svg><div><strong id="creditsTotal">—</strong><small>Credits used</small></div></div></article></section><footer>KENJI AI Workspace · Account and security</footer>
+<section class="grid" id="workInsights" aria-label="Work insights"><h2 style="font:650 18px system-ui;margin:8px 0">Work Insights</h2><div class="insight-period" role="group" aria-label="Statistics period"><button type="button" data-days="1">Today</button><button type="button" data-days="7" aria-pressed="true">7 days</button><button type="button" data-days="30">30 days</button></div><p id="insightStatus" class="muted" role="status">Sign in to see your activity.</p><article class="card"><h2>Productivity</h2><div class="insight-chart"><svg id="tasksChart" viewBox="0 0 240 90" role="img" aria-label="Completed AI tasks trend"></svg><div><strong id="tasksTotal">—</strong><small>AI tasks completed</small></div></div></article><article class="card"><h2>AI Usage</h2><div class="insight-chart"><svg id="creditsChart" viewBox="0 0 240 90" role="img" aria-label="AI Credits usage trend"></svg><div><strong id="creditsTotal">—</strong><small>Credits used</small></div></div></article><article class="card"><h2>Writing output</h2><div class="insight-chart"><svg id="wordsChart" viewBox="0 0 240 90" role="img" aria-label="Generated word count trend"></svg><div><strong id="wordsTotal">—</strong><small>Recorded generated words</small></div></div><p id="wordsCoverage" class="muted"></p></article></section><footer>KENJI AI Workspace · Account and security</footer>
 </main>
 <script type="module">
 const el=id=>document.getElementById(id);
@@ -107,10 +107,11 @@ const notice=(message,isError=false)=>{el("notice").textContent=message;el("noti
   await f.authReady;
   let insightDays=null, insightPeriod=7, insightGeneration=0;
   function renderInsights(){
-    for(const [field,id,color] of [["tasks","tasks","#65e1eb"],["credits","credits","#b2a0ff"]]){
+    el("wordsCoverage").textContent="";
+    for(const [field,id,color] of [["tasks","tasks","#65e1eb"],["credits","credits","#b2a0ff"],["outputWords","words","#e5c58a"]]){
       const svg=el(id+"Chart");svg.replaceChildren();el(id+"Total").textContent="—";
       if(!insightDays)continue;
-      const days=insightDays.slice(-insightPeriod),values=days.map(d=>d[field]),max=Math.max(1,...values);
+      const days=insightDays.slice(-insightPeriod);if(field==="outputWords"){const total=days.reduce((n,d)=>n+d.tasks,0),counted=days.reduce((n,d)=>n+(d.wordCountedTasks||0),0);el("wordsCoverage").textContent=counted+" of "+total+" completed tasks have recorded word counts. Older tasks may not have word data.";if(!counted&&total>0)continue;}const values=days.map(d=>d[field]||0),max=Math.max(1,...values);
       el(id+"Total").textContent=values.reduce((a,b)=>a+b,0).toLocaleString("en-US");
       const ns="http://www.w3.org/2000/svg",line=document.createElementNS(ns,"polyline");
       const points=values.map((v,i)=>[8+i*224/Math.max(1,values.length-1),72-v/max*60].join(","));
