@@ -208,12 +208,15 @@ export default async function handler(req, res) {
     const body = req.body && typeof req.body === "object" ? req.body : {};
     const planId = typeof body.planId === "string" ? body.planId : "";
     const interval = typeof body.interval === "string" ? body.interval : "";
-    if (!Object.hasOwn(PLAN_PRICE_ENV, planId) || !["monthly", "yearly", "quarterly"].includes(interval)) {
+    if (!Object.hasOwn(PLAN_PRICE_ENV, planId) || !["monthly", "yearly", "quarterly", "halfyear"].includes(interval)) {
       return res.status(400).json({ error: "Choose a valid plan and billing period." });
     }
 
     if (interval === "quarterly" && (!["production", "preview"].includes(process.env.VERCEL_ENV) || process.env.STRIPE_QUARTERLY_ENABLED !== "true")) {
       return res.status(503).json({ error: "Quarterly subscriptions are not available yet." });
+    }
+    if (interval === "halfyear" && (process.env.VERCEL_ENV !== "preview" || process.env.STRIPE_HALFYEAR_ENABLED !== "true")) {
+      return res.status(503).json({error:"Six-month subscriptions are not available yet."});
     }
     const priceEnv = PLAN_PRICE_ENV[planId][interval];
     const priceId = process.env[priceEnv];
@@ -226,7 +229,7 @@ export default async function handler(req, res) {
     const expectedInterval = interval === "yearly" ? "year" : "month";
     const expectedAmount = PLAN_PRICE_AMOUNTS[planId][interval];
     if (!price.active || price.currency !== "usd" || price.type !== "recurring" ||
-        price.recurring?.interval !== expectedInterval || price.recurring?.interval_count !== (interval === "quarterly" ? 3 : 1) ||
+        price.recurring?.interval !== expectedInterval || price.recurring?.interval_count !== (interval === "halfyear" ? 6 : interval === "quarterly" ? 3 : 1) ||
         price.unit_amount !== expectedAmount) {
       return res.status(409).json({ error: "The configured Stripe price does not match this plan and billing period." });
     }
