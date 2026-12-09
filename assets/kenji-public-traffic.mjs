@@ -1,0 +1,22 @@
+const day=new Date().toISOString().slice(0,10);
+function visitor(){
+ try{const key="kenji-traffic-day";let data=JSON.parse(localStorage.getItem(key)||"null");if(data?.day!==day||!/^[a-f0-9]{32}$/.test(data?.id||"")){data={day,id:Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,"0")).join("")};localStorage.setItem(key,JSON.stringify(data));}return data.id;}catch{return null;}
+}
+export async function recordTraffic(kind,tool){
+ const id=visitor();if(!id)return;
+ try{await fetch("/api/public-traffic",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({kind,visitor:id,...(tool?{tool}:{})}),keepalive:true});}catch{}
+}
+if(window.top===window){recordTraffic("visit");const tool=new URLSearchParams(location.search).get("tool");if(location.pathname==="/workspace/free-tool.html"&&tool)recordTraffic("tool_open",tool);}
+const host=document.querySelector("#public-traffic");
+if(host){
+ const zh=document.documentElement.lang.toLowerCase().startsWith("zh");
+ const label=zh?["网站累计每日访客","今日独立浏览器","免费工具","累计工具打开","近30日访客趋势"]:["Cumulative daily visitors","Today's unique browsers","Free tools","Cumulative tool opens","30-day visitor trend"];
+ const status=document.createElement("p");status.textContent=zh?"正在读取统计…":"Loading statistics…";host.append(status);
+ fetch("/api/public-traffic").then(r=>{if(!r.ok)throw Error();return r.json();}).then(data=>{
+ status.remove();const grid=document.createElement("div");grid.style.cssText="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px";
+ [data.totals.visits,data.today.visits,data.totals.toolCount,data.totals.toolOpens].forEach((n,i)=>{const card=document.createElement("div");card.style.cssText="padding:14px;border:1px solid #345d84;border-radius:12px";const value=document.createElement("strong");value.textContent=n.toLocaleString();value.style.cssText="display:block;font-size:24px;color:#e5c58a";const name=document.createElement("span");name.textContent=label[i];card.append(value,name);grid.append(card);});host.append(grid);
+ const title=document.createElement("h3");title.textContent=label[4];host.append(title);
+ const trend=document.createElement("div");trend.style.cssText="display:flex;align-items:end;gap:3px;height:80px";const max=Math.max(1,...data.trend.map(d=>d.visits));for(const d of data.trend){const bar=document.createElement("div");bar.style.cssText="flex:1;background:#65e1eb;min-height:2px;height:"+100*d.visits/max+"%";bar.title=d.date+": "+d.visits;trend.append(bar);}host.append(trend);
+ const note=document.createElement("p");note.textContent=zh?"自启用统计起累计；按 UTC 日期去重，工具打开不代表操作完成。":"Since tracking began; deduplicated by UTC day. Tool opens are not completed operations.";host.append(note);
+ }).catch(()=>{status.textContent=zh?"统计暂不可用":"Statistics temporarily unavailable";});
+}
