@@ -44,3 +44,9 @@ test("new tools redirect only the legacy production host",()=>{
  assert.deepEqual(rules[0].has,[{type:"host",value:"kenji-smart-tools.vercel.app"}]);
  }
 });
+
+test("shared palettes are attached to free tools and primary site pages",()=>{
+ for(const slug of [...tools,"browser-tools"])assert.match(read(slug+".html"),/href="\/assets\/smart-tool-unified\.css"/);
+ for(const page of ["index.html","workspace/index.html","workspace/billing.html","workspace/account.html","workspace/login.html","workspace/signup.html","workspace/login.zh-CN.html","workspace/signup.zh-CN.html","ai-customer-reply.html"])assert.match(read(page),/href="\/assets\/smart-site-palette\.css"/);
+ for(const path of ["assets/smart-site-palette.css","assets/smart-tool-unified.css"])for(const color of ["#07182c","#102846","#c6ff00","#e5c58a"])assert.ok(read(path).toLowerCase().includes(color));
+});
