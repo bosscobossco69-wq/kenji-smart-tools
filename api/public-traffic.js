@@ -26,7 +26,7 @@ export default async function handler(req,res){
   const summary=summarizeTraffic(days.docs.map(d=>d.data()));
   const all=summarizeTraffic([total.data()||{}]);
   res.setHeader("Cache-Control","public, s-maxage=60");
-  return res.status(200).json({...summary,totals:all.totals,popular:all.popular,today:summary.trend.find(d=>d.date===today)||{date:today,visits:0,toolOpens:0},scope:"daily anonymous browser visits and tool opens since tracking began",dailyLimit:10000,limited:days.docs.some(d=>(d.data().acceptedEvents||0)>=10000)});
+  return res.status(200).json({...summary,totals:all.totals,popular:all.popular,likes:all.likes,today:summary.trend.find(d=>d.date===today)||{date:today,visits:0,toolOpens:0},scope:"daily anonymous browser visits and tool opens since tracking began",dailyLimit:10000,limited:days.docs.some(d=>(d.data().acceptedEvents||0)>=10000)});
  }
  if(req.method!=="POST")return res.status(405).end();
  if(req.headers.origin!=="https://"+req.headers.host)return res.status(403).end();
@@ -35,19 +35,19 @@ export default async function handler(req,res){
  if(req.headers["content-type"]?.split(";")[0]!=="application/json")return res.status(415).end();
  if(req.headers["sec-fetch-site"]&&req.headers["sec-fetch-site"]!=="same-origin")return res.status(403).end();
  const col=collection(),date=new Date().toISOString().slice(0,10);
- const key=createHash("sha256").update(date+":"+event.visitor+":"+event.kind+":"+(event.tool||"")).digest("hex");
- const day=col.doc(date),total=col.doc("total"),marker=day.collection("dedup").doc(key);
+ const key=createHash("sha256").update((event.kind==="tool_like"?"lifetime":date)+":"+event.visitor+":"+event.kind+":"+(event.tool||"")).digest("hex");
+ const day=col.doc(date),total=col.doc("total"),marker=event.kind==="tool_like"?total.collection("likes").doc(key):day.collection("dedup").doc(key);
  // Bound anonymous writes per UTC day; reject further new markers at the ceiling.
  const ceiling=10000;
- await col.firestore.runTransaction(async tx=>{
-  if((await tx.get(marker)).exists)return;
+ const accepted=await col.firestore.runTransaction(async tx=>{
+  if((await tx.get(marker)).exists)return true;
   const current=await tx.get(day);
-  if((current.data()?.acceptedEvents||0)>=ceiling)return;
-  const increment=event.kind==="visit"?{visits:FieldValue.increment(1)}:{tools:{[event.tool]:FieldValue.increment(1)}};
-  tx.set(marker,{expiresAt:new Date(Date.now()+2*86400000)});
+  if((current.data()?.acceptedEvents||0)>=ceiling)return false;
+  const increment=event.kind==="visit"?{visits:FieldValue.increment(1)}:event.kind==="tool_like"?{likes:{[event.tool]:FieldValue.increment(1)}}:{tools:{[event.tool]:FieldValue.increment(1)}};
+  tx.set(marker,event.kind==="tool_like"?{liked:true}:{expiresAt:new Date(Date.now()+2*86400000)});
   tx.set(day,{date,...increment,acceptedEvents:FieldValue.increment(1)},{merge:true});
-  tx.set(total,increment,{merge:true});
+  tx.set(total,increment,{merge:true});return true;
  });
- return res.status(204).end();
+ return res.status(accepted?204:429).end();
  }catch{return res.status(503).json({error:"Traffic statistics unavailable"});}
 }
