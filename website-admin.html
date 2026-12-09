@@ -7,6 +7,7 @@
 </head><body class="kenji-standalone"><main class="shell">
 <header><strong>KENJI / ORDERS</strong><nav><a href="/customer-dashboard.html">Customer &amp; revenue overview</a> · <a href="/">Main site</a></nav> <a href="/support-admin.html">Support tickets</a> · <a href="/feedback-admin.html">Feedback Center</a></header>
 <h1>Website service orders</h1>
+<section class="card"><h2>Website &amp; free tool statistics</h2><p class="muted">Anonymous aggregate statistics only · UTC · Includes test traffic in preview deployments.</p><div id="public-traffic" data-show-popular="true"></div></section>
 <p>Administrator-only dashboard · Real Stripe payment status, customer project requirements and delivery workflow. Never mark unpaid orders as paid manually.</p>
 <div class="bar"><button type="button" id="reload">Refresh orders</button><button type="button" id="emailtest" disabled>Send test admin email</button><button type="button" id="marketingtest" disabled>Send one marketing test to my email</button><button type="button" id="webhookcheck" disabled>Check Sandbox Webhooks</button><span id="emailresult" class="muted" role="status" aria-live="polite"></span><span id="count" class="muted"></span><span id="signedin" class="muted"></span></div>
 <div class="alert" style="margin:0 0 15px">Marketing test is single-recipient only: your verified administrator email, after you explicitly opted in and only if there is no recorded purchase. Maximum one attempt per UTC day. The automatic customer campaign remains OFF. <a href="/workspace/account.html">Manage email consent</a> · <span id="marketingresult" role="status" aria-live="polite">Checking test eligibility…</span></div>
@@ -200,4 +201,4 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&user?.ema
 await authReady;
 onAuthStateChanged(auth,u=>{user=u;el("signedin").textContent=u?.email||"Not signed in";el("emailtest").disabled=!u?.emailVerified;el("webhookcheck").disabled=!u?.emailVerified;refresh();loadMarketingEligibility();});
 </script><script defer src="/_vercel/insights/script.js"></script>
-</body></html>
+<script type="module" src="/assets/kenji-public-traffic.mjs"></script></body></html>
