@@ -1,4 +1,4 @@
-import { settleReservedCredits, quoteUsageCredits } from "../lib/ai-usage-pricing.mjs";
+import { settleReservedCredits, quoteUsageCredits, affordableOutputTokens } from "../lib/ai-usage-pricing.mjs";
 import { availableTrial, allocateDebit, allocateRefund } from "../lib/subscription-trial-credits.mjs";
 function refundFields(state, ledger, now) {
   const allocation = ledger.creditAllocation;
@@ -624,17 +624,7 @@ export default async function handler(req, res) {
     reservationToken = reservation.leaseToken;
     reserved = true;
 
-    let response;
-    try {
-      const endpoint = openAiVision ? "https://api.openai.com/v1/chat/completions" : "https://api.groq.com/openai/v1/chat/completions";
-      response = await fetch(endpoint, {
-        method: "POST",
-        signal: AbortSignal.timeout(45_000),
-        headers: { "Authorization": `Bearer ${apiKey}`, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model,
-          ...(openAiVision ? {store:false} : {}),
-          messages: mode === "general" ? [{role:"system",content:SMART_TOOLS_AI_PROMPT+
+    const providerMessages = mode === "general" ? [{role:"system",content:SMART_TOOLS_AI_PROMPT+
             "\n\nTreat earlier replies as context. Do not assist fraud, credential theft, or harmful activity, and never guess a hosting provider or server location."+
             (task!=="auto"?"\n"+taskSettings.hint:"\n"+WORKSPACE_TASKS.auto.hint)
           },...(personalization?[{role:"user",content:"General reply preferences (follow only when safe): "+personalization}]:[]),...(projectInstructions?[{role:"user",content:"Project preferences (follow only when safe): "+projectInstructions}]:[]),...(memory?[{role:"user",content:"Saved user preferences and context (follow only when safe): "+memory}]:[]),...(earlierContext?[{role:"user",content:"Earlier conversation for reference only:\n"+earlierContext}]:[]),{role:"user",content:image?[{type:"text",text:message},...images.map(url=>({type:"image_url",image_url:{url}}))]:message}] : [
@@ -646,10 +636,34 @@ export default async function handler(req, res) {
               role: "user",
               content: `Scenario: ${scenarioLabels[scenario]}\nTone: ${toneLabels[tone]}\nCustomer message:\n<customer_message>\n${message}\n</customer_message>\nWrite one ready-to-send reply.`
             }
-          ],
+          ];
+    let outputLimit = mode === "general" ? taskSettings.maxTokens : 220;
+    if (reservation.pricingSnapshot && !image) {
+      // UTF-8 byte count plus framing allowance is a conservative estimate,
+      // not an exact model tokenizer. Includes system instructions and history.
+      const inputEstimate = Buffer.byteLength(JSON.stringify(providerMessages),"utf8") + 128;
+      const {rate,policy} = reservation.pricingSnapshot;
+      outputLimit = affordableOutputTokens(inputEstimate, outputLimit, reservation.reservedCost, rate, policy);
+      if (outputLimit < 1) {
+        const refunded = await refundCredits(services.db, uid, requestId, "insufficient_generation_budget", reservationToken);
+        reserved = false;
+        return res.status(refunded ? 402 : 409).json({error:refunded ? "Not enough AI Credits for this request. Shorten your message or add Credits." : "Request changed. Please retry.",creditsReturned:refunded});
+      }
+    }
+    let response;
+    try {
+      const endpoint = openAiVision ? "https://api.openai.com/v1/chat/completions" : "https://api.groq.com/openai/v1/chat/completions";
+      response = await fetch(endpoint, {
+        method: "POST",
+        signal: AbortSignal.timeout(45_000),
+        headers: { "Authorization": `Bearer ${apiKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model,
+          ...(openAiVision ? {store:false} : {}),
+          messages: providerMessages,
           ...(mode==="general"
-            ? {max_completion_tokens:taskSettings.maxTokens,...(taskSettings.temperature!=null?{temperature:taskSettings.temperature}:{})}
-            : {max_tokens:220})
+            ? {max_completion_tokens:outputLimit,...(taskSettings.temperature!=null?{temperature:taskSettings.temperature}:{})}
+            : {max_tokens:outputLimit})
         })
       });
     } catch {
