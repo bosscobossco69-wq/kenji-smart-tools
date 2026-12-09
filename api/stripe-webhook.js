@@ -561,6 +561,16 @@ export default async function handler(req, res) {
     }
     if (!uid) uid = getFirebaseUid(customer);
 
+    // Standalone Stripe Test Clock simulations have no website order to fulfill.
+    const subscription = isInvoiceEvent ? relatedSubscription :
+      event.type.startsWith("customer.subscription.") ? object : null;
+    const isStandaloneTestClock = process.env.VERCEL_ENV === "preview" &&
+      event.livemode === false && typeof subscription?.test_clock === "string" &&
+      customer?.test_clock === subscription.test_clock &&
+      [object, relatedSubscription, customer].every(record =>
+        !["firebaseUID", "firebase_uid", "orderId", "planId"].some(key =>
+          Object.hasOwn(record?.metadata ?? {}, key)));
+
     // Never infer Firebase account ownership from Checkout/customer email.
     // Only server-written Stripe metadata may link billing to a Firebase UID.
     // Public Payment Links without that metadata remain unlinked for explicit reconciliation.
@@ -589,7 +599,7 @@ export default async function handler(req, res) {
           environment: event.livemode ? "live" : "test"
         });
       }
-    } else if (event.type === "invoice.paid" && relatedSubscription) {
+    } else if (event.type === "invoice.paid" && relatedSubscription && !isStandaloneTestClock) {
       await grantSubscriptionInvoice({ db: services.db, invoice: object, subscription: relatedSubscription, uid });
       if (object.status === "paid" && object.amount_paid > 0 &&
           ["subscription_create", "subscription_cycle"].includes(object.billing_reason)) {
@@ -891,7 +901,7 @@ export default async function handler(req, res) {
       event.type === "invoice.paid" ||
       event.type === "invoice.payment_failed";
 
-    if (!uid && requiresVerifiedAccount) {
+    if (!uid && requiresVerifiedAccount && !isStandaloneTestClock) {
       throw new Error("Stripe billing event is not linked to a verified Firebase account yet.");
     }
 
@@ -918,11 +928,12 @@ export default async function handler(req, res) {
         processingToken: FieldValue.delete(),
         processingLeaseUntilMs: FieldValue.delete(),
         firebaseUid: uid || null,
+        ...(isStandaloneTestClock ? { ignoredReason: "standalone_test_clock" } : {}),
         processedAt: FieldValue.serverTimestamp()
       }, { merge: true });
     });
 
-    if (event.type === "invoice.payment_failed") {
+    if (event.type === "invoice.payment_failed" && !isStandaloneTestClock) {
       await notifyAdminSafely(services.db, "billing_failure", event.id, {
         category: "invoice_payment_failed", source: "stripe_webhook", environment: event.livemode ? "live" : "test"
       });
