@@ -8,6 +8,15 @@ if(window.parent!==window){
  style.textContent += "@media(max-width:760px){html body main :is(textarea,input:not([type=checkbox]):not([type=radio]),select){font-size:16px!important}}";
  style.textContent += "html body main :is(button,.file-button){background:#C6FF00!important;color:#07182C!important;-webkit-text-fill-color:#07182C!important;border:1px solid #C6FF00!important;border-radius:9px!important;min-height:44px;box-shadow:none!important}html body main :is(button.alt,button.secondary){background:#102846!important;color:#E5C58A!important;-webkit-text-fill-color:#E5C58A!important;border-color:#E5C58A!important}html body main .result{background:#07182C!important;border-color:#34516D!important}html body main .result:empty,html body main #qrcode:empty{display:none!important}html body main input[type=checkbox]{accent-color:#C6FF00}html body main :focus-visible{outline:2px solid #C6FF00!important;outline-offset:3px}";
  document.head.append(style);
+ // Restyle existing offer links only; do not create duplicate promotions.
+ for(const a of document.querySelectorAll("a[href]")){
+   const label=a.textContent.trim();
+   if(!/^(?:[✧✦◇]\s*)?AI\s*\|?\s*(?:OFFERS|40% OFF)$/i.test(label))continue;
+   a.textContent="AI | 40% OFF";
+   a.setAttribute("aria-label","View AI membership offers, subject to eligibility");
+   for(const [key,value] of Object.entries({background:"#C6FF00",color:"#07182C","-webkit-text-fill-color":"#07182C","border-color":"#C6FF00","box-shadow":"none","font-weight":"700"}))a.style.setProperty(key,value,"important");
+ }
+
  const cards=[...document.querySelectorAll(".tools-grid > .tool-card")];
  if(cards.length){const select=()=>{const id=location.hash.slice(1);const selected=cards.find(c=>c.id===id)||cards[0];for(const card of cards){card.hidden=card!==selected;card.inert=card!==selected;}};select();window.addEventListener("hashchange",select);}
 }
