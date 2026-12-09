@@ -1,0 +1,28 @@
+name: Paid welcome pricing QA
+on:
+  push:
+    paths:
+      - 'lib/paid-welcome-pricing.mjs'
+      - 'tests/paid-welcome-pricing.test.mjs'
+      - 'api/stripe-checkout.js'
+      - 'api/stripe-webhook.js'
+      - 'api/stripe-annual-credit-grant.js'
+      - '.github/workflows/paid-welcome-qa.yml'
+  pull_request:
+    paths:
+      - 'lib/paid-welcome-pricing.mjs'
+      - 'tests/paid-welcome-pricing.test.mjs'
+      - 'api/stripe-checkout.js'
+      - 'api/stripe-webhook.js'
+      - 'api/stripe-annual-credit-grant.js'
+      - '.github/workflows/paid-welcome-qa.yml'
+jobs:
+  pricing:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/paid-welcome-pricing.test.mjs
+      - run: node --check api/stripe-checkout.js && node --check api/stripe-webhook.js && node --check api/stripe-annual-credit-grant.js
