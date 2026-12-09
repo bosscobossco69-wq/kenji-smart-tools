@@ -159,7 +159,7 @@ html.workspace-embed body .chat-meta #status:empty{display:none!important;min-he
 html.workspace-embed body .chat-meta #status{min-height:0!important}
 html.workspace-embed body .bubble-actions{justify-content:flex-start!important;border:0!important;padding-top:0!important;margin-top:6px!important}
 html.workspace-embed body .bubble-actions button{background:transparent!important;border:0!important;color:#fff!important;padding:4px 8px!important}
-</style></head>
+</style><style>#upgrade-notice{display:none!important}.credit-upgrade-action{display:inline-flex;margin-top:12px;padding:10px 16px;border-radius:12px;background:#c6ff00!important;color:#071321!important;-webkit-text-fill-color:#071321!important;font-weight:700;text-decoration:none}</style></head>
 <body class="ai-reply-page">
 <header class="ai-shell nav">
 <a class="brand" href="/workspace/"><b>KENJI</b> AI WORKSPACE</a>
@@ -491,7 +491,14 @@ async function submitMessage(){
   const token=await currentUser.getIdToken();
   const response=await fetch("/api/generate-reply",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({message:requestPayload,scenario:"service",tone:"professional",mode:general?"general":"customer",...(earlierContext?{earlierContext}:{}),...(task!=="auto"?{task}:{}),...(activeProject?{projectId:activeProject.id}:{}),...(images.length?{images}:{}),requestId})});
   const data=await response.json();
-  if(response.status===402){$("upgrade-notice").hidden=false;throw new Error("No AI Credits remaining. Upgrade or buy Credits to continue.");}
+  if(response.status===402){
+   if(auth.currentUser?.uid!==userUid){placeholder.remove();sent.remove();return;}
+   placeholder.remove();
+   const zh=/^zh/i.test(document.documentElement.lang);
+   const notice=bubble("assistant",zh?"目前 AI 积分不足，请订阅 Pro 会员或购买积分后继续使用。":"You have insufficient AI Credits. Subscribe to Pro or purchase Credits to continue.");
+   const link=document.createElement("a");link.href="/workspace/billing.html#plan-pro-monthly";link.target="_top";link.className="credit-upgrade-action";link.textContent=zh?"升级 Pro":"Upgrade to Pro";notice.append(link);log.scrollTop=log.scrollHeight;
+   input.value=draft;resizeComposer();setStatus("");return;
+  }
   if(!response.ok||typeof data.reply!=="string"||!data.reply.trim())throw new Error(data.error||"Could not generate a reply.");
   if(auth.currentUser?.uid!==userUid){throw new Error("Account changed. Start a new chat.");}
   placeholder.remove();bubble("assistant",data.reply,true,document.documentElement.classList.contains("workspace-embed"));
