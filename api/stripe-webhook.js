@@ -1,4 +1,5 @@
 import { TRIAL_CREDITS } from "../lib/subscription-trial-credits.mjs";
+import { sendTrialReminder } from "../lib/trial-reminder-email.js";
 import { notifyAdminSafely } from "../lib/admin-email-alerts.js";
 import { ADJUSTMENT_EVENTS, reconcileAdjustment } from "../lib/stripe-adjustments.js";
 import { billingCollection, billingDb, assertStripeKey, assertStripeObject } from "../lib/billing-environment.js";
@@ -785,9 +786,10 @@ export default async function handler(req, res) {
 
           const trialEndMs = Number(subscription.trial_end || 0) * 1000;
           const trialUpdate = {};
-          if (process.env.VERCEL_ENV === "preview" &&
+          if (["preview", "production"].includes(process.env.VERCEL_ENV) &&
               process.env.STRIPE_TRIAL_CREDITS_ENABLED === "true" &&
               subscription.status === "trialing" && incomingOrderId &&
+              Boolean(subscription.default_payment_method || subscription.default_source) &&
               Number.isSafeInteger(trialEndMs) && trialEndMs > Date.now() &&
               !data.trialCreditGrantId) {
             Object.assign(trialUpdate, {
@@ -891,6 +893,18 @@ export default async function handler(req, res) {
 
     if (!uid && requiresVerifiedAccount) {
       throw new Error("Stripe billing event is not linked to a verified Firebase account yet.");
+    }
+
+    if (event.type === "customer.subscription.trial_will_end" && uid &&
+        process.env.VERCEL_ENV !== "preview" &&
+        process.env.STRIPE_TRIAL_REMINDER_ENABLED === "true") {
+      const reminderRef = services.db.collection("trialReminderReceipts").doc(object.id);
+      const receipt = await reminderRef.get();
+      if (!receipt.exists) {
+        const user = await services.auth.getUser(uid);
+        const result = await sendTrialReminder({subscription:object,user,stripe:services.stripe});
+        if (result === "sent") await reminderRef.set({sentAt:FieldValue.serverTimestamp()});
+      }
     }
 
     await services.db.runTransaction(async transaction => {

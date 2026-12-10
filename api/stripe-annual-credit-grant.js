@@ -67,8 +67,17 @@ export default async function handler(req, res) {
     return res.status(401).json({ error: "Unauthorized." });
   }
 
+  const task = req.query?.task;
+  if (task !== undefined && (task !== "trial-reminder" || process.env.VERCEL_ENV !== "preview")) {
+    return res.status(404).json({ error: "Task not available." });
+  }
   try {
     const { stripe, db, auth } = await getServices();
+    if (task === "trial-reminder") {
+      const { runTrialReminders } = await import("../lib/trial-reminder-job.mjs");
+      const trialReminders = await runTrialReminders({ stripe, db });
+      return res.status(trialReminders.error || trialReminders.failed ? 503 : 200).json({ ok: !trialReminders.error && !trialReminders.failed, trialReminders });
+    }
     const now = new Date();
     const query = db.collectionGroup("billing").where("interval", "in", ["year", "quarter"]);
     const pageSize = 200;

@@ -30,6 +30,25 @@ export default async function handler(req,res){
  const b=req.body;if(!b||typeof b!=="object"||Array.isArray(b)||JSON.stringify(b).length>5000)return res.status(400).json({error:"Invalid request."});
  try{
   const {auth,db,secret}=services(),now=Date.now(),day=dateKey(now),daily=db.collection("feedbackDaily").doc(day);
+  if(b.action==="member_tool_use"){
+   const u=await identify(req,auth);
+   const ids=["qr","whatsapp","invoice","image","age-calculator","case-converter","json-formatter","password-generator","percentage-calculator","tip-calculator","unit-converter","word-counter"];
+   if(!ids.includes(b.tool))throw err(400,"Invalid tool.");
+   const ref=db.collection("users").doc(u.uid).collection("toolActivityDays").doc(day);
+   await db.runTransaction(async tx=>{const snap=await tx.get(ref);const tools=ids.filter(id=>snap.data()?.tools?.[id]===true||id===b.tool);if(snap.data()?.tools?.[b.tool]!==true)tx.set(ref,{tools:Object.fromEntries(tools.map(id=>[id,true]))},{merge:true});});
+   return res.status(200).json({recorded:true});
+  }
+  if(b.action==="weekly_insights"){
+   const u=await identify(req,auth);
+   const start=new Date(day+"T00:00:00.000Z").getTime()-6*DAY;
+   const days=Array.from({length:7},(_,i)=>({date:dateKey(start+i*DAY),requests:0,credits:0,tools:null}));
+   const snapshot=await db.collection("users").doc(u.uid).collection("creditLedger").where("completedAt",">=",new Date(start)).orderBy("completedAt","desc").limit(2001).get();
+   if(snapshot.size>2000)throw err(503,"Weekly report exceeds the current reporting limit.");
+   for(const doc of snapshot.docs){const v=doc.data();if(v.type!=="ai_reply_usage"||v.status!=="completed"||!Number.isSafeInteger(v.credits)||v.credits>=0)continue;const key=stamp(v.completedAt)?.slice(0,10);const row=days.find(d=>d.date===key);if(row){row.requests++;row.credits-=v.credits;}}
+   const activity=await Promise.all(days.map(d=>db.collection("users").doc(u.uid).collection("toolActivityDays").doc(d.date).get()));
+   days.forEach((d,i)=>{d.tools=Object.values(activity[i].data()?.tools||{}).filter(v=>v===true).length;});
+   return res.status(200).json({timezone:"UTC",days,requests:days.reduce((a,d)=>a+d.requests,0),credits:days.reduce((a,d)=>a+d.credits,0),tools:days.reduce((a,d)=>a+d.tools,0)});
+  }
   // Anonymous click estimates: one counted click per network/day/placement; no Facebook API or pixel.
   if(b.action==="click"||b.action==="visit"){
    const visit=b.action==="visit",placement=visit?"visit":b.placement;
@@ -40,6 +59,22 @@ export default async function handler(req,res){
    let recorded=false;
    await db.runTransaction(async tx=>{recorded=false;const [m,d]=await Promise.all([tx.get(marker),tx.get(daily)]);if(m.exists)return;const data=d.data()||{};if(count(visit?data.visits:data.clickTotal)>=1000)return;tx.set(marker,{expiresAt:new Date(now+3*DAY)});if(visit){tx.set(daily,{visits:count(data.visits)+1},{merge:true});}else{const clicks={...(data.clicks||{})};add(clicks,placement);tx.set(daily,{clicks,clickTotal:count(data.clickTotal)+1},{merge:true});}recorded=true;});
    return res.status(200).json({recorded});
+  }
+  if(["tool_counts","tool_view","tool_like","tool_status"].includes(b.action)){
+   const ids=["qr","whatsapp","invoice","image","age-calculator","case-converter","json-formatter","password-generator","percentage-calculator","tip-calculator","unit-converter","word-counter"];
+   const stats=db.collection("toolPublicStats");
+   if(b.action==="tool_counts"){const docs=await Promise.all(ids.map(id=>stats.doc(id).get()));return res.status(200).json({tools:Object.fromEntries(ids.map((id,i)=>[id,{views:count(docs[i].data()?.views),likes:count(docs[i].data()?.likes)}]))});}
+   if(!ids.includes(b.tool))throw err(400,"Invalid tool.");
+   const ref=stats.doc(b.tool);
+   if(b.action==="tool_view"){
+    const ip=String(req.headers["x-vercel-forwarded-for"]||"").trim();if(!isIP(ip))throw err(503,"View count unavailable.");
+    const key=createHmac("sha256",secret).update("tool-view:"+day+":"+ip+":"+b.tool).digest("hex");
+    const marker=db.collection("toolViewDays").doc(day+"_"+key);
+    const result=await db.runTransaction(async tx=>{const [m,t,d]=await Promise.all([tx.get(marker),tx.get(ref),tx.get(daily)]);let views=count(t.data()?.views);const likes=count(t.data()?.likes),n=count(d.data()?.toolViews);if(!m.exists&&n<1000){tx.create(marker,{expiresAt:new Date(now+3*DAY)});tx.set(ref,{views:++views},{merge:true});tx.set(daily,{toolViews:n+1},{merge:true});}return {views,likes};});return res.status(200).json(result);
+   }
+   const u=await identify(req,auth),marker=db.collection("toolMemberLikes").doc(b.tool+"_"+u.uid);
+   if(b.action==="tool_like"&&typeof b.liked!=="boolean")throw err(400,"Invalid like state.");
+   const result=await db.runTransaction(async tx=>{const [m,t]=await Promise.all([tx.get(marker),tx.get(ref)]);let liked=m.data()?.liked===true,likes=count(t.data()?.likes);const views=count(t.data()?.views);if(b.action==="tool_like"&&liked!==b.liked){liked=b.liked;likes=Math.max(0,likes+(liked?1:-1));tx.set(marker,{liked});tx.set(ref,{likes},{merge:true});}return {liked,likes,views};});return res.status(200).json(result);
   }
   if(b.action==="public_submit"){
    const topics={"WhatsApp Business integration":"feature","Telegram integration":"feature","Existing tools":"usability","Feature request":"feature","Bug report":"other","General experience":"overall"};

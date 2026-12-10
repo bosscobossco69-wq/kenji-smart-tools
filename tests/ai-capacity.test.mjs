@@ -1,0 +1,8 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {AI_CAPACITY,capacityForTier,capacityUsage} from "../assets/kenji-ai-capacity.mjs";
+test("tier ceilings increase and unknown tiers fall back to free",()=>{const tiers=Object.values(AI_CAPACITY);for(let i=1;i<tiers.length;i++)for(const k of Object.keys(tiers[i]))assert.ok(tiers[i][k]>=tiers[i-1][k]);assert.equal(capacityForTier("unknown"),AI_CAPACITY.free);assert.equal(capacityForTier("constructor"),AI_CAPACITY.free);});
+test("capacity warning and downgrade preserve used amount",()=>{assert.equal(capacityUsage(79,100).warning,"normal");assert.equal(capacityUsage(80,100).warning,"near");assert.deepEqual(capacityUsage(120,100),{used:120,limit:100,remaining:0,warning:"full"});assert.throws(()=>capacityUsage(-1,100));});
+
+import {subscriptionCapacityTier} from "../assets/kenji-ai-capacity.mjs";
+test("subscription capacity uses verified status and expiry, not credit balance",()=>{const now=1000;const b={planId:"pro_plus",status:"active",currentPeriodEnd:new Date(2000),cancelAtPeriodEnd:true};assert.equal(subscriptionCapacityTier(b,now),"pro+");assert.equal(subscriptionCapacityTier({...b,status:"trialing"},now),"pro+");assert.equal(subscriptionCapacityTier(b,2000),"free");assert.equal(subscriptionCapacityTier({...b,status:"canceled"},now),"free");assert.equal(subscriptionCapacityTier({creditBalance:100000},now),"free");assert.equal(subscriptionCapacityTier({...b,planId:"constructor"},now),"free");assert.equal(subscriptionCapacityTier({...b,currentPeriodEnd:null},now),"free");assert.equal(subscriptionCapacityTier({...b,currentPeriodEnd:{toMillis:()=>2000}},now),"pro+");});

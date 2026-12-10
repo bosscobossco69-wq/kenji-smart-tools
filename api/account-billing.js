@@ -1,3 +1,4 @@
+import { capacityForTier, subscriptionCapacityTier } from "../assets/kenji-ai-capacity.mjs";
 import { availableTrial } from "../lib/subscription-trial-credits.mjs";
 import { billingMode, billingCollection, billingDb, assertLegacyReviewed } from "../lib/billing-environment.js";
 import { cert, getApps, initializeApp } from "firebase-admin/app";
@@ -112,9 +113,9 @@ export default async function handler(req, res) {
         amount: order.amount, currency: "usd" });
     }
     // Award eligible verified accounts, including older accounts, a one-time trial grant.
-    // Deliberately off until FREE_SIGNUP_CREDITS is configured in production.
+    // Default to 20 trial credits in preview; production remains controlled by explicit configuration.
     // No browser inputs control eligibility or amount. Keep legacy billing audits intact.
-    const configuredGrant = Number(process.env.FREE_SIGNUP_CREDITS || 0);
+    const configuredGrant = Number(process.env.FREE_SIGNUP_CREDITS ?? (process.env.VERCEL_ENV === "preview" ? 20 : 0));
     const signupGrant = Number.isSafeInteger(configuredGrant) && configuredGrant >= 1 && configuredGrant <= 100 ? configuredGrant : 0;
     let signupCreditStatus = "not_configured";
     if (signupGrant > 0) {
@@ -171,6 +172,10 @@ export default async function handler(req, res) {
     const billing = snapshot.exists ? snapshot.data() : {};
     const balance = Number(billing.creditBalance ?? 0);
     const subscriptionStatus = typeof billing.status === "string" ? billing.status : "inactive";
+    const nowMs = Date.now();
+    const creditBalance = Number.isFinite(balance) && balance >= 0 ? Math.floor(balance) : 0;
+    const trialBalance = availableTrial(billing, nowMs);
+    const capacityTier = subscriptionCapacityTier(billing, nowMs);
 
     return res.status(200).json({
       creditDebt: Number.isSafeInteger(balance) && balance < 0 ? -balance : 0,
@@ -185,11 +190,12 @@ export default async function handler(req, res) {
       },
       welcomeOfferEligibility: "checkout_confirmation_required",
       signupCreditStatus,
-      creditBalance: Number.isFinite(balance) && balance >= 0 ? Math.floor(balance) : 0,
-      trialCreditBalance: availableTrial(billing, Date.now()),
-      trialCreditExpiresAtMs: availableTrial(billing, Date.now()) > 0 ? billing.trialCreditExpiresAtMs : null,
-      totalAvailableCredits: (Number.isFinite(balance) && balance >= 0 ? Math.floor(balance) : 0) + availableTrial(billing, Date.now()),
+      creditBalance,
+      trialCreditBalance: trialBalance,
+      trialCreditExpiresAtMs: trialBalance > 0 ? billing.trialCreditExpiresAtMs : null,
+      totalAvailableCredits: creditBalance + trialBalance,
       subscriptionStatus,
+      aiCapacity: { tier: capacityTier, proposed: capacityForTier(capacityTier), active: false },
       planActive: ["active", "trialing"].includes(subscriptionStatus),
       marketingConsent: marketingSnapshot.exists && marketingSnapshot.data()?.marketingConsent === true
     });

@@ -6,7 +6,7 @@ const { randomUUID, createHash } = require('node:crypto');
 
 // Run the actual route code with isolated Firebase/Stripe boundaries, without credentials.
 function load(file, env = {}) {
-  const context = vm.createContext({ Buffer, Date, URL, AbortSignal, console, randomUUID, createHash, process: { env },
+  const context = vm.createContext({ Buffer, Date, URL, AbortSignal, TextDecoder, console, randomUUID, createHash, process: { env },
     notifyAdminSafely: async () => {}, errorAlertReference: (source, stage) => source + ':' + stage,
     adminEmailConfigured: () => false, deliverAdminAlert: async () => ({ status: 'skipped' }),
     FieldValue: { increment: n => ({ increment: n }), serverTimestamp: () => 'timestamp', delete: () => null } });
@@ -14,11 +14,13 @@ function load(file, env = {}) {
   vm.runInContext(helper, context);
   const trialCredits = fs.readFileSync('lib/subscription-trial-credits.mjs', 'utf8').replace(/^export /gm, '');
   vm.runInContext(trialCredits, context);
+  if (file === "api/account-billing.js") vm.runInContext(fs.readFileSync("assets/kenji-ai-capacity.mjs","utf8").replace(/^export /gm,""),context);
   if (file === 'api/stripe-webhook.js' || file === 'lib/stripe-adjustments.js') {
     const adjustments = fs.readFileSync('lib/stripe-adjustments.js', 'utf8').replace(/^import .*;\n/gm, '').replace(/^export /gm, '');
     vm.runInContext(adjustments, context);
     if (file === 'lib/stripe-adjustments.js') return context;
   }
+  if (file === "api/generate-reply.js") vm.runInContext(fs.readFileSync("lib/ai-completion-stream.mjs","utf8").replace(/^export /gm,""),context);
   const source = fs.readFileSync(file, 'utf8').replace(/^import .*;\n/gm, '')
     .replace(/^export async function /gm, 'async function ')
     .replace('export const config', 'const config').replace('export default async function', 'async function');
@@ -44,6 +46,7 @@ function store(initial = {}) {
         const writes = [];
         const result = await fn({ get: async r => r.queryPath ? ({empty:!Object.keys(records).some(k=>k.startsWith(r.queryPath+"/")&&!k.slice(r.queryPath.length+1).includes("/"))}) : snap(r.path),
           set: (r, data, options) => writes.push(() => write(r.path, data, options?.merge)),
+          update: (r,data) => { assert.ok(r.path in records); writes.push(() => write(r.path,data,true)); },
           delete: r => writes.push(() => { delete records[r.path]; }),
           create: (r, data) => { assert.ok(!(r.path in records)); writes.push(() => write(r.path, data, false)); } });
         for (const operation of writes) operation();
@@ -983,7 +986,9 @@ test('AI reply retries preserve an ID only for the same input and bound the upst
   const api = fs.readFileSync('api/generate-reply.js', 'utf8');
   // Chat-style AI & K J uses the same request UUID only when retrying the identical prompt.
   assert.match(page, /pendingRequest\.key!==key/);
-  assert.match(page, /JSON\.stringify\(\[requestPayload,"service","professional"\]\)/);
+  assert.match(page, /JSON\.stringify\(\[requestPayload,"service","professional",activeProject\?\.id,image\|\|null,taskMode\]\)/);
+  assert.match(page, /activeProject=selected;resetChat\(\)/);
+  assert.match(api, /mode === "general" \? \{mode\} : \{\}/);
   assert.match(page, /requestId\}\)/);
   assert.match(page, /if\(pending\)return/);
   assert.match(api, /signal: AbortSignal\.timeout\(45_000\)/);
@@ -991,8 +996,8 @@ test('AI reply retries preserve an ID only for the same input and bound the upst
 });
 
 
-function aiReplyRouteFixture({ balance = 2, providerResponse, providerError } = {}) {
-  const c = load('api/generate-reply.js', { GROQ_API_KEY: 'test-only-groq-key' });
+function aiReplyRouteFixture({ balance = 2, providerResponse, providerError, visionModel } = {}) {
+  const c = load('api/generate-reply.js', { GROQ_API_KEY: 'test-only-groq-key', ...(visionModel?{GROQ_VISION_MODEL:visionModel}:{}) });
   const db = store({ [billing]: { creditBalance: balance } });
   c.mockServices = { db, auth: { verifyIdToken: async () => ({
     uid: 'u', email: 'verified@example.invalid', email_verified: true
@@ -1126,6 +1131,8 @@ test('signup credit status reports why a verified account receives or does not r
     const call=async()=>{const res={setHeader(){},status(code){this.code=code;return this},json(body){this.body=body;return this}};await c.handler(req,res);assert.equal(res.code,200);return res.body;};
     c.sendSignupCreditEmail=async()=>{throw Error('simulated provider failure');};
     const result=await call();
+    assert.equal(result.aiCapacity.tier,"free");
+    assert.equal(result.aiCapacity.active,false);
     assert.equal(result.signupCreditStatus,expected);
     assert.equal(result.creditBalance,balance);
     if(expected==='granted'){assert.equal(native.read(markerPath).credits,20);assert.equal((await call()).signupCreditStatus,'already_granted');assert.equal(native.read(balancePath).creditBalance,20);}
@@ -1154,4 +1161,165 @@ test('trial credit receipt uses committed grant, verified recipient, and stable 
   const p=JSON.parse(calls[0].o.body);
   assert.equal(p.to[0],user.email);assert.match(p.subject,/20/);assert.match(p.text,/No payment/);
   assert.equal(db.read(path).credits,20);
+});
+
+test('project management rejects cross-account edits and deletion, preserves billing and requires confirmation', async()=>{
+ const c=load('api/generate-reply.js');
+ const id='ABCDEFGHIJKLMNOPQRST',other='abcdefghijklmnopqrst';
+ const own='users/u/aiProjects/'+id,foreign='users/v/aiProjects/'+other;
+ const db=store({[own]:{name:'Original',instructions:'old'},[foreign]:{name:'Private'},[billing]:{creditBalance:17}});
+ c.mockServices={db,auth:{verifyIdToken:async token=>({uid:'u',email_verified:token==='verified'})}};
+ vm.runInContext('servicesPromise=Promise.resolve(mockServices)',c);
+ const call=async(body,token='verified')=>{const res={code:200,setHeader(){},status(code){this.code=code;return this},json(body){this.body=body;return this}};await c.handleProjects({method:'POST',headers:{authorization:'Bearer '+token},body},res);return res;};
+ assert.equal((await call({action:'update',id,name:'New'},'unverified')).code,403);
+ assert.equal((await call({action:'update',id:other,name:'Intrusion'})).code,404);
+ assert.equal((await call({action:'delete',id:other,confirm:true})).code,404);
+ assert.equal((await call({action:'delete',id})).code,400);
+ assert.equal((await call({action:'update',id:'../invalid',name:'New'})).code,400);
+ assert.equal((await call({action:'update',id,name:'New',instructions:'x'.repeat(2001)})).code,400);
+ assert.equal((await call({action:'update',id,name:'New',instructions:'New instructions'})).code,200);
+ assert.equal(db.read(own).name,'New');
+ assert.equal(db.read(own).instructions,'New instructions');
+ assert.equal((await call({action:'delete',id,confirm:true})).code,200);
+ assert.equal(db.read(own),undefined);
+ assert.equal(db.read(foreign).name,'Private');
+ assert.equal(db.read(billing).creditBalance,17);
+});
+
+test('image validation rejects invalid attachments before authentication or credit debit', async () => {
+  const c = load('api/generate-reply.js', { GROQ_API_KEY: 'dummy', GROQ_VISION_MODEL: 'dummy' });
+  let authCalls=0;
+  c.getApps=()=>{authCalls++;throw Error('must not reach Firebase');};
+  for(const image of [
+    'data:image/png;base64,'+Buffer.from('not an image').toString('base64'),
+    'data:image/jpeg;base64,/9j/',
+    'data:image/webp;base64,'+Buffer.from('not a webp image').toString('base64'),
+    'data:image/jpeg;base64,'+Buffer.concat([Buffer.from([255,216,255]),Buffer.alloc(1000000)]).toString('base64'),
+    'data:image/jpeg;base64,/9j/AA'
+  ]){
+    const res=response();
+    await c.handler({method:'POST',headers:{authorization:'Bearer dummy'},body:{message:'Describe image',scenario:'service',tone:'professional',mode:'general',requestId:randomUUID(),image}},res);
+    assert.equal(res.code,400);
+    assert.match(res.body.error,/Invalid image/);
+  }
+  assert.equal(authCalls,0);
+});
+test('unconfigured vision model rejects valid image signature before credit debit', async () => {
+  const c=load('api/generate-reply.js',{GROQ_API_KEY:'dummy'});
+  const res=response();
+  await c.handler({method:'POST',headers:{authorization:'Bearer dummy'},body:{message:'Describe image',scenario:'service',tone:'professional',mode:'general',requestId:randomUUID(),image:'data:image/jpeg;base64,/9j/2Q=='}},res);
+  assert.equal(res.code,503);
+  assert.match(res.body.error,/No Credits used/);
+});
+
+test('project memory is isolated by authenticated UID and global scope', async()=>{
+  const c=load('api/generate-reply.js',{FIREBASE_PROJECT_ID:'p',FIREBASE_SERVICE_ACCOUNT_JSON:'{"project_id":"p"}'});
+  const id='ABCDEFGHIJKLMNOPQRST';
+  const db=store({['billing_test_users/u/aiProjects/'+id]: {name:'Mine',memoryEnabled:true,memory:'private'}});
+  let uid='u',verified=true;
+  c.getApps=()=>[{}]; c.getFirestore=()=>db; c.getAuth=()=>({verifyIdToken:async()=>({uid,email_verified:verified,email:'test@example.invalid'})});
+  async function call(body){const res=response();res.code=200;await c.handler({method:'POST',query:{channel:'projects'},headers:{authorization:'Bearer dummy'},body},res);return res;}
+  assert.equal((await call({action:'memory_get',projectId:id})).body.memory,'private');
+  assert.equal((await call({action:'memory_set',enabled:true,memory:'global'})).code,200);
+  assert.equal((await call({action:'memory_get',projectId:id})).body.memory,'private');
+  uid='other';assert.equal((await call({action:'memory_get',projectId:id})).code,404);
+  assert.equal((await call({action:'memory_set',projectId:id,enabled:true,memory:'overwrite'})).code,404);
+  assert.equal((await call({action:'memory_get'})).body.memory,'');
+  uid='u';assert.equal((await call({action:'memory_set',enabled:true,memory:'x'.repeat(3001)})).code,400);
+  verified=false;assert.equal((await call({action:'memory_get'})).code,403); 
+});
+
+test('project update and deletion enforce ownership and explicit confirmation', async()=>{
+  const c=load('api/generate-reply.js',{FIREBASE_PROJECT_ID:'p',FIREBASE_SERVICE_ACCOUNT_JSON:'{"project_id":"p"}'});
+  const id='ABCDEFGHIJKLMNOPQRST', key='billing_test_users/u/aiProjects/'+id;
+  const db=store({[key]:{name:'Original',memory:'private',memoryEnabled:true}});
+  let uid='other';
+  c.getApps=()=>[{}];c.getFirestore=()=>db;c.getAuth=()=>({verifyIdToken:async()=>({uid,email_verified:true})});
+  async function call(body){const res=response();res.code=200;await c.handler({method:'POST',query:{channel:'projects'},headers:{authorization:'Bearer dummy'},body},res);return res;}
+  assert.equal((await call({action:'update',id,name:'Unauthorized'})).code,404);
+  assert.equal((await call({action:'delete',id,confirm:true})).code,404);
+  assert.equal(db.read(key).name,'Original');
+  uid='u';
+  assert.equal((await call({action:'update',id,name:'x'.repeat(81)})).code,400);
+  assert.equal((await call({action:'update',id,name:'Updated',instructions:'New instructions'})).code,200);
+  assert.equal(db.read(key).name,'Updated');
+  assert.equal(db.read(key).memory,'private');
+  assert.equal((await call({action:'delete',id})).code,400);
+  assert.ok(db.read(key));
+  assert.equal((await call({action:'delete',id,confirm:true})).code,200);
+  assert.equal(db.read(key),undefined);
+});
+
+test('project creation validates fields and enforces the 50-project limit', async()=>{
+  const c=load('api/generate-reply.js',{FIREBASE_PROJECT_ID:'p',FIREBASE_SERVICE_ACCOUNT_JSON:'{"project_id":"p"}'});
+  let count=49,created=0;
+  const projectRef={id:'ABCDEFGHIJKLMNOPQRST'};
+  const projects={doc:()=>projectRef,limit:n=>{assert.equal(n,50);return {limit:n};}};
+  const db={collection:name=>{assert.equal(name,'billing_test_users');return {doc:uid=>{assert.equal(uid,'u');return {collection:name=>{assert.equal(name,'aiProjects');return projects;}};}};},
+    runTransaction:async fn=>fn({get:async()=>({size:count}),create:(ref,fields)=>{assert.equal(ref,projectRef);assert.equal(fields.name,'New project');assert.equal(fields.instructions,'Instructions');created++;count++;}})};
+  c.getApps=()=>[{}];c.getFirestore=()=>db;c.getAuth=()=>({verifyIdToken:async()=>({uid:'u',email_verified:true})});
+  async function call(body){const res=response();res.code=200;await c.handler({method:'POST',query:{channel:'projects'},headers:{authorization:'Bearer dummy'},body:{action:'create',...body}},res);return res;}
+  assert.equal((await call({name:' '})).code,400);
+  assert.equal((await call({name:'Valid',instructions:'x'.repeat(2001)})).code,400);
+  assert.equal((await call({name:' New project ',instructions:' Instructions '})).code,201);
+  assert.equal((await call({name:'New project',instructions:'Instructions'})).code,409);
+  assert.equal(created,1);
+});
+
+test('project creation validates input and enforces the 50 project cap', async()=>{
+  const c=load('api/generate-reply.js',{FIREBASE_PROJECT_ID:'p',FIREBASE_SERVICE_ACCOUNT_JSON:'{"project_id":"p"}'});
+  const created=[];
+  let count=49;
+  const projects={doc:()=>({id:'ABCDEFGHIJKLMNOPQRST'}),limit:n=>({limit:n})};
+  const native={collection:()=>({doc:()=>({collection:()=>projects})}),runTransaction:async fn=>fn({get:async()=>({size:count}),create:(ref,data)=>{created.push(data);count++;}})};
+  c.getApps=()=>[{}];c.getFirestore=()=>native;c.getAuth=()=>({verifyIdToken:async()=>({uid:'u',email_verified:true})});
+  async function call(body){const res=response();res.code=200;await c.handler({method:'POST',query:{channel:'projects'},headers:{authorization:'Bearer dummy'},body:{action:'create',...body}},res);return res;}
+  assert.equal((await call({name:' '})).code,400);
+  assert.equal((await call({name:'Valid',instructions:'x'.repeat(2001)})).code,400);
+  assert.equal((await call({name:' New project ',instructions:' Instructions '})).code,201);
+  assert.equal(created[0].name,'New project');
+  assert.equal(created[0].instructions,'Instructions');
+  assert.equal((await call({name:'Over limit'})).code,409);
+  assert.equal(created.length,1);
+});
+
+test('vision route sends multimodal payload, debits once and refunds provider failure',async()=>{
+ const model='qwen/qwen3.8-27b',image='data:image/jpeg;base64,/9j/2Q==';
+ const f=aiReplyRouteFixture({visionModel:model});
+ let calls=0;
+ f.c.fetch=async(url,options)=>{calls++;const payload=JSON.parse(options.body);assert.equal(payload.model,model);const content=payload.messages.at(-1).content;assert.equal(content[0].type,'text');assert.equal(content[1].image_url.url,image);return {ok:true,json:async()=>({choices:[{message:{content:'Image test reply'}}]})};};
+ const req=f.req(randomUUID());Object.assign(req.body,{mode:'general',image});
+ const first=response();await f.c.handler(req,first);assert.equal(first.code,200);assert.equal(f.db.read(billing).creditBalance,1);
+ const again=response();await f.c.handler(req,again);assert.equal(again.body.cached,true);assert.equal(calls,1);
+ f.c.fetch=async()=>({ok:false,status:429,json:async()=>({})});
+ const failed=response();await f.c.handler({...req,body:{...req.body,requestId:randomUUID()}},failed);assert.equal(failed.code,503);assert.equal(f.db.read(billing).creditBalance,1);
+});
+
+test('personalization is private to verified accounts and can be reset',async()=>{
+ const c=load('api/generate-reply.js',{FIREBASE_PROJECT_ID:'p',FIREBASE_SERVICE_ACCOUNT_JSON:'{"project_id":"p"}'});
+ const db=store({});let uid='u',verified=true;
+ c.getApps=()=>[{}];c.getFirestore=()=>db;c.getAuth=()=>({verifyIdToken:async()=>({uid,email_verified:verified,email:'test@example.invalid'})});
+ async function call(body){const res=response();res.code=200;await c.handler({method:'POST',query:{channel:'projects'},headers:{authorization:'Bearer dummy'},body},res);return res;}
+ assert.equal((await call({action:'personalization_get'})).body.instructions,'');
+ assert.equal((await call({action:'personalization_set',instructions:' Reply in Chinese '})).body.instructions,'Reply in Chinese');
+ uid='v';assert.equal((await call({action:'personalization_get'})).body.instructions,'');
+ uid='u';assert.equal((await call({action:'personalization_set',instructions:'x'.repeat(2001)})).code,400);
+ assert.equal((await call({action:'personalization_get'})).body.instructions,'Reply in Chinese');
+ verified=false;assert.equal((await call({action:'personalization_get'})).code,403);
+ verified=true;assert.equal((await call({action:'personalization_set',instructions:''})).code,200);
+ assert.equal((await call({action:'personalization_get'})).body.instructions,'');
+});
+
+test('streaming route completes once, caches replay, and refunds interrupted stream', async()=>{
+ const f=aiReplyRouteFixture();let calls=0;
+ const event='data: '+JSON.stringify({choices:[{delta:{content:"Hello"}}]})+'\n\n';
+ let interrupted=false;
+ f.c.fetch=async(url,options)=>{calls++;assert.equal(JSON.parse(options.body).stream,true);return {ok:true,body:new ReadableStream({start(c){c.enqueue(new TextEncoder().encode(event+(interrupted?"":"data: [DONE]\n\n")));c.close();}})};};
+ function streamResponse(){const res=response();res.events=[];res.write=x=>res.events.push(JSON.parse(x));res.end=()=>{};return res;}
+ const req=f.req(randomUUID());Object.assign(req.body,{mode:"general",stream:true});
+ const first=streamResponse();await f.c.handler(req,first);
+ assert.equal(first.events[0].delta,"Hello");assert.equal(first.events.at(-1).done,true);assert.equal(f.db.read(billing).creditBalance,1);
+ const cached=response();await f.c.handler(req,cached);assert.equal(cached.body.cached,true);assert.equal(calls,1);
+ interrupted=true;const failed=streamResponse();await f.c.handler({...req,body:{...req.body,requestId:randomUUID()}},failed);
+ assert.match(failed.events.at(-1).error,/returned/);assert.equal(f.db.read(billing).creditBalance,1);
 });

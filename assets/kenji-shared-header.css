@@ -1,0 +1,20 @@
+/* Shared mobile header layout; page-specific navigation behavior stays intact. */
+@media(max-width:760px){
+html body header.nav.shell{display:block!important;position:relative!important;inset:auto!important;width:calc(100% - 28px)!important;max-width:none!important;margin:12px 14px!important;padding:0!important;border:0!important;border-radius:18px!important;background:#142D35!important;background-image:none!important;box-shadow:none!important;min-height:0!important;height:auto!important;box-sizing:border-box!important}
+html body header.nav .nav-inner{display:block!important;position:relative!important;min-height:84px!important;height:auto!important;padding:0!important;box-sizing:border-box!important;overflow:visible!important}
+html body header.nav .nav-inner>.brand{position:absolute!important;inset:0 16px  auto auto!important;width:184px!important;height:84px!important;max-width:calc(100% - 90px)!important;display:flex!important;align-items:center!important;justify-content:center!important;margin:0!important;padding:0!important;transform:none!important}
+html body header.nav .nav-inner>.brand img{width:184px!important;height:60px!important;max-width:100%!important;object-fit:contain!important;margin:0!important;transform:none!important}
+html body header.nav .nav-inner>#mobileMenuToggle{position:absolute!important;top:20px!important;left:16px!important;right:auto!important;bottom:auto!important;width:44px!important;height:44px!important;margin:0!important;transform:none!important;z-index:1002!important}
+html body header.nav .nav-inner>.nav-actions{display:none!important}
+html body header.nav .nav-links{padding-top:84px!important;margin:0!important}
+html body header.nav .nav-links:not(.open){min-height:0!important}
+html body header.top{display:block!important;position:relative!important;inset:auto!important;width:calc(100% - 28px)!important;max-width:none!important;margin:12px 14px!important;padding:0!important;border:0!important;border-radius:18px!important;background:#142D35!important;background-image:none!important;box-shadow:none!important;min-height:0!important;height:auto!important;box-sizing:border-box!important}
+html body header.top{display:block!important;position:relative!important;min-height:84px!important;height:84px!important;padding:0!important;box-sizing:border-box!important;overflow:visible!important}
+html body header.top>.brand{position:absolute!important;inset:0 16px  auto auto!important;width:184px!important;height:84px!important;max-width:calc(100% - 90px)!important;display:flex!important;align-items:center!important;justify-content:center!important;margin:0!important;padding:0!important;transform:none!important}
+html body header.top>.brand img{width:184px!important;height:60px!important;max-width:100%!important;object-fit:contain!important;margin:0!important;transform:none!important}
+html body header.top>.mobile-sidebar{position:absolute!important;top:20px!important;left:16px!important;right:auto!important;bottom:auto!important;width:44px!important;height:44px!important;margin:0!important;transform:none!important;z-index:1002!important}
+html body header.top>.workspace-nav{display:none!important}
+html body header.top>#ai-language-picker{position:absolute!important;top:84px!important;right:0!important;z-index:1000!important}
+html body header.top>.kenji-header-menu{position:absolute!important;top:20px!important;left:16px!important;right:auto!important;bottom:auto!important;width:44px!important;height:44px!important;margin:0!important;transform:none!important;z-index:1002!important}
+html body header.top>nav{display:none!important}
+}
