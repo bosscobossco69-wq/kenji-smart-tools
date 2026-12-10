@@ -257,6 +257,12 @@ async function grantSubscriptionInvoice({ db, invoice, subscription, uid }) {
   // has already moved from trialing to active by the time a delayed webhook arrives.
   // Paid Credits are granted by a separate, successfully collected invoice.
   if (invoice.amount_paid === 0) return;
+  // Paid welcome activation is not a full subscription cycle. Until its dedicated
+  // fulfillment is wired, fail closed rather than granting full membership credits.
+  if (subscription.metadata?.offer === "paid_welcome_v1" &&
+      invoice.billing_reason === "subscription_create") {
+    throw new Error("Paid welcome activation requires dedicated fulfillment.");
+  }
 
   if (invoice.status !== "paid" || invoice.currency !== "usd") {
     throw new Error("Subscription invoice is not a paid USD invoice.");
