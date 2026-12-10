@@ -1,0 +1,78 @@
+:root {
+  color-scheme: dark;
+  background: #07182c;
+}
+
+.kenji-login-page {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 24px 16px calc(24px + env(safe-area-inset-bottom, 0px));
+  color: #edf7ff;
+  font: 16px/1.5 system-ui, sans-serif;
+}
+
+.kenji-login-page *, .kenji-login-page *::before, .kenji-login-page *::after { box-sizing: inherit; }
+.kenji-login-page [hidden] { display: none !important; }
+.kenji-login-page .wrap { width: min(100%, 420px); margin: 0 auto; }
+.kenji-login-page .auth-visual { display: flex; justify-content: center; margin-block-end: 12px; }
+.kenji-login-page .auth-visual img { margin: auto; }
+.kenji-login-page .panel { position: relative; min-width: 0; padding: 20px; border: 1px solid #345d84; border-radius: 16px; background: #102846; }
+.kenji-login-page h1 { margin: 4px 0 6px; font-size: clamp(1.55rem, 6vw, 1.9rem); line-height: 1.2; }
+.kenji-login-page p { margin: 0 0 14px; }
+.kenji-login-page :is(.muted, .google-method-note, .google-divider, .links, .login-signup) { color: #afc8e2; }
+.kenji-login-page a { color: #a1e0ff; text-underline-offset: 3px; }
+.kenji-login-page :is(button, input, summary) { font: inherit; }
+.kenji-login-page :is(button, summary) { cursor: pointer; }
+.kenji-login-page :is(button, input) { border: 1px solid #476f98; border-radius: 9px; }
+.kenji-login-page button { min-height: 44px; padding: 8px 12px; background: #173b65; color: #edf7ff; }
+.kenji-login-page button:disabled { cursor: default; }
+.kenji-login-page label { display: block; margin: 0 0 5px; font-weight: 650; }
+.kenji-login-page input { display: block; width: 100%; min-height: 46px; padding: 10px 12px; background: #07182c; color: #edf7ff; }
+.kenji-login-page input::placeholder { color: #afc8e2; opacity: 1; }
+.kenji-login-page .password-field { position: relative; }
+.kenji-login-page .password-field input { padding-inline-end: 48px; }
+.kenji-login-page #passwordToggle { position: absolute; inset: 1px 1px 1px auto; width: 44px; padding: 9px; border: 0; background: transparent; }
+.kenji-login-page #passwordToggle svg { width: 23px; height: 23px; vertical-align: middle; }
+.kenji-login-page #email { margin-bottom: 12px; }
+.kenji-login-page .google-login { width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; font-weight: 650; }
+.kenji-login-page .google-login svg { width: 20px; height: 20px; flex: none; }
+.kenji-login-page .google-method-note { margin: 8px 0 12px; font-size: .82rem; }
+.kenji-login-page .google-divider { display: flex; align-items: center; gap: 10px; margin: 10px 0; font-size: .85rem; }
+.kenji-login-page .google-divider::before, .kenji-login-page .google-divider::after { content: ""; flex: 1; border-top: 1px solid #345d84; }
+.kenji-login-page .login-forgot { display: block; text-align: end; margin: 8px 0 12px; font-size: .88rem; }
+.kenji-login-page #submitButton { width: 100%; background: #52b7ff; color: #07182c; font-weight: 750; }
+.kenji-login-page #submitButton:disabled { opacity: .65; }
+.kenji-login-page #resendButton { margin-top: 8px; }
+.kenji-login-page .login-signup { text-align: center; margin: 14px 0 6px; }
+.kenji-login-page .links { display: flex; flex-wrap: wrap; gap: 8px 14px; font-size: .88rem; }
+.kenji-login-page .auth-language { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+.kenji-login-page .auth-language summary { padding: 6px 10px; font-size: .85rem; }
+.kenji-login-page .auth-language details { position: relative; }
+.kenji-login-page .language-options { position: absolute; inset-inline-end: 0; z-index: 2; display: grid; width: max-content; padding: 8px; border: 1px solid #345d84; border-radius: 8px; background: #07182c; }
+.kenji-login-page .language-options a { padding: 4px 8px; }
+.kenji-login-page .status { overflow-wrap: anywhere; }
+.kenji-login-page .status.error { color: #ffb6b0; }
+.kenji-login-page #loginPreviewNote { color: #afc8e2; font-size: .82rem; }
+.kenji-login-page #kenji-help-entry.kenji-help-auth { padding: 0; border: 0; background: transparent; color: #a1e0ff; font-size: .85rem; text-decoration: underline; text-underline-offset: 3px; }
+.kenji-login-page #kenji-help-entry.kenji-help-auth :is(img, strong, .kj-chevron), .kenji-login-page #kenji-help-entry.kenji-help-auth::before, .kenji-login-page #kenji-help-entry.kenji-help-auth::after { display: none; }
+.kenji-login-page #kenji-help-entry.kenji-help-auth small { font: inherit; color: inherit; }
+.kenji-login-page :focus-visible { outline: 2px solid #a1e0ff; outline-offset: 2px; }
+@media (max-width: 380px) {
+  .kenji-login-page { padding-inline: 12px; }
+  .kenji-login-page .panel { padding: 16px; }
+}
+
+.kenji-login-page .auth-back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: .85rem; text-decoration: none; }
+.kenji-signup-page .panel { padding-block: 14px; }
+.kenji-signup-page .panel h1 { font-size: clamp(1.4rem, 5vw, 1.65rem); }
+.kenji-signup-page #signupForm > input { margin-bottom: 8px; }
+.kenji-signup-page .signup-consent { display: flex; gap: 8px; align-items: center; margin-top: 8px; font-size: .82rem; font-weight: 400; }
+.kenji-signup-page .signup-consent input { flex: none; width: 18px; min-height: 18px; margin: 0 !important; }
+.kenji-signup-page #humanCheck { margin-block: 8px; max-width: 100%; }
+.kenji-signup-page #humanCheck > * { max-width: 100%; }
+.kenji-signup-page #humanStatus { margin-bottom: 8px; }
+.kenji-signup-page .panel > small { display: block; margin-top: 8px; color: #afc8e2; }
+.kenji-signup-page .panel .links { margin-top: 8px; }
+.kenji-login-page .auth-privacy { margin: 10px 0 0; font-size: .78rem; }
