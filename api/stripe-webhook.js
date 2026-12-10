@@ -257,7 +257,7 @@ async function grantSubscriptionInvoice({ db, invoice, subscription, uid }) {
   // Zero-value trial invoices grant no Credits, even when Stripe's current subscription
   // has already moved from trialing to active by the time a delayed webhook arrives.
   // Paid Credits are granted by a separate, successfully collected invoice.
-  if (invoice.amount_paid === 0) return;
+  if (invoice.amount_paid === 0 && subscription.metadata?.offer !== "paid_welcome_v1") return;
   // Paid welcome activation is not a full subscription cycle. Until its dedicated
   // fulfillment is wired, fail closed rather than granting full membership credits.
   if (subscription.metadata?.offer === "paid_welcome_v1" &&
@@ -948,6 +948,11 @@ export default async function handler(req, res) {
             }
             transaction.set(billingRef, {
               ...common,
+              ...(relatedSubscription?.metadata?.offer === "paid_welcome_v1" &&
+                  data.trialCreditGrantId === snapshotSubscriptionId &&
+                  (relatedSubscription.status !== "trialing" ||
+                    Number(data.trialCreditExpiresAtMs || 0) <= Date.now())
+                ? {trialCreditBalance:0, trialCreditExpiresAtMs:0} : {}),
               latestInvoiceId: latestInvoiceSnapshot.id,
               latestInvoiceStatus: invoiceStatus,
               latestInvoiceAmountPaid: latestInvoiceSnapshot.amount_paid ?? null,
