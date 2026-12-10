@@ -261,7 +261,48 @@ async function grantSubscriptionInvoice({ db, invoice, subscription, uid }) {
   // fulfillment is wired, fail closed rather than granting full membership credits.
   if (subscription.metadata?.offer === "paid_welcome_v1" &&
       invoice.billing_reason === "subscription_create") {
-    throw new Error("Paid welcome activation requires dedicated fulfillment.");
+    if (process.env.VERCEL_ENV !== "preview" || invoice.livemode !== false ||
+        subscription.livemode !== false || invoice.status !== "paid" ||
+        invoice.currency !== "usd" || invoice.amount_paid !== 300 ||
+        invoice.total !== 300 || invoice.amount_remaining !== 0) {
+      throw new Error("Invalid paid welcome activation invoice.");
+    }
+    const { orderId, planId, firebaseUID } = subscription.metadata;
+    const item = subscription.items?.data?.[0];
+    const trialEndMs = Number(subscription.trial_end || 0) * 1000;
+    if (!orderId || !Object.hasOwn(PLAN_CREDITS, planId) || firebaseUID !== uid ||
+        !item?.price?.id || !Number.isSafeInteger(trialEndMs)) {
+      throw new Error("Invalid paid welcome subscription linkage.");
+    }
+    const orderRef = db.collection("billingOrders").doc(orderId);
+    const billingRef = db.collection("users").doc(uid).collection(billingCollection()).doc("current");
+    const receiptRef = db.collection("users").doc(uid).collection("creditLedger").doc("stripe_welcome_" + orderId);
+    await db.runTransaction(async tx => {
+      const [orderSnap, billingSnap, receiptSnap] = await Promise.all([
+        tx.get(orderRef), tx.get(billingRef), tx.get(receiptRef)
+      ]);
+      const order = orderSnap.data();
+      const billing = billingSnap.data() || {};
+      if (!orderSnap.exists || order.uid !== uid || order.planId !== planId ||
+          order.priceId !== item.price.id || order.currency !== "usd" ||
+          order.interval !== subscription.metadata.interval || order.offer !== "paid_welcome_v1") {
+        throw new Error("Paid welcome invoice does not match its order.");
+      }
+      if (receiptSnap.exists) return;
+      if (billing.trialCreditGrantId) throw new Error("Welcome credits already claimed.");
+      if (billing.stripeSubscriptionId !== subscription.id) throw new Error("Welcome subscription not linked yet.");
+      const eligible = subscription.status === "trialing" && trialEndMs > Date.now();
+      tx.set(billingRef, {trialCreditGrantId: subscription.id,
+        trialCreditBalance: eligible ? TRIAL_CREDITS : 0,
+        trialCreditExpiresAtMs: eligible ? trialEndMs : 0}, {merge:true});
+      tx.create(receiptRef, {type:"paid_welcome", orderId, planId,
+        stripeInvoiceId:invoice.id, stripeSubscriptionId:subscription.id,
+        amountPaid:300, currency:"usd", credits:eligible ? TRIAL_CREDITS : 0,
+        createdAt:FieldValue.serverTimestamp()});
+      tx.set(orderRef,{welcomePaidInvoiceId:invoice.id,welcomePaid:true,
+        updatedAt:FieldValue.serverTimestamp()},{merge:true});
+    });
+    return;
   }
 
   if (invoice.status !== "paid" || invoice.currency !== "usd") {
@@ -608,7 +649,8 @@ export default async function handler(req, res) {
       }
     } else if (event.type === "invoice.paid" && relatedSubscription && !isStandaloneTestClock) {
       await grantSubscriptionInvoice({ db: services.db, invoice: object, subscription: relatedSubscription, uid });
-      if (object.status === "paid" && object.amount_paid > 0 &&
+      if (!(relatedSubscription.metadata?.offer === "paid_welcome_v1" && object.billing_reason === "subscription_create") &&
+          object.status === "paid" && object.amount_paid > 0 &&
           ["subscription_create", "subscription_cycle"].includes(object.billing_reason)) {
         await notifyAdminSafely(services.db, "subscription_paid", object.id, {
           plan: relatedSubscription.metadata?.planId, amountUsd: object.amount_paid / 100,
@@ -805,6 +847,7 @@ export default async function handler(req, res) {
           const trialUpdate = {};
           if (["preview", "production"].includes(process.env.VERCEL_ENV) &&
               process.env.STRIPE_TRIAL_CREDITS_ENABLED === "true" &&
+              subscription.metadata?.offer !== "paid_welcome_v1" &&
               subscription.status === "trialing" && incomingOrderId &&
               Boolean(subscription.default_payment_method || subscription.default_source) &&
               Number.isSafeInteger(trialEndMs) && trialEndMs > Date.now() &&
