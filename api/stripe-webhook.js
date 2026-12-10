@@ -1,3 +1,4 @@
+import { welcomeAmounts } from "../lib/paid-welcome-pricing.mjs";
 import { TRIAL_CREDITS } from "../lib/subscription-trial-credits.mjs";
 import { sendTrialReminder } from "../lib/trial-reminder-email.js";
 import { notifyAdminSafely } from "../lib/admin-email-alerts.js";
@@ -344,7 +345,29 @@ async function grantSubscriptionInvoice({ db, invoice, subscription, uid }) {
     }
     if (ledgerSnap.exists) return;
 
+    const paidWelcome = metadata.offer === "paid_welcome_v1";
+    if (paidWelcome) {
+      if (process.env.VERCEL_ENV !== "preview" || invoice.livemode !== false ||
+          subscription.livemode !== false || order.offer !== "paid_welcome_v1" ||
+          order.welcomePaid !== true || !order.welcomePaidInvoiceId ||
+          invoice.billing_reason !== "subscription_cycle" || quarterly ||
+          !Number.isFinite(subscription.trial_end) ||
+          !Number.isFinite(invoice.period_end) || invoice.period_end < subscription.trial_end) {
+        throw new Error("Paid welcome cycle is not eligible for membership credits.");
+      }
+      const amounts = welcomeAmounts(item.price.unit_amount, expectedInterval);
+      const expected = order.welcomeFirstCycleInvoiceId ? amounts.renewalCents : amounts.remainingCents;
+      if (invoice.amount_paid !== expected || invoice.total !== expected ||
+          invoice.amount_remaining !== 0) {
+        throw new Error("Paid welcome cycle amount does not match its agreed price.");
+      }
+      if (!order.welcomeFirstCycleInvoiceId) {
+        tx.set(orderRef, {welcomeFirstCycleInvoiceId:invoice.id}, {merge:true});
+      }
+    }
+
     tx.set(billingRef, {
+      ...(paidWelcome ? {trialCreditBalance:0, trialCreditExpiresAtMs:0} : {}),
       creditBalance: FieldValue.increment(credits),
       lastCreditGrantInvoiceId: invoice.id,
       updatedAt: FieldValue.serverTimestamp()
