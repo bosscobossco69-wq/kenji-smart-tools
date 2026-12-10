@@ -1399,8 +1399,9 @@ test('the latest English question with a typo sets the reply language independen
  Object.assign(req.body,{mode:'general',message:'where are yiu',earlierContext:'User: Di mana anda?\nAssistant: Saya pembantu AI.'});
  f.c.fetch=async(_url,opts)=>{
   const messages=JSON.parse(opts.body).messages;
-  assert.match(messages[0].content,/English wording/);
-  assert.match(messages[0].content,/unless it explicitly requests a different language/);
+  assert.match(messages[0].content,/language of the latest meaningful user message/);
+  assert.match(messages[0].content,/Follow an explicit requested output language first/);
+  assert.match(messages[0].content,/Do not default to English merely because a message is short or contains typos/);
   assert.match(messages[0].content,/never guess a hosting provider/);
   assert.match(messages.at(-2).content,/Earlier conversation for reference only/);
   assert.equal(messages.at(-1).content,'where are yiu');
