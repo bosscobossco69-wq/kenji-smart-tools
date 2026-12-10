@@ -8,7 +8,7 @@ function open(mode,link){trigger=link;const path="/workspace/"+mode+".html";if(!
 document.addEventListener("click",e=>{if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;const a=e.target.closest?.("header a");if(!a)return;const url=new URL(a.href,location.href);if(url.origin!==location.origin||!["/workspace/login.html","/workspace/signup.html"].includes(url.pathname))return;e.preventDefault();open(url.pathname.includes("signup")?"signup":"login",a);});})();
 
 /* Shared navigation locale control; page content and auth state remain untouched. */
-(async()=>{const header=document.querySelector('header.nav .nav-inner,header.top');if(!header||document.getElementById('ai-language-picker')||header.querySelector('[data-kenji-locale]'))return;
+(async()=>{const header=document.querySelector('header.nav .nav-inner,header.top,header.tool-return-header,header.nav,header.ai-shell,header');if(!header||document.getElementById('ai-language-picker')||header.querySelector('[data-kenji-locale]'))return;
 const {languages,getLocale,setLocale}=await import('/assets/kenji-locale.mjs');
 const select=document.createElement('select');select.dataset.kenjiLocale='';select.setAttribute('aria-label','Display language');select.style.cssText='max-width:110px;min-width:0;font:inherit;font-size:12px;color:inherit;background:transparent;border:1px solid #52717A;border-radius:8px;padding:5px';
 for(const [key,name] of Object.entries(languages)){const option=document.createElement('option');option.value=key;option.textContent=name;option.style.color='#102A32';select.append(option);}
