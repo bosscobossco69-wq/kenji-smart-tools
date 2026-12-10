@@ -1,0 +1,5 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {languages,normalizeLocale,getLocale,setLocale} from '../assets/kenji-locale.mjs';
+test('six supported locales and English fallback',()=>{assert.equal(Object.keys(languages).length,6);for(const lang of Object.keys(languages))assert.equal(normalizeLocale(lang),lang);for(const lang of [null,undefined,'fr','__proto__'])assert.equal(normalizeLocale(lang),'en');});
+test('locale changes preserve existing URL parameters and hash',()=>{globalThis.location={href:'https://example.com/workspace/login.html?compact=1#form',search:'?compact=1'};const store=new Map();globalThis.localStorage={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)};globalThis.document={documentElement:{}};globalThis.history={state:null,replaceState:(_s,_t,url)=>{globalThis.location.href=url.href;globalThis.location.search=url.search;}};assert.equal(getLocale(),'en');assert.equal(setLocale('th'),'th');assert.equal(getLocale(),'th');const url=new URL(location.href);assert.equal(url.searchParams.get('compact'),'1');assert.equal(url.hash,'#form');assert.equal(document.documentElement.lang,'th');});
