@@ -4,6 +4,9 @@ on:
     branches: [release/v1.0]
     paths:
       - 'assets/kenji-*locale.mjs'
+      - 'assets/kenji-language-selector.mjs'
+      - 'assets/kenji-shared-header.js'
+      - '**/*.html'
       - 'tests/kenji-locale.test.mjs'
       - '.github/workflows/locale-qa.yml'
 permissions:
@@ -19,3 +22,4 @@ jobs:
           node-version: '22'
       - run: node --test tests/kenji-locale.test.mjs
       - run: node --check assets/kenji-login-locale.mjs && node --check assets/kenji-signup-locale.mjs
+      - run: node --check assets/kenji-shared-header.js && node --check assets/kenji-language-selector.mjs
