@@ -37,7 +37,7 @@ test("sandbox checkout builds a three-day subscription and a separate USD 3 line
       applies_to: {products: [price.product]},
     };
     const input = {
-      price, coupon, interval, customerId: "cus_fixture", orderId: "order_fixture",
+      price, coupon, interval, planId: "pro", customerId: "cus_fixture", orderId: "order_fixture",
       uid: "user_fixture", env: {VERCEL_ENV: "preview"},
       successUrl: "https://example.test/success", cancelUrl: "https://example.test/cancel",
     };
@@ -53,5 +53,7 @@ test("sandbox checkout builds a three-day subscription and a separate USD 3 line
     assert.equal(checkout.line_items[0].price, price.id);
     assert.equal(checkout.line_items[1].price_data.unit_amount, 300);
     assert.equal(checkout.metadata.orderId, input.orderId);
+    assert.equal(checkout.subscription_data.metadata.planId, "pro");
+    assert.throws(() => buildWelcomeCheckout({...input, planId:"lite"}), /Price does not match welcome plan/);
   }
 });
