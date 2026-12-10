@@ -30,10 +30,21 @@ test("Guests can use the 12 local utilities; AI retains its verified account gat
  assert.doesNotMatch(home,/id="wa-phone"/);
  assert.equal(freeTools.length,12);
  assert.equal(new Set(freeTools.map(t=>t.id)).size,12);
- for(const tool of freeTools){assert.ok(home.includes("/workspace/?mode=free#"+tool.id),tool.id);const [page,anchor]=tool.href.slice(1).split("#");const source=read(page);if(anchor)assert.ok(source.includes(`id="${anchor}"`),tool.id);}
+ const standalone = {
+   qr: "qr-code-generator",
+   whatsapp: "whatsapp-link-generator",
+   invoice: "invoice-generator",
+   image: "image-resizer",
+ };
+ for (const tool of freeTools) {
+   const [page, anchor] = tool.href.slice(1).split("#");
+   const publicPage = standalone[tool.id] ? standalone[tool.id] + ".html" : page;
+   assert.ok(home.includes(`data-tool="${tool.id}" href="/${publicPage}"`), tool.id);
+   assert.match(read(publicPage), /<main\b/);
+   if (anchor) assert.ok(read(page).includes(`id="${anchor}"`), tool.id);
+ }
  assert.match(read("workspace/index.html"),/kenji-free-workspace\.mjs/);
  assert.doesNotMatch(home,/id="invoice-preview"|id="img-width"|id="qrcode"/);
- for(const id of ["qr","invoice","image"]) {assert.ok(home.includes("/workspace/?mode=free#"+id));assert.ok(local.includes('id="'+id+'"'));}
  assert.match(read("sitemap.xml"),/browser-tools\.html/);
  assert.match(home,/action:"public_submit"/);
  assert.doesNotMatch(home,/Submitting opens a pre-filled email/);
