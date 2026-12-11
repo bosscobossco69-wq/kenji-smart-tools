@@ -23,3 +23,14 @@ html body.smart-tool-unified :focus-visible{outline:2px solid #c6ff00!important;
 @media print{html body.smart-tool-unified #invoice-preview{background:white!important;color:black!important}html body.smart-tool-unified #invoice-preview *{color:black!important}}
 
 html body.smart-tool-unified header.tool-return-header{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;margin-bottom:0!important;display:flex!important;justify-content:flex-start!important;padding:12px 16px 0!important}html body.smart-tool-unified a.tool-return{display:inline-flex!important;align-items:center;justify-content:center;width:44px;height:44px;border:1px solid #34516d;border-radius:12px;background:#102846;color:#e5c58a!important;font-size:26px;text-decoration:none}
+
+/* Mobile intrinsic sizing: keep controls inside the viewport without clipping results. */
+@media screen and (max-width:760px){
+html body.smart-tool-unified :is(main,.card,.tool-card,.seo-guide,.section,.tools-grid){min-width:0!important;max-width:100%!important;box-sizing:border-box!important}
+html body.smart-tool-unified main :is(input,textarea,select,button){min-width:0;max-width:100%;box-sizing:border-box}
+html body.smart-tool-unified main :is(.form-row,.tool-actions,.row){flex-wrap:wrap;min-width:0;max-width:100%}
+html body.smart-tool-unified main .form-row{grid-template-columns:minmax(0,1fr)!important}
+html body.smart-tool-unified main :is(.result,.seo-guide){overflow-wrap:anywhere}
+html body.smart-tool-unified main :is(img,canvas,svg){max-width:100%}
+html body.smart-tool-unified main :is(pre,#invoice-preview){max-width:100%;overflow-x:auto;box-sizing:border-box}
+}
