@@ -1,0 +1,17 @@
+name: AI Core QA
+on:
+  push:
+    branches: [test/full-site-acceptance]
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/ai-core.test.mjs
+      - run: node --check api/generate-reply.js
