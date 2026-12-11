@@ -10,3 +10,26 @@ th:["เมื่อดำเนินการต่อ คุณยอมร�
 ms:["Dengan meneruskan, anda bersetuju dengan ","Terma Perkhidmatan"," dan ","Dasar Privasi","Bantuan & sokongan"]};
 const signup=!!document.getElementById('signupForm');
 bindLocaleMenu(document.querySelector('.auth-language'),lang=>{const r=rows[lang];const fields={'#title':signup?1:0,'.panel > p:not([id]):not([class]),.panel > p.muted':2,'#googleButton span':3,'#emailEntry':4,'label[for=email]':5,'label[for=password]':signup?8:6,'label[for=name]':7,'.login-forgot':9,'#resendButton':10,'.auth-privacy a':11};for(const [selector,i] of Object.entries(fields)){const el=document.querySelector(selector);if(el)el.textContent=r[i];}const submit=document.getElementById('submitButton');if(submit&&Object.values(rows).some(v=>submit.textContent.trim()===v[signup?1:0]||submit.textContent.trim()==='Create account'))submit.textContent=signup&&lang==='en'?'Create account':r[signup?1:0];const e=extra[lang];const l=legal[lang];const fine=document.querySelector('.auth-fine');if(fine){const links=fine.querySelectorAll('a');if(links.length===2){links[0].textContent=l[1];links[1].textContent=l[3];fine.firstChild.textContent=l[0];links[0].nextSibling.textContent=l[2];}}const help=document.querySelector('.auth-help');if(help)help.textContent=l[4];const put=(s,i)=>{const n=document.querySelector(s);if(n)n.textContent=e[i];};const prefix=(s,i)=>{const n=document.querySelector(s);const t=n&&Array.from(n.childNodes).find(x=>x.nodeType===3&&x.textContent.trim());if(t)t.textContent=e[i]+' ';};put('.google-divider',1);if(signup){put('.signup-reward strong',4);put('.signup-reward div',5);put('#googleMethodNote strong',6);prefix('#googleMethodNote span',7);put('#googleMethodNote a',8);put('.signup-consent span',9);put('.panel > small',10);const link=document.querySelector('.links a');if(link)link.textContent=e[7]+' '+r[0];}else{put('#googleMethodNote',0);put('.google-divider',1);prefix('.login-signup',2);put('.login-signup a',3);}});
+
+const authMessages={
+en:["Back","This website domain is not authorized for Google sign-in.","Opening secure Google sign-in…"],
+"zh-CN":["返回","当前网站域名尚未获得 Google 登录授权。","正在打开 Google 安全登录…"],
+"zh-TW":["返回","目前網站網域尚未獲得 Google 登入授權。","正在開啟 Google 安全登入…"],
+es:["Volver","Este dominio no está autorizado para iniciar sesión con Google.","Abriendo el acceso seguro de Google…"],
+th:["ย้อนกลับ","โดเมนเว็บไซต์นี้ยังไม่ได้รับอนุญาตให้เข้าสู่ระบบด้วย Google","กำลังเปิดการเข้าสู่ระบบ Google อย่างปลอดภัย…"],
+ms:["Kembali","Domain laman ini belum dibenarkan untuk log masuk Google.","Membuka log masuk Google yang selamat…"]};
+const status=document.getElementById('formMessage');
+let originalStatus='', renderedStatus='';
+function syncAuthMessages(){
+ const lang=document.documentElement.lang;const a=authMessages[lang]||authMessages.en;
+ const back=document.querySelector('.auth-back');if(back){const t=[...back.childNodes].find(n=>n.nodeType===3&&n.textContent.trim());if(t&&t.textContent!==' '+a[0])t.textContent=' '+a[0];}
+ if(!status)return;
+ if(status.textContent!==renderedStatus)originalStatus=status.textContent;
+ let next=originalStatus;
+ if(/unauthorized-domain|domain is not authorized/i.test(originalStatus))next=a[1];
+ else if(originalStatus==='Opening secure Google sign-in…')next=a[2];
+ renderedStatus=next;if(status.textContent!==next)status.textContent=next;
+}
+new MutationObserver(syncAuthMessages).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+if(status)new MutationObserver(syncAuthMessages).observe(status,{childList:true,characterData:true,subtree:true});
+syncAuthMessages();
