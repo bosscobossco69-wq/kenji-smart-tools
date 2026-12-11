@@ -1,11 +1,11 @@
 name: Locale QA
 on:
   push:
-    branches: [release/v1.0]
+    branches: [test/full-site-acceptance]
     paths:
       - 'assets/kenji-*locale.mjs'
       - 'assets/kenji-language-selector.mjs'
-      - 'assets/kenji-shared-header.js'
+      - 'assets/kenji-header.js'
       - '**/*.html'
       - 'tests/kenji-locale.test.mjs'
       - '.github/workflows/locale-qa.yml'
@@ -22,4 +22,4 @@ jobs:
           node-version: '22'
       - run: node --test tests/kenji-locale.test.mjs
       - run: node --check assets/kenji-auth-locale.mjs
-      - run: node --check assets/kenji-shared-header.js && node --check assets/kenji-language-selector.mjs
+      - run: node --check assets/kenji-header.js && node --check assets/kenji-language-selector.mjs
