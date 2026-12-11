@@ -19,6 +19,10 @@ function load(file, env = {}) {
     vm.runInContext(adjustments, context);
     if (file === 'lib/stripe-adjustments.js') return context;
   }
+  if (file === 'api/generate-reply.js') {
+    const core = fs.readFileSync('lib/ai-core.mjs', 'utf8').replace(/^export /gm, '');
+    vm.runInContext(core, context);
+  }
   const source = fs.readFileSync(file, 'utf8').replace(/^import .*;\n/gm, '')
     .replace(/^export async function /gm, 'async function ')
     .replace('export const config', 'const config').replace('export default async function', 'async function');
