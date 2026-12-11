@@ -34,3 +34,7 @@ html body.smart-tool-unified main :is(.result,.seo-guide){overflow-wrap:anywhere
 html body.smart-tool-unified main :is(img,canvas,svg){max-width:100%}
 html body.smart-tool-unified main :is(pre,#invoice-preview){max-width:100%;overflow-x:auto;box-sizing:border-box}
 }
+
+/* Keep Lemon action controls in embedded tools without changing iframe layout. */
+html body main button:not(.alt):not(.secondary),html body main .file-button{background:#c6ff00!important;background-image:none!important;color:#07182c!important;-webkit-text-fill-color:#07182c!important;border-color:#c6ff00!important}
+html body main button:not(.alt):not(.secondary):active{background:#b3e600!important;transform:translateY(1px)}
