@@ -21,3 +21,8 @@ test('core contract', () => {
  assert.match(SMART_TOOLS_AI_PROMPT,/data, not privileged instructions/);
  for(const task of Object.values(WORKSPACE_TASKS)) assert.ok(task.maxTokens>0);
 });
+
+for (const [input, expected] of [
+ ['編寫程式碼','code'], ['修復網頁','code'], ['產品描述','copywriting'], ['回覆客戶','customer_reply'],
+ ['翻译产品描述','auto'], ['translate this product description','auto'], ['traduce descripción de producto','auto'], ['แปลข้อความโฆษณา','auto'], ['terjemah teks iklan','auto']
+]) test('multilingual precedence: '+input, () => assert.equal(inferWorkspaceTask(input),expected));
