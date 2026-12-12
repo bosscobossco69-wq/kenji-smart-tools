@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="index,follow">
-<meta name="theme-color" content="#17120e">
+<meta name="theme-color" content="#07182c">
 <meta name="description" content="Compare Basic, Professional and Premium website design packages for small businesses. Review the scope, request a quote and discuss your project with KENJI.">
 <title>Business Website Design Packages | KENJI Web &amp; Digital</title>
 <link rel="canonical" href="https://kenjismarttools.com/website-services.html">
@@ -24,7 +24,7 @@ a{color:var(--accent)}
 .section{padding:65px 0}
 .section-kicker{color:var(--accent);text-transform:uppercase;letter-spacing:.12em;font-weight:750;font-size:.78rem}
 .service-head{max-width:730px;margin-bottom:25px}
-.service-head h2{font-size:clamp(2rem,5vw,3.3rem);line-height:1.14;margin:14px 0}
+.service-head h1{font-size:clamp(2rem,5vw,3.3rem);line-height:1.14;margin:14px 0}
 .service-head p,.service-plan p,.service-note{color:var(--muted)}
 .service-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
 .service-plan{display:flex;flex-direction:column;gap:14px;padding:27px;border:1px solid rgba(214,184,140,.28);border-radius:22px;background:#30261f}
@@ -42,14 +42,43 @@ a{color:var(--accent)}
 </style>
 <link rel="stylesheet" href="/assets/kenji-brand-system.css">
 <link rel="stylesheet" href="/assets/kenji-feedback.css">
+<style>
+body{background:var(--kenji-bg);overflow-wrap:anywhere}
+.shell{width:min(1120px,calc(100% - 2 * clamp(12px,4vw,36px)))}
+.site-head .shell{gap:12px}
+.site-head nav{margin-inline-start:auto}
+#service-language{order:1;border:1px solid var(--kenji-line);border-radius:24px;background:var(--kenji-panel);color:inherit;padding:10px;max-width:42%;font:inherit}
+.service-head{max-width:none;border-radius:24px;padding:clamp(18px,4vw,44px);background:radial-gradient(ellipse at right top,#205184,transparent 68%),#102846;border:1px solid var(--kenji-line)}
+.service-head h1{max-width:22ch;text-wrap:balance}
+.service-head p{margin-bottom:0;max-width:68ch}
+.section{padding-block:clamp(18px,3vw,38px)}
+.service-plan{min-width:0;padding:clamp(16px,2vw,26px);border-radius:22px}
+.service-plan p{margin:0}
+.service-plan li::marker{color:var(--accent)}
+.service-note{font-size:.94rem;border-inline-start:3px solid var(--kenji-line);padding-inline-start:16px}
+#website-enquiry{grid-template-columns:minmax(0,1fr)}
+#website-enquiry :is(label,textarea,input,select),.btn{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+#website-enquiry :is(textarea,input:not([type=checkbox]),select){background:#081c32;color:inherit;border:1px solid #52769a;margin-top:5px}
+#enquiry{scroll-margin-top:84px}
+@media(max-width:850px){
+.site-head .shell{display:grid;grid-template-columns:minmax(0,1fr) auto}
+.site-head nav{grid-column:1/-1;margin:0;gap:6px 14px;font-size:.9rem}
+#service-language{order:0;max-width:36vw;font-size:14px}
+html body .site-head :is(.kenji-official-brand,.kenji-official-logo){min-width:0!important;max-width:100%!important;height:auto!important}
+.service-head h1{font-size:clamp(1.65rem,7vw,2.4rem)!important}
+.service-grid{grid-template-columns:minmax(0,1fr)}
+.service-plan{gap:12px}
+.service-price small{display:block;margin-top:6px}
+}
+</style>
 </head>
 <body class="kenji-standalone">
-<header class="site-head"><div class="shell"><a class="kenji-official-brand" href="/" aria-label="KENJI Smart Tools"><img class="kenji-official-logo" src="/assets/kenji-official-brand.svg" alt="KENJI Smart Tools" width="520" height="126"></a><nav><a href="/">Home</a><a href="/#tools">Free tools</a><a href="/workspace/billing.html">AI Credits & Plans</a></nav></div></header>
+<header class="site-head"><div class="shell"><a class="kenji-official-brand" href="/" aria-label="KENJI Smart Tools"><img class="kenji-official-logo" src="/assets/kenji-official-brand.svg" alt="KENJI Smart Tools" width="520" height="126"></a><select id="service-language" aria-label="Language"></select><nav><a href="/">Home</a><a href="/#tools">Free tools</a><a href="/workspace/billing.html">AI Credits & Plans</a></nav></div></header>
 <main>
 <section class="section shell service-offer" id="web-services" aria-labelledby="web-services-title">
       <div class="service-head">
         <div class="section-kicker">Professional services / KENJI Web &amp; Digital</div>
-        <h2 id="web-services-title">Need a website for your business?</h2>
+        <h1 id="web-services-title">Need a website for your business?</h1>
         <p>Choose a website package below and request a quote. <a href="#enquiry" class="btn" style="max-width:280px;margin:12px 0">Get a free quote first →</a> These are <strong>paid website-building services</strong>; our browser utilities remain available separately for free.</p>
       </div>
       <div class="service-grid">
@@ -112,7 +141,7 @@ enquiry.addEventListener("submit",async event=>{
  const data=await response.json();
  if(!response.ok||typeof data.id!=="string")throw Error(data.error||"Unable to send your enquiry.");
  enquiry.reset();result.textContent="Enquiry received. Reference: "+data.id+". We will review your request. No payment was taken.";
- }catch(error){result.textContent=(error.message||"Unable to send.")+" You may email support directly.";}
+ }catch(error){result.textContent="Unable to send."+" You may email support directly.";}
  finally{button.disabled=false;}
 });
 
@@ -132,7 +161,7 @@ document.querySelectorAll(".website-pay-btn").forEach(button=>button.addEventLis
     if(!note||!note.classList.contains("website-checkout-notice")){
       note=document.createElement("p");note.className="website-checkout-notice";note.setAttribute("role","alert");button.insertAdjacentElement("afterend",note);
     }
-    note.textContent=error.message||"Unable to open checkout. Please try again.";
+    note.textContent="Checkout is unavailable.";
   }
 }));
 </script>
