@@ -3,6 +3,11 @@ import {terms,privacy} from './legal-copy.mjs';
 const lang=getLocale();
 const policy=location.pathname.includes('privacy');
 const main=document.querySelector('main');
+// Legal pages use the same solid brand canvas, including mobile overscroll.
+document.documentElement.classList.add('kenji-legal-page');
+const legalStyle=document.createElement('style');
+legalStyle.textContent='html.kenji-legal-page,html.kenji-legal-page body,html.kenji-legal-page body main{background:#07182c!important;background-image:none!important}html.kenji-legal-page body{min-height:100vh}html.kenji-legal-page body main{box-shadow:none!important}';
+document.head.append(legalStyle);
 const menu=document.createElement('select');
 menu.setAttribute('aria-label',languages[lang]);
 for(const [key,name] of Object.entries(languages))menu.add(new Option(name,key,false,key===lang));
