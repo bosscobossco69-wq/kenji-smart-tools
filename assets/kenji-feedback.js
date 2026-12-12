@@ -24,7 +24,9 @@ const guidance={
 };
 const langs=Object.keys(words),cats=["overall","design","usability","ai","speed","login","payment","support","feature","other"];
 const normalize=s=>/^zh-(TW|HK|Hant)/i.test(s)?"zh-TW":/^zh/i.test(s)?"zh-CN":langs.includes(s)?s:langs.includes(s.split("-")[0])?s.split("-")[0]:"en";
-const locale=normalize(path.match(/\.(zh-CN|zh-TW|th|es|ms)\.html$/)?.[1]||document.documentElement.lang||"en");
+let preferred=new URLSearchParams(location.search).get("lang");
+try{preferred ||= localStorage.getItem("kenji.locale")}catch{}
+const locale=normalize(path.match(/\.(zh-CN|zh-TW|th|es|ms)\.html$/)?.[1]||preferred||document.documentElement.lang||"en");
 const e=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
 const btn=text=>{const n=e("button",text);n.type="button";return n;};
 const addLink=(parent,placement,text,url=FB)=>{const a=e("a",text);a.href=url;a.target="_blank";a.rel="noopener noreferrer";a.className="kf-fb";a.addEventListener("click",()=>{try{fetch("/api/member-feedback",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"click",placement}),keepalive:true,credentials:"omit"}).catch(()=>{});}catch{}});parent.append(a);return a;};

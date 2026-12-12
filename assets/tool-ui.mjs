@@ -1,10 +1,11 @@
-import {getLocale,setLocale} from './kenji-locale.mjs';
+import {getLocale} from './kenji-locale.mjs';
 import {getToolGuide} from './kenji-tool-guides.mjs';
 import {freeTools} from './kenji-free-tools.mjs';
 import {toolName} from './tool-names.mjs';
 import {translator} from './tool-labels.mjs';
 
-const lang=setLocale(getLocale());
+const lang=getLocale();
+document.documentElement.lang=lang;
 const t=translator(lang);
 const slug=location.pathname.split('/').pop().replace(/\.html$/,'');
 const id=({'qr-code-generator':'qr','whatsapp-link-generator':'whatsapp','invoice-generator':'invoice','image-resizer':'image'})[slug]||slug;
@@ -20,7 +21,7 @@ if(footer){
   link.textContent=t(label);
   nav.append(link);
  }
- footer.replaceChildren('© 2026 KENJI Smart Tools',nav);
+ footer.replaceChildren('© 2026 KENJI Smart Tools',nav,...footer.querySelectorAll('.kf-links'));
 }
 for(const a of document.querySelectorAll('a[href^="/"]')){
  const url=new URL(a.href);
@@ -48,9 +49,18 @@ if(lang!=='en' && main){
   for(const attr of ['placeholder','aria-label'])if(el.hasAttribute(attr))el.setAttribute(attr,t(el.getAttribute(attr)));
  }
  if(id==='unit-converter')for(const option of main.querySelectorAll('option'))option.textContent=option.value;
+ // Keep the complete original reference available next to the localized instructions.
+ if(window===window.top)for(const guide of main.querySelectorAll('.seo-guide')){
+  const original=document.createElement('details');
+  const label=document.createElement('summary');
+  label.textContent=({'zh-CN':'详细指南（英文）','zh-TW':'詳細指南（英文）',th:'คู่มือฉบับเต็มภาษาอังกฤษ',ms:'Panduan penuh bahasa Inggeris',es:'Guía completa en inglés'})[lang];
+  guide.before(original);
+  guide.lang='en';
+  original.append(label,guide);
+ }
  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
  for(let node;node=walker.nextNode();){
-  if(node.parentElement.closest('script,style,textarea,pre,code,dialog,#out,#invoice-preview strong'))continue;
+  if(node.parentElement.closest('script,style,textarea,pre,code,dialog,.seo-guide,#out,#invoice-preview strong'))continue;
   const key=node.data.trim();
   if(key && t(key)!==key)node.data=node.data.replace(key,t(key));
  }

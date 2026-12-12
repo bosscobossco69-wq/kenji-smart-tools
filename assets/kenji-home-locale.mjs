@@ -27,5 +27,32 @@ const tools=[
 ['Age Calculator','年龄计算器','年齡計算器','Calculadora de edad','คำนวณอายุ','Kalkulator umur'],
 ['Unit Converter','单位转换器','單位轉換器','Conversor de unidades','แปลงหน่วย','Penukar unit']
 ];
-function render(lang){document.documentElement.lang=lang;const i=Math.max(0,langs.indexOf(lang));for(const [selector,...values] of rows){const el=document.querySelector(selector);if(!el)continue;if(selector==='#home h1'){const node=[...el.childNodes].find(n=>n.nodeType===3&&n.textContent.trim());if(node)node.textContent=values[i];}else el.textContent=values[i];}document.querySelectorAll('.tool-directory .tool-launch strong').forEach((el,n)=>{if(tools[n])el.textContent=tools[n][i]});}
+const descriptions=[
+ ['Create and download QR codes','生成并下载二维码','建立並下載 QR 碼','Crea y descarga códigos QR','สร้างและดาวน์โหลด QR','Cipta dan muat turun kod QR'],
+ ['Create click-to-chat links','生成一键聊天链接','建立一鍵聊天連結','Crea enlaces de chat','สร้างลิงก์เริ่มแชต','Cipta pautan sembang'],
+ ['Prepare and print invoices','制作和打印发票','製作並列印發票','Prepara e imprime facturas','สร้างและพิมพ์ใบแจ้งหนี้','Sediakan dan cetak invois'],
+ ['Resize images in your browser','在浏览器内调整图片尺寸','在瀏覽器調整圖片尺寸','Cambia el tamaño en el navegador','ปรับขนาดรูปในเบราว์เซอร์','Ubah saiz imej dalam pelayar'],
+ ['Count words and characters','统计词数和字符数','統計詞數和字元數','Cuenta palabras y caracteres','นับคำและอักขระ','Kira perkataan dan aksara'],
+ ['Convert upper, lower and title case','转换大小写及标题格式','轉換大小寫及標題格式','Cambia mayúsculas, minúsculas e iniciales','แปลงตัวพิมพ์ใหญ่ เล็ก และชื่อเรื่อง','Tukar huruf besar, kecil dan tajuk'],
+ ['Format and validate JSON','格式化和验证 JSON','格式化並驗證 JSON','Formatea y valida JSON','จัดรูปแบบและตรวจ JSON','Format dan sahkan JSON'],
+ ['Generate a random password','生成随机密码','產生隨機密碼','Genera una contraseña aleatoria','สร้างรหัสผ่านสุ่ม','Jana kata laluan rawak'],
+ ['Calculate percentages and changes','计算百分比和变化率','計算百分比和變化率','Calcula porcentajes y variaciones','คำนวณเปอร์เซ็นต์และการเปลี่ยนแปลง','Kira peratus dan perubahan'],
+ ['Estimate tips and split a bill','估算小费并分摊账单','估算小費並分攤帳單','Calcula la propina y divide la cuenta','คำนวณทิปและแบ่งบิล','Anggar tip dan bahagi bil'],
+ ['Calculate age from date of birth','根据出生日期计算年龄','依出生日期計算年齡','Calcula la edad según la fecha de nacimiento','คำนวณอายุจากวันเกิด','Kira umur daripada tarikh lahir'],
+ ['Convert common measurements','换算常用计量单位','換算常用計量單位','Convierte unidades habituales','แปลงหน่วยวัดทั่วไป','Tukar unit ukuran biasa']
+];
+const sections=[
+ ['welcome','欢迎','歡迎','Bienvenida','ยินดีต้อนรับ','Selamat datang'],
+ ['free tools','免费工具','免費工具','Herramientas gratuitas','เครื่องมือฟรี','Alat percuma'],
+ ['AI & membership','AI 与会员','AI 與會員','IA y membresía','AI และสมาชิก','AI dan keahlian'],
+ ['website services','网站服务','網站服務','Servicios web','บริการเว็บไซต์','Perkhidmatan web'],
+ ['about & privacy','关于与隐私','關於與隱私','Información y privacidad','เกี่ยวกับเราและความเป็นส่วนตัว','Perihal dan privasi'],
+ ['connect & support','联系与客服','聯絡與客服','Contacto y soporte','ติดต่อและช่วยเหลือ','Hubungi dan sokongan']
+];
+function render(lang){document.documentElement.lang=lang;const i=Math.max(0,langs.indexOf(lang));document.querySelectorAll('#home .eyebrow,.section-kicker').forEach(el=>{
+ const node=[...el.childNodes].find(n=>n.nodeType===3 && /^\s*0[1-6]/.test(n.data));
+ if(node){const number=node.data.trim().slice(0,2);node.data=' '+number+' / '+sections[Number(number)-1][i];}
+});
+for(const [selector,...values] of rows){const el=document.querySelector(selector);if(!el)continue;if(selector==='#home h1'){const node=[...el.childNodes].find(n=>n.nodeType===3&&n.textContent.trim());if(node)node.textContent=values[i];}else el.textContent=values[i];}document.querySelectorAll('.tool-directory .tool-launch small').forEach((el,n)=>{if(descriptions[n])el.textContent=descriptions[n][i]});
+document.querySelectorAll('.tool-directory .tool-launch strong').forEach((el,n)=>{if(tools[n])el.textContent=tools[n][i]});}
 render(getLocale());document.addEventListener('kenji:display-locale',e=>render(e.detail));

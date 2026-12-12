@@ -3,7 +3,8 @@ import {loadLikes,hasLiked,likeTool} from "./kenji-tool-likes.mjs";
 import {toolIcons,iconDefs,iconCss} from "./kenji-tool-icons.mjs";
 import {mountDemo} from "./kenji-tool-demo.mjs";
 const showDemo=mountDemo(document.querySelector("#tool-demo"));
-import {toolGuides} from "./kenji-tool-guides.mjs";
+import {toolName} from "./tool-names.mjs";
+import {getToolGuide} from "./kenji-tool-guides.mjs";
 import {freeTools,findFreeTool} from "./kenji-free-tools.mjs";
 const panel=document.querySelector("#free-mode .free-panel");
 const select=document.querySelector("#tool-select"), list=document.querySelector("#tool-list"), frame=document.querySelector("#tool-frame"), title=document.querySelector("#tool-title"), standalone=document.querySelector("#standalone");
@@ -16,10 +17,11 @@ function show(id, updateHash = true) {
   if (renderedTool === tool.id) return;
   renderedTool = tool.id;
 
+  const lang=getLocale();
   showDemo(tool.id);
   const guide = document.querySelector("#guide-steps");
   if (guide) {
-    guide.replaceChildren(...(toolGuides[tool.id] || []).map(step => {
+    guide.replaceChildren(...getToolGuide(tool.id,({"zh-CN":"zh-Hans","zh-TW":"zh-Hant"})[lang]||lang).map(step => {
       const item = document.createElement("li");
       item.textContent = step;
       return item;
@@ -27,10 +29,12 @@ function show(id, updateHash = true) {
   }
   select.value = tool.id;
   if (panel) panel.dataset.tool = tool.id;
-  title.textContent = tool.title;
-  frame.title = tool.title;
-  standalone.href = tool.href;
+  title.textContent = toolName(tool,lang);
+  frame.title = title.textContent;
+
   const url = new URL(tool.href, location.origin);
+  url.searchParams.set("lang",lang);
+  standalone.href=url.href;
   url.searchParams.set("workspace", "1");
   const src = url.pathname + url.search + url.hash;
   if (frame.getAttribute("src") !== src) frame.src = src;
