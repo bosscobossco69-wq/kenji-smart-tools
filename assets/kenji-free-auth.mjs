@@ -32,3 +32,23 @@ if(window.parent===window&&document.body.classList.contains("smart-tool-unified"
  for(const [key,value] of Object.entries({background:"#C6FF00",color:"#07182C","-webkit-text-fill-color":"#07182C","border-color":"#C6FF00","box-shadow":"none","font-weight":"700"}))a.style.setProperty(key,value,"important");
  }};updateOffers();new MutationObserver(updateOffers).observe(document.body,{childList:true,subtree:true});
 }
+
+// Standalone free tools share the workspace dock; embedded tools never add a second dock.
+if(window.parent===window){
+ const {getLocale}=await import("./kenji-locale.mjs");
+ const lang=getLocale();
+ const labels={en:["Home","Workspace","Membership","Account"],"zh-CN":["首页","工作台","会员","账户"],"zh-TW":["首頁","工作台","會員","帳戶"],es:["Inicio","Trabajo","Membresía","Cuenta"],th:["หน้าหลัก","พื้นที่ทำงาน","สมาชิก","บัญชี"],ms:["Utama","Ruang kerja","Keahlian","Akaun"]};
+ const dock=document.createElement("nav");dock.className="kenji-unified-dock";dock.id="kenji-free-dock";dock.setAttribute("aria-label",(labels[lang]||labels.en)[1]);
+ ["/","/workspace/","/workspace/billing.html","/workspace/account.html"].forEach((href,i)=>{const a=document.createElement("a");a.href=href;a.textContent=(labels[lang]||labels.en)[i];if(i===1)a.setAttribute("aria-current","page");dock.append(a);});
+ const css=document.createElement("style");css.textContent=`
+ @media screen and (max-width:760px){
+ html body #kenji-free-dock{display:grid!important;position:fixed!important;inset:auto 0 0!important;width:100%!important;max-width:none!important;box-sizing:border-box!important;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))!important;z-index:1000!important;gap:4px!important}
+ html body.smart-tool-unified main{padding-inline:16px!important;box-sizing:border-box!important}
+ html body.smart-tool-unified{padding-bottom:calc(80px + env(safe-area-inset-bottom,0px))!important}
+ html body #kenji-free-dock a[aria-current=page]{background:#C6FF00!important;color:#07182c!important;-webkit-text-fill-color:#07182c!important}
+ }
+ @media screen and (min-width:761px),print{#kenji-free-dock{display:none!important}}
+ html body :is(.mobile-dock,.kenji-unified-dock):not(#kenji-free-dock){display:none!important}
+ `;document.head.append(css);document.body.append(dock);
+ await import("./kenji-nav-icons.mjs");
+}
