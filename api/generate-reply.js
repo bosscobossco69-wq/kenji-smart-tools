@@ -1,3 +1,4 @@
+import { readCompletionStream } from "../lib/ai-completion-stream.mjs";
 import { settleReservedCredits, quoteUsageCredits, affordableOutputTokens } from "../lib/ai-usage-pricing.mjs";
 import { availableTrial, allocateDebit, allocateRefund } from "../lib/subscription-trial-credits.mjs";
 function refundFields(state, ledger, now) {
@@ -509,6 +510,9 @@ export default async function handler(req, res) {
   if (!scenarios.has(scenario) || !tones.has(tone)) return res.status(400).json({ error: "Choose a valid scenario and tone." });
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) return res.status(400).json({ error: "A valid request ID is required. Please try again." });
 
+  const streaming = mode === "general" && body.stream === true;
+  let streamStarted = false;
+  const emit = event => { if (!res.destroyed && !res.writableEnded) res.write(JSON.stringify(event)+"\n"); };
   let services, uid, reserved = false, reservationToken = null;
   const projectId=body.projectId ?? null;
   if(projectId!==null&&(mode!=="general"||typeof projectId!=="string"||!/^[A-Za-z0-9]{20}$/.test(projectId)))return res.status(400).json({error:"Invalid project."});
@@ -622,6 +626,7 @@ export default async function handler(req, res) {
           model,
           ...(openAiVision ? {store:false} : {}),
           messages: providerMessages,
+          ...(streaming ? {stream:true,stream_options:{include_usage:true}} : {}),
           ...(mode==="general"
             ? {max_completion_tokens:outputLimit,...(taskSettings.temperature!=null?{temperature:taskSettings.temperature}:{})}
             : {max_tokens:outputLimit})
@@ -642,7 +647,8 @@ export default async function handler(req, res) {
       });
     }
 
-    const data = await response.json().catch(() => ({}));
+    let data = {};
+    if (!streaming || !response.ok) data = await response.json().catch(() => ({}));
     if (!response.ok) {
       if (image) console.warn("Vision provider rejected request", {provider:openAiVision?"openai":"groq",status:response.status});
       const refunded = await refundCredits(services.db, uid, requestId, response.status === 429 ? "ai_provider_busy" : "ai_provider_error", reservationToken);
@@ -665,6 +671,14 @@ export default async function handler(req, res) {
       return res.status(busy ? 503 : 502).json({error:image ? imageMessage : message,creditsReturned:true});
     }
 
+    if (streaming) {
+      res.statusCode=200;
+      res.setHeader("Content-Type","application/x-ndjson; charset=utf-8");
+      streamStarted=true;
+      let usage;
+      const content=await readCompletionStream(response.body,delta=>emit({delta}),value=>{usage=value;});
+      data={choices:[{message:{content}}],usage};
+    }
     const reply = typeof data.choices?.[0]?.message?.content === "string"
       ? data.choices[0].message.content.trim() : "";
     if (!reply) {
@@ -689,11 +703,13 @@ export default async function handler(req, res) {
     const actualCost = pricing ? Math.min(reservation.reservedCost, quote ?? pricing.policy.minimumCredits) : null;
     const finalCost = await completeCredits(services.db, uid, requestId, hash, reply, reservationToken, mode === "customer" ? "customer_reply" : task === "auto" ? inferWorkspaceTask(message) : task, providerUsage, actualCost);
     reserved = false;
+    if(streamStarted){emit({reply,creditCost:finalCost,done:true});return res.end();}
     return res.status(200).json({ reply, creditCost: finalCost });
   } catch (error) {
     if (reserved && services && uid) {
       try { await refundCredits(services.db, uid, requestId, "internal_error", reservationToken); } catch {}
     }
+    if(streamStarted){emit({error:"Could not complete the reply request. Please try again."});return res.end();}
     if (error?.code === "billing_legacy_review_required") return res.status(409).json({ error: error.message });
     if (services?.db) await notifyAdminSafely(services.db, "system_failure", errorAlertReference("ai_reply", "unexpected_error"), {
       source: "ai_reply", stage: "unexpected_error", environment: process.env.VERCEL_ENV === "production" ? "live" : "test"
