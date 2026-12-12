@@ -323,6 +323,19 @@ function bubble(kind,message,copyable=false,animate=false){
    catch{setStatus("Copy unavailable. Select and copy the reply manually.",true);}
   });
   actions.append(copy);node.append(actions);
+  if(document.documentElement.classList.contains("workspace-embed")&&!message.includes("```")){
+   const lines=message.trim().split("\n");
+   const options=lines.map(line=>line.trim().match(/^(?:[1-4][.)、]|[A-D][.)])\s*(.{1,100})$/u)).filter(Boolean).map(m=>m[1].trim());
+   const question=lines.some(line=>/[?？]\s*$/.test(line.trim()));
+   if(question&&options.length>=2&&options.length<=4){
+    const group=document.createElement("div");group.className="ai-choice-actions";group.style.cssText="display:grid;gap:8px;margin-top:10px";
+    for(const option of options){
+     const button=document.createElement("button");button.type="button";button.textContent=option;button.style.cssText="background:#c6ff00;color:#07182c;border:1px solid #c6ff00;border-radius:10px;padding:10px;text-align:start;white-space:normal";
+     button.addEventListener("click",()=>{if(pending||!currentUser?.emailVerified||!node.isConnected)return;input.value=option;resizeComposer();void submitMessage();});group.append(button);
+    }
+    node.append(group);
+   }
+  }
  }
  log.append(node);log.scrollTop=log.scrollHeight;
  if(animate)revealReply(node,text,message);
