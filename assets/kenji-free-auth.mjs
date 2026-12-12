@@ -45,7 +45,7 @@ if(window.parent===window){
  html body #kenji-free-dock{display:grid!important;position:fixed!important;inset:auto 0 0!important;width:100%!important;max-width:none!important;box-sizing:border-box!important;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))!important;z-index:1000!important;gap:4px!important}
  html body.smart-tool-unified main{padding-inline:16px!important;box-sizing:border-box!important}
  html body.smart-tool-unified{padding-bottom:calc(80px + env(safe-area-inset-bottom,0px))!important}
- html body #kenji-free-dock a[aria-current=page]{background:#C6FF00!important;color:#07182c!important;-webkit-text-fill-color:#07182c!important}
+ html body #kenji-free-dock a[aria-current=page]{background:#102846!important;color:#e5c58a!important;-webkit-text-fill-color:#e5c58a!important;outline:1px solid #00DFFF!important;outline-offset:-1px;box-shadow:0 0 8px #00DFFF40!important}
  }
  @media screen and (min-width:761px),print{#kenji-free-dock{display:none!important}}
  html body :is(.mobile-dock,.kenji-unified-dock):not(#kenji-free-dock){display:none!important}
