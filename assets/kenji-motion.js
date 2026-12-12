@@ -26,7 +26,9 @@
   const authPage=/^\/workspace\/(?:login|signup|forgot-password)(?:\.(?:ms|es|th|zh-CN|zh-TW))?\.html$/.test(path);
   if(window.top!==window)return;
   if(document.getElementById("kenji-help-entry"))return;
-  const locale=path.match(/\.(ms|es|th|zh-CN|zh-TW)\.html$/)?.[1]||"en";
+  let preferred=new URLSearchParams(location.search).get('lang');
+  try{preferred ||= localStorage.getItem('kenji.locale')}catch{}
+  const locale=path.match(/\.(ms|es|th|zh-CN|zh-TW)\.html$/)?.[1]||(["en","es","ms","th","zh-CN","zh-TW"].includes(preferred)?preferred:"en");
   const copy={
     en:["Help & support","KENJI Support","Free help, no sign-in needed.","Forgot password","Use the password reset page. Check your inbox and spam folder; never share your password or verification code.","Google sign-in","Use a normal browser and select your correct Google account. If sign-in fails, contact support; never share your Google password.","Email verification","Check your inbox and spam folder for the verification link. If you can sign in, check your verification status in My Account.","Payments & Credits","Open Plans & Credits to review your purchase and manage subscriptions. If Credits are missing, contact support with your receipt reference only. Never send card details.","Reset password","Sign in","My Account","Plans & Credits","Need a human? Email support","Close"],
     "zh-CN":["帮助与客服","KENJI 专属客服","免费自助帮助，无需登录。","忘记密码","打开重置密码页面，检查收件箱及垃圾邮件。请勿分享密码或验证码。","Google 登录失败","使用普通浏览器并选择正确的 Google 账户。如仍失败，请联系客服，勿提供 Google 密码。","邮箱验证","检查邮箱和垃圾邮件中的验证链接。登录后可在个人账户查看验证状态。","付款与 Credits","前往套餐与 Credits 查看购买及管理订阅。如未到账，请联系客服，仅提供收据编号，不要发送银行卡资料。","重置密码","登录","个人账户","套餐与 Credits","邮件联系人工客服","关闭"],
@@ -38,7 +40,7 @@
   const suffix=locale==="en"?"":"."+locale;
   const el=(tag,value)=>{const node=document.createElement(tag);if(value!==undefined)node.textContent=value;return node;};
   const entry=el("button");const avatar=el("img");avatar.src="/assets/ai-kj-mascot.svg";avatar.alt="";avatar.width=48;avatar.height=48;const entryText=el("span");entryText.append(el("strong","AI & KJ"),el("small",copy[0]));const chevron=el("span","›");chevron.className="kj-chevron";chevron.setAttribute("aria-hidden","true");entry.append(avatar,entryText,chevron);entry.setAttribute("aria-label","AI & KJ — "+copy[0]);entry.id="kenji-help-entry";entry.type="button";entry.setAttribute("aria-haspopup","dialog");entry.setAttribute("aria-controls","kenji-help-dialog");
-  const dialog=el("dialog");dialog.id="kenji-help-dialog";dialog.setAttribute("aria-labelledby","kenji-help-title");dialog.lang=document.documentElement.lang||locale;
+  const dialog=el("dialog");dialog.id="kenji-help-dialog";dialog.setAttribute("aria-labelledby","kenji-help-title");dialog.lang=locale;
   const title=el("h2",locale==="en"?"Smart Tools Support":copy[1].replace("KENJI","Smart Tools"));title.id="kenji-help-title";dialog.append(title,el("p",copy[2]));
   const actions=[["/workspace/forgot-password"+suffix+".html",copy[11]],["/workspace/login"+suffix+".html",copy[12]],["/workspace/account.html",copy[13]],["/workspace/billing.html",copy[14]]];
   for(let i=0;i<4;i++){
@@ -54,10 +56,47 @@ html body #kenji-help-entry.kenji-help-floating>span{display:none!important}html
 html body #kenji-help-entry.kenji-help-floating.dragging{transform:scale(1.12)!important;box-shadow:0 0 0 8px #e0c68f44!important}
 #kenji-launch-hint{position:fixed;z-index:1001;width:190px;background:#f4ecdc;color:#14261f;padding:12px;border-radius:16px;font:14px/1.4 system-ui;box-shadow:0 4px 18px #0005;pointer-events:none}
 #kenji-launch-hint:after{content:"";position:absolute;right:18px;bottom:-7px;border:8px solid transparent;border-top-color:#f4ecdc;border-bottom:0}
-`;document.head.append(floatingStyle);if(authPage){entry.classList.add("kenji-help-auth");const existing=document.querySelector(".auth-help");if(existing){existing.addEventListener("click",event=>{event.preventDefault();entry.click();});dialog.addEventListener("close",()=>existing.focus());}else{(document.querySelector("main .panel")||document.body).append(entry);}}else{entry.classList.add("kenji-help-floating");document.body.append(entry);}entry.setAttribute("aria-label","Open AI Support");document.body.append(dialog);
-let startY=0,startTop=0,drag=false,suppress=false,hint=null;function hideHint(){hint?.remove();hint=null;}entry.addEventListener("pointerdown",ev=>{if(authPage||ev.button!==0)return;hideHint();startY=ev.clientY;startTop=entry.getBoundingClientRect().top;drag=false;suppress=false;entry.setPointerCapture(ev.pointerId);});entry.addEventListener("pointermove",ev=>{if(!entry.hasPointerCapture(ev.pointerId))return;const dy=ev.clientY-startY;if(Math.abs(dy)>6)drag=true;if(drag){entry.classList.add("dragging");entry.style.setProperty("top",Math.max(12,Math.min(innerHeight-72,startTop+dy))+"px","important");entry.style.setProperty("bottom","auto","important");}});function endDrag(){suppress=drag;entry.classList.remove("dragging");drag=false;}entry.addEventListener("pointerup",endDrag);entry.addEventListener("pointercancel",endDrag);window.addEventListener("resize",()=>{if(entry.style.top)entry.style.setProperty("top",Math.max(12,Math.min(innerHeight-72,entry.getBoundingClientRect().top))+"px","important");});
+`;document.head.append(floatingStyle);if(authPage){entry.classList.add("kenji-help-auth");const existing=document.querySelector(".auth-help");if(existing){existing.addEventListener("click",event=>{event.preventDefault();entry.click();});dialog.addEventListener("close",()=>existing.focus());}else{(document.querySelector("main .panel")||document.body).append(entry);}}else{entry.classList.add("kenji-help-floating");document.body.append(entry);}entry.setAttribute("aria-label",copy[0]);document.body.append(dialog);
+let startY=0,startTop=0,drag=false,suppress=false,hint=null,userTop=null;
+function hideHint(){hint?.remove();hint=null;}
+function positionHelp(){
+ if(authPage)return;
+ const view=window.visualViewport;
+ const top=(view?.offsetTop||0)+12;
+ const right=(view?.offsetLeft||0)+(view?.width||innerWidth);
+ const bottom=top-12+(view?.height||innerHeight);
+ const dock=[...document.querySelectorAll('.mobile-dock,.kenji-unified-dock,.free-dock')].find(el=>el.offsetHeight && getComputedStyle(el).position==='fixed');
+ const limit=Math.min(bottom,dock?.getBoundingClientRect().top??bottom)-entry.offsetHeight-14;
+ let y=Math.max(top,Math.min(userTop??limit,limit));
+ const x=right-entry.offsetWidth-16;
+ const active=document.activeElement;
+ if(!drag && active?.matches('input,textarea,select,button,a') && active!==entry){
+  const box=active.getBoundingClientRect();
+  if(box.right>x && box.bottom>y && box.top<y+entry.offsetHeight)y=Math.max(top,box.top-entry.offsetHeight-10);
+ }
+ entry.style.setProperty('top',y+'px','important');
+ entry.style.setProperty('right',Math.max(12,innerWidth-right+16)+'px','important');
+ entry.style.setProperty('bottom','auto','important');
+}
+entry.addEventListener('pointerdown',ev=>{
+ if(authPage||ev.button!==0)return;
+ hideHint();startY=ev.clientY;startTop=entry.getBoundingClientRect().top;
+ drag=false;suppress=false;entry.setPointerCapture(ev.pointerId);
+});
+entry.addEventListener('pointermove',ev=>{
+ if(!entry.hasPointerCapture(ev.pointerId))return;
+ const dy=ev.clientY-startY;
+ if(Math.abs(dy)>6)drag=true;
+ if(drag){entry.classList.add('dragging');userTop=startTop+dy;positionHelp();}
+});
+function endDrag(){suppress=drag;entry.classList.remove('dragging');drag=false;}
+entry.addEventListener('pointerup',endDrag);
+entry.addEventListener('pointercancel',endDrag);
+for(const event of ['resize','load','focusin','focusout'])window.addEventListener(event,positionHelp);
+for(const event of ['resize','scroll'])window.visualViewport?.addEventListener(event,()=>{hideHint();positionHelp()});
+positionHelp();
 entry.addEventListener("click",()=>{hideHint();if(suppress){suppress=false;return;}if(typeof dialog.showModal==="function")dialog.showModal();else dialog.setAttribute("open","");});
-try{if(!localStorage.getItem("smart-tools-launch-hint-v1")){setTimeout(()=>{if(authPage||dialog.open||localStorage.getItem("smart-tools-launch-hint-v1"))return;localStorage.setItem("smart-tools-launch-hint-v1","1");hint=el("div");hint.id="kenji-launch-hint";hint.append(el("strong","Need help? Tap to chat."),el("div","Drag me up or down to move."));const rect=entry.getBoundingClientRect();hint.style.right="16px";hint.style.bottom=(innerHeight-rect.top+10)+"px";document.body.append(hint);setTimeout(hideHint,6000);document.addEventListener("pointerdown",hideHint,{once:true});},2000);}}catch{}
+try{if(!localStorage.getItem("smart-tools-launch-hint-v1")){setTimeout(()=>{if(locale!=="en"||authPage||entry.getBoundingClientRect().top<140||dialog.open||localStorage.getItem("smart-tools-launch-hint-v1"))return;localStorage.setItem("smart-tools-launch-hint-v1","1");hint=el("div");hint.id="kenji-launch-hint";hint.append(el("strong","Need help? Tap to chat."),el("div","Drag me up or down to move."));const rect=entry.getBoundingClientRect();hint.style.right="16px";hint.style.bottom=(innerHeight-rect.top+10)+"px";document.body.append(hint);setTimeout(hideHint,6000);document.addEventListener("pointerdown",hideHint,{once:true});},2000);}}catch{}
   close.addEventListener("click",()=>{if(typeof dialog.close==="function")dialog.close();else{dialog.removeAttribute("open");entry.focus();}});
   dialog.addEventListener("close",()=>entry.focus());
 })();

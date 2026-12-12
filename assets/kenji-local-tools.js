@@ -1,3 +1,4 @@
+const invoiceText=key=>window.kenjiToolText?.(key)||key;
     let lastWa = '', sourceImage = null, resizedBlob = null, sourceImageUrl = null;
     const byId = (id) => document.getElementById(id);
     function makeQr(){
@@ -28,7 +29,7 @@
       catch(e) { byId('wa-result').textContent='Copy was blocked by the browser. Select and copy this link: '+lastWa; }
     }
     function parseMoney(){
-      const raw=byId('qty').value.trim().match(/(\d+(?:\.\d+)?)\s*x\s*(\d+(?:\.\d+)?)/i);
+      const raw=byId('qty').value.trim().match(/^\s*(\d+(?:\.\d+)?)\s*x\s*(\d+(?:\.\d+)?)\s*$/i);
       return raw ? {q:Number(raw[1]),p:Number(raw[2])} : null;
     }
     function escapeHtml(value){return String(value).replace(/[&<>"']/g, ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
@@ -37,7 +38,7 @@
       if(!money || money.q<=0 || money.p<0){byId('invoice-preview').textContent='Enter quantity and unit price in this format: 1 x 100. Quantity must be above zero and price cannot be negative.';return;}
       if(tax<0 || tax>100){byId('invoice-preview').textContent='Enter a tax percentage between 0 and 100.';return;}
       const subtotal=money.q*money.p,total=subtotal*(1+tax/100),currency=byId('currency').value;
-      byId('invoice-preview').innerHTML='<strong>'+escapeHtml(byId('biz').value||'Your business')+'</strong><br><small>Invoice for '+escapeHtml(byId('client').value||'Customer')+'</small><hr><div>'+escapeHtml(byId('item').value||'Service')+' · '+money.q+' × '+money.p.toFixed(2)+'</div><p>Subtotal: '+escapeHtml(currency)+' '+subtotal.toFixed(2)+'<br>Tax: '+tax.toFixed(2)+'%<br><strong>Total: '+escapeHtml(currency)+' '+total.toFixed(2)+'</strong></p>';window.dispatchEvent(new CustomEvent("kenji:feedback-success",{detail:{feature:"invoice"}}));
+      byId('invoice-preview').innerHTML='<strong>'+escapeHtml(byId('biz').value||invoiceText('Your business'))+'</strong><br><small>'+invoiceText('Invoice for')+' '+escapeHtml(byId('client').value||invoiceText('Customer'))+'</small><hr><div>'+escapeHtml(byId('item').value||invoiceText('Service'))+' · '+money.q+' × '+money.p.toFixed(2)+'</div><p>'+invoiceText('Subtotal:')+' '+escapeHtml(currency)+' '+subtotal.toFixed(2)+'<br>'+invoiceText('Tax:')+' '+tax.toFixed(2)+'%<br><strong>'+invoiceText('Total:')+' '+escapeHtml(currency)+' '+total.toFixed(2)+'</strong></p>';window.dispatchEvent(new CustomEvent("kenji:feedback-success",{detail:{feature:"invoice"}}));
     }
     function showFileName(e){const file=e.target.files&&e.target.files[0];byId('file-name').textContent=file?file.name:'No file selected';}
     function loadImage(e){
@@ -61,14 +62,14 @@
     }
     byId('img-width')?.addEventListener('input',()=>{if(byId('keep-ratio').checked&&sourceImage&&Number(byId('img-width').value)>0)byId('img-height').value=Math.max(1,Math.round(Number(byId('img-width').value)*sourceImage.height/sourceImage.width));});
     byId('img-height')?.addEventListener('input',()=>{if(byId('keep-ratio').checked&&sourceImage&&Number(byId('img-height').value)>0)byId('img-width').value=Math.max(1,Math.round(Number(byId('img-height').value)*sourceImage.width/sourceImage.height));});
-    function resizeImage(){
+    function resizeImage(download=false){
       if(!sourceImage){byId('image-result').textContent='Choose an image first.';return;}
       const width=Math.floor(Number(byId('img-width').value)),height=Math.floor(Number(byId('img-height').value));
       if(!width||!height||width<1||height<1||width>10000||height>10000){byId('image-result').textContent='Enter width and height between 1 and 10,000 pixels.';return;}
       const c=byId('canvas');c.width=width;c.height=height;const ctx=c.getContext('2d');ctx.clearRect(0,0,width,height);ctx.drawImage(sourceImage,0,0,width,height);
-      c.toBlob(blob=>{if(!blob){byId('image-result').textContent='Could not export this image. Try a smaller size.';return;}resizedBlob=blob;byId('image-result').textContent='Resized image ready: '+width+' × '+height+' px';window.dispatchEvent(new CustomEvent("kenji:feedback-success",{detail:{feature:"image"}}));},'image/png');
+      c.toBlob(blob=>{if(!blob){byId('image-result').textContent='Could not export this image. Try a smaller size.';return;}resizedBlob=blob;if(download)downloadImage();byId('image-result').textContent='Resized image ready: '+width+' × '+height+' px';window.dispatchEvent(new CustomEvent("kenji:feedback-success",{detail:{feature:"image"}}));},'image/png');
     }
     function downloadImage(){
-      if(!resizedBlob){resizeImage();byId('image-result').textContent='Preparing image… use Download image again when the resized image is ready.';return;}
+      if(!resizedBlob){resizeImage(true);return;}
       const url=URL.createObjectURL(resizedBlob),a=document.createElement('a');a.href=url;a.download='kenji-resized-image.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
     }

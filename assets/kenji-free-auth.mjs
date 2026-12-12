@@ -1,3 +1,4 @@
+import "./tool-ui.mjs";
 // Embedded workspace displays only the selected tool; standalone pages retain their layout.
 if(window.parent!==window){
  document.addEventListener("click",e=>{const a=e.target.closest("a[href]");if(!a||a.hasAttribute("download")||a.target==="_blank")return;const u=new URL(a.href,location.href);if(!["http:","https:"].includes(u.protocol))return;if(u.origin!==location.origin||u.pathname!==location.pathname)a.target="_top";});

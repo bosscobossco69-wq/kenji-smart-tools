@@ -38,3 +38,7 @@ html body.smart-tool-unified main :is(pre,#invoice-preview){max-width:100%;overf
 /* Keep Lemon action controls in embedded tools without changing iframe layout. */
 html body main button:not(.alt):not(.secondary),html body main .file-button{background:#c6ff00!important;background-image:none!important;color:#07182c!important;-webkit-text-fill-color:#07182c!important;border-color:#c6ff00!important}
 html body main button:not(.alt):not(.secondary):active{background:#b3e600!important;transform:translateY(1px)}
+html body.smart-tool-unified footer nav{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 16px}
+html body.smart-tool-unified footer nav a{display:inline-flex;align-items:center;min-height:44px}
+html body.smart-tool-unified :is(.row>*,.form-row>*,.result,button,label,.tool-card){min-width:0;overflow-wrap:anywhere;white-space:normal}
+html body.smart-tool-unified :is(input,textarea,select,button){max-width:100%;box-sizing:border-box}

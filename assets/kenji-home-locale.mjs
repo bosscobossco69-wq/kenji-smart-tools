@@ -27,5 +27,5 @@ const tools=[
 ['Age Calculator','年龄计算器','年齡計算器','Calculadora de edad','คำนวณอายุ','Kalkulator umur'],
 ['Unit Converter','单位转换器','單位轉換器','Conversor de unidades','แปลงหน่วย','Penukar unit']
 ];
-function render(lang){const i=Math.max(0,langs.indexOf(lang));for(const [selector,...values] of rows){const el=document.querySelector(selector);if(!el)continue;if(selector==='#home h1'){const node=[...el.childNodes].find(n=>n.nodeType===3&&n.textContent.trim());if(node)node.textContent=values[i];}else el.textContent=values[i];}document.querySelectorAll('.tool-directory .tool-launch strong').forEach((el,n)=>{if(tools[n])el.textContent=tools[n][i]});}
+function render(lang){document.documentElement.lang=lang;const i=Math.max(0,langs.indexOf(lang));for(const [selector,...values] of rows){const el=document.querySelector(selector);if(!el)continue;if(selector==='#home h1'){const node=[...el.childNodes].find(n=>n.nodeType===3&&n.textContent.trim());if(node)node.textContent=values[i];}else el.textContent=values[i];}document.querySelectorAll('.tool-directory .tool-launch strong').forEach((el,n)=>{if(tools[n])el.textContent=tools[n][i]});}
 render(getLocale());document.addEventListener('kenji:display-locale',e=>render(e.detail));
