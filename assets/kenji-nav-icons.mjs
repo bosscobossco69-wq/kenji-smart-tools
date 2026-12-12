@@ -40,7 +40,7 @@ style.textContent+=`@media(max-width:760px){html body :is(.kenji-unified-dock,.m
 for(const dock of document.querySelectorAll(".kenji-unified-dock,.mobile-dock"))dock.dataset.iconsReady="true";
 
 // Billing dock labels use the shared display locale; preserve icons and hrefs.
-if(location.pathname==="/workspace/billing.html"){
+if(document.querySelector(".kenji-unified-dock,.mobile-dock")){
  const {getLocale}=await import("./kenji-locale.mjs");
  const labels={en:["Home","Workspace","Membership","Account"],"zh-CN":["首页","工作台","会员","账户"],"zh-TW":["首頁","工作台","會員","帳戶"],es:["Inicio","Trabajo","Membresía","Cuenta"],th:["หน้าหลัก","พื้นที่ทำงาน","สมาชิก","บัญชี"],ms:["Utama","Ruang kerja","Keahlian","Akaun"]};
  const render=lang=>{for(const a of document.querySelectorAll(".kenji-unified-dock a,.mobile-dock a")){const i=Object.keys(glyphs).indexOf(a.getAttribute("href"));if(i<0)continue;const node=[...a.childNodes].find(n=>n.nodeType===3);if(node)node.textContent=(labels[lang]||labels.en)[i];}};

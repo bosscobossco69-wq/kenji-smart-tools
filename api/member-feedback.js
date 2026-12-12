@@ -42,6 +42,7 @@ export default async function handler(req,res){
    return res.status(200).json({recorded});
   }
   if(b.action==="public_submit"){
+   const language=locales.includes(b.language)?b.language:"en";
    const topics={"WhatsApp Business integration":"feature","Telegram integration":"feature","Existing tools":"usability","Feature request":"feature","Bug report":"other","General experience":"overall"};
    if(typeof b.id!=="string"||!uuid.test(b.id)||!Number.isInteger(b.rating)||b.rating<1||b.rating>5||typeof b.topic!=="string"||!Object.hasOwn(topics,b.topic)||!devices.includes(b.device)||typeof b.contactConsent!=="boolean"||typeof b.contact!=="string")throw err(400,"Invalid feedback.");
    const comment=clean(b.comment,1000);
@@ -59,8 +60,8 @@ export default async function handler(req,res){
     const n=count(l.data()?.count),data=d.data()||{};
     if(n>=3||count(data.guestTotal)>=50)throw err(429,"Daily guest feedback limit reached.");
     const ratings={...(data.ratings||{})},byFeature={...(data.byFeature||{})},byDevice={...(data.byDevice||{})},byLanguage={...(data.byLanguage||{})},byCategory={...(data.byCategory||{})};
-    add(ratings,String(b.rating));ratingMap(byFeature,"workspace",b.rating);ratingMap(byDevice,b.device,b.rating);ratingMap(byLanguage,"en",b.rating);add(byCategory,category);
-    tx.create(record,{source:"guest",requestHash,rating:b.rating,category,feature:"workspace",language:"en",device:b.device,comment,topic:b.topic,status:b.rating<=2?"needs_attention":b.rating===3?"needs_improvement":"received",contactConsent:b.contactConsent,ticketId,createdAt:FieldValue.serverTimestamp()});
+    add(ratings,String(b.rating));ratingMap(byFeature,"workspace",b.rating);ratingMap(byDevice,b.device,b.rating);ratingMap(byLanguage,language,b.rating);add(byCategory,category);
+    tx.create(record,{source:"guest",requestHash,rating:b.rating,category,feature:"workspace",language,device:b.device,comment,topic:b.topic,status:b.rating<=2?"needs_attention":b.rating===3?"needs_improvement":"received",contactConsent:b.contactConsent,ticketId,createdAt:FieldValue.serverTimestamp()});
     tx.set(limit,{count:n+1,expiresAt:new Date(now+3*DAY)});
     tx.set(daily,{guestTotal:count(data.guestTotal)+1,total:count(data.total)+1,sum:count(data.sum)+b.rating,ratings,byFeature,byDevice,byLanguage,byCategory},{merge:true});
     if(ticketId)tx.create(db.collection("supportTickets").doc(ticketId),{uid:null,contact,verified:false,message:"Guest feedback "+b.id+" · "+b.topic+" · "+b.rating+"/5\n"+comment,status:"open",createdAt:FieldValue.serverTimestamp(),feedbackId:b.id});

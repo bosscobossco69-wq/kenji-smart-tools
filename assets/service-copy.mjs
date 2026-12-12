@@ -1,7 +1,18 @@
 import {getLocale} from './kenji-locale.mjs';
 const lang=getLocale();
 const col=['en','zh-CN','zh-TW','es','th','ms'].indexOf(lang);
-const rows=`Do not pay again while confirmation is pending. If you need help, contact|等待确认期间请勿重复付款。如需帮助，请联系|等待確認期間請勿重複付款。如需協助，請聯絡|No vuelvas a pagar mientras esperas la confirmación. Si necesitas ayuda, contacta con|อย่าชำระซ้ำระหว่างรอยืนยัน หากต้องการความช่วยเหลือโปรดติดต่อ|Jangan bayar lagi sementara menunggu pengesahan. Jika perlu, hubungi
+const rows=`How to start your website project|如何开始建站项目|如何開始架站專案|Cómo iniciar tu proyecto web|วิธีเริ่มโครงการเว็บไซต์|Cara memulakan projek laman web
+Choose the package that matches your business goals. Prepare your brand name, preferred pages, content and any reference designs. Discuss the final scope, price and delivery arrangements with us before payment. Website design services are separate from AI Credits and subscriptions.|选择符合业务目标的套餐，准备品牌名称、页面、内容和参考设计。付款前请与我们确认范围、价格及交付安排。建站服务与 AI 积分和订阅分开。|選擇符合業務目標的方案，準備品牌名稱、頁面、內容和參考設計。付款前請與我們確認範圍、價格及交付安排。架站服務與 AI 點數和訂閱分開。|Elige el paquete adecuado. Prepara la marca, páginas, contenido y diseños de referencia. Antes de pagar acuerda alcance, precio y entrega. El diseño web es independiente de los créditos y suscripciones de IA.|เลือกแพ็กเกจที่ตรงเป้าหมาย เตรียมชื่อแบรนด์ หน้า เนื้อหาและตัวอย่าง ตกลงขอบเขต ราคาและการส่งมอบก่อนชำระ บริการเว็บแยกจากเครดิตและสมาชิก AI|Pilih pakej yang sesuai. Sediakan jenama, halaman, kandungan dan rujukan reka bentuk. Sahkan skop, harga dan penghantaran sebelum membayar. Reka bentuk web berasingan daripada kredit dan langganan AI.
+Compare AI tools and Credits plans|比较 AI 工具和积分方案|比較 AI 工具與點數方案|Comparar herramientas y planes de IA|เปรียบเทียบเครื่องมือและแผน AI|Bandingkan alat AI dan pelan kredit
+Explore AI customer reply drafting|体验 AI 客户回复|體驗 AI 客戶回覆|Explorar respuestas de IA a clientes|ลองร่างคำตอบลูกค้าด้วย AI|Terokai draf balasan pelanggan AI
+Business type, pages or features you need. Please do not include passwords, card details or other sensitive information.|描述业务类型、页面或功能。请勿提供密码、银行卡或其他敏感资料。|描述業務類型、頁面或功能。請勿提供密碼、銀行卡或其他敏感資料。|Describe tu negocio, páginas o funciones. No incluyas contraseñas, tarjetas ni información sensible.|ระบุธุรกิจ หน้าเว็บหรือฟีเจอร์ ห้ามใส่รหัสผ่าน ข้อมูลบัตรหรือข้อมูลอ่อนไหว|Terangkan perniagaan, halaman atau ciri. Elakkan kata laluan, maklumat kad atau data sensitif.
+Sending your enquiry…|正在发送咨询…|正在傳送詢問…|Enviando consulta…|กำลังส่งคำถาม…|Menghantar pertanyaan…
+Received|已收到咨询，未扣款。我们会审核你的需求。编号|已收到詢問，未扣款。我們會審核你的需求。編號|Consulta recibida sin cargo. Revisaremos tu solicitud. Referencia|รับคำถามแล้ว ไม่มีการเรียกเก็บ เราจะตรวจสอบคำขอ รหัส|Pertanyaan diterima tanpa caj. Kami akan menyemak permintaan. Rujukan
+Send failed|发送失败，可直接发邮件给客服。|傳送失敗，可直接寄信給客服。|No se pudo enviar. Escribe al equipo de soporte.|ส่งไม่สำเร็จ ส่งอีเมลถึงฝ่ายช่วยเหลือได้โดยตรง|Gagal dihantar. E-mel terus kepada sokongan.
+Opening secure Stripe Checkout…|正在打开 Stripe 安全结账页面…|正在開啟 Stripe 安全結帳頁面…|Abriendo el pago seguro de Stripe…|กำลังเปิดหน้าชำระเงิน Stripe…|Membuka pembayaran selamat Stripe…
+Checkout is unavailable.|暂时无法结账，请稍后再试。|暫時無法結帳，請稍後再試。|Pago no disponible. Inténtalo más tarde.|ยังชำระไม่ได้ โปรดลองภายหลัง|Pembayaran tidak tersedia. Cuba lagi nanti.
+Unexpected payment destination.|付款地址异常，已停止跳转。|付款網址異常，已停止轉址。|Destino de pago inesperado. Redirección bloqueada.|ปลายทางชำระผิดปกติ จึงหยุดการเปลี่ยนหน้า|Destinasi bayaran tidak dijangka. Ubah hala disekat.
+Do not pay again while confirmation is pending. If you need help, contact|等待确认期间请勿重复付款。如需帮助，请联系|等待確認期間請勿重複付款。如需協助，請聯絡|No vuelvas a pagar mientras esperas la confirmación. Si necesitas ayuda, contacta con|อย่าชำระซ้ำระหว่างรอยืนยัน หากต้องการความช่วยเหลือโปรดติดต่อ|Jangan bayar lagi sementara menunggu pengesahan. Jika perlu, hubungi
 Payment successful|付款成功|付款成功|Pago correcto|ชำระเงินสำเร็จ|Bayaran berjaya
 Subscription activated|订阅已激活|訂閱已啟用|Suscripción activada|เปิดใช้สมาชิกแล้ว|Langganan aktif
 Your KENJI subscription is active in your account.|账户中的 KENJI 订阅已生效。|帳戶中的 KENJI 訂閱已生效。|Tu suscripción de KENJI está activa.|สมาชิก KENJI ของคุณใช้งานแล้ว|Langganan KENJI anda aktif.
@@ -119,11 +130,19 @@ for(const plan of ['Basic','Professional','Premium']){
 }
 if(col>0){
  document.documentElement.lang=lang;
+ for(const field of document.querySelectorAll('#website-enquiry [placeholder]')){
+  field.placeholder=dict.get(field.placeholder)||field.placeholder;
+ }
  function render(){
   const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
   for(let n;n=walker.nextNode();){
    if(n.parentElement.closest('script,style,textarea,dialog,pre,code,[contenteditable]'))continue;
    const key=n.data.trim();
+   if(n.parentElement.id==='enquiry-result'){
+    const reference=key.match(/^Enquiry received\. Reference: ([\w-]+)\./);
+    if(reference){n.data=dict.get('Received')+' '+reference[1];continue}
+    if(key.endsWith(' You may email support directly.')){n.data=dict.get('Send failed');continue}
+   }
    const value=dict.get(key.startsWith('Failed to fetch dynamically imported module:') && n.parentElement.id==='detail'?'Open account to review payment status.':key);
    if(value && value!==key)n.data=n.data.replace(key,value);
   }

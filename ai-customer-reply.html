@@ -102,7 +102,7 @@ html.workspace-embed .ai-reply-page{background:#07111f}html.workspace-embed .ai-
 <link rel="stylesheet" href="/assets/kenji-feedback.css">
 <link rel="stylesheet" href="/assets/kenji-member-gate.css">
 <link rel="stylesheet" href="/assets/kenji-chat-images.css">
-<script>if(window.parent===window){document.documentElement.style.visibility="hidden";location.replace("/workspace/?mode=ai");}else{document.documentElement.classList.add("workspace-embed");}</script><style>
+<script>if(window.parent===window){document.documentElement.style.visibility="hidden";const target=new URL('/workspace/?mode=ai',location.origin);const locale=new URLSearchParams(location.search).get('lang');if(['en','zh-CN','zh-TW','es','th','ms'].includes(locale))target.searchParams.set('lang',locale);target.hash=location.hash;location.replace(target.href);}else{document.documentElement.classList.add("workspace-embed");}</script><style>
 /* Figma composer refresh: embedded workspace only. */
 html.workspace-embed:root{--chat-bg:#07182c;--chat-surface:#102846;--chat-ink:#f4f7f8;--chat-muted:#b8cdd1;--chat-line:#345d84;--chat-user:#173b65;color-scheme:dark!important;background:var(--chat-bg)!important}
 html.workspace-embed[data-theme=dark]:root{--chat-bg:#0c2442;--chat-surface:#243140;--chat-ink:#f4f7f5;--chat-muted:#b9cbc6;--chat-line:#b8cdd1;--chat-user:#364453;color-scheme:dark!important}

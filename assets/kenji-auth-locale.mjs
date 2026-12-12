@@ -18,6 +18,26 @@ en:["Back","This website domain is not authorized for Google sign-in.","Opening 
 es:["Volver","Este dominio no está autorizado para iniciar sesión con Google.","Abriendo el acceso seguro de Google…"],
 th:["ย้อนกลับ","โดเมนเว็บไซต์นี้ยังไม่ได้รับอนุญาตให้เข้าสู่ระบบด้วย Google","กำลังเปิดการเข้าสู่ระบบ Google อย่างปลอดภัย…"],
 ms:["Kembali","Domain laman ini belum dibenarkan untuk log masuk Google.","Membuka log masuk Google yang selamat…"]};
+const localized=`Your account has been created. Check your inbox and verify your email before signing in. If you do not see the message, check your spam folder.|账户已创建，请先打开验证邮件再登录。若未收到，请检查垃圾邮件。|賬戶已建立，請先開啟驗證郵件再登入。若未收到，請檢查垃圾郵件。|Cuenta creada. Verifica tu correo antes de entrar. Revisa también la carpeta de spam.|สร้างบัญชีแล้ว ตรวจอีเมลและยืนยันก่อนเข้าสู่ระบบ หากไม่พบให้ตรวจจดหมายขยะ|Akaun dicipta. Sahkan e-mel sebelum log masuk. Semak folder spam juga.
+Security verification unavailable. Please try again later.|安全验证暂不可用，请稍后再试。|安全驗證暫不可用，請稍後再試。|Verificación no disponible. Inténtalo más tarde.|ยังยืนยันความปลอดภัยไม่ได้ โปรดลองภายหลัง|Pengesahan keselamatan tidak tersedia. Cuba lagi nanti.
+Please complete security verification.|请完成安全验证。|請完成安全驗證。|Completa la verificación de seguridad.|โปรดยืนยันความปลอดภัย|Lengkapkan pengesahan keselamatan.
+Please enter your name.|请输入姓名。|請輸入姓名。|Escribe tu nombre.|กรอกชื่อ|Masukkan nama.
+Please verify your email address before signing in. Check your inbox or request another verification email.|请先验证邮箱。查看收件箱或重新申请验证邮件。|請先驗證郵箱。檢視收件箱或重新申請驗證郵件。|Verifica tu correo antes de entrar. Revisa la bandeja o solicita otro mensaje.|ยืนยันอีเมลก่อนเข้าสู่ระบบ ตรวจกล่องจดหมายหรือขออีเมลใหม่|Sahkan e-mel sebelum log masuk. Semak peti masuk atau minta e-mel baharu.
+You are already signed in. Opening your account…|已登录，正在打开账户…|已登入，正在開啟賬戶…|Sesión iniciada. Abriendo tu cuenta…|เข้าสู่ระบบแล้ว กำลังเปิดบัญชี…|Sudah log masuk. Membuka akaun…
+Your email is already verified. You can sign in now.|邮箱已验证，现在可以登录。|郵箱已驗證，現在可以登入。|Correo verificado. Ya puedes entrar.|ยืนยันอีเมลแล้ว เข้าสู่ระบบได้|E-mel disahkan. Anda boleh log masuk.
+A new verification email has been sent. Check your inbox and spam folder.|验证邮件已重新发送，请检查收件箱和垃圾邮件。|驗證郵件已重新發送，請檢查收件箱和垃圾郵件。|Se ha enviado otro mensaje. Revisa tu bandeja y el spam.|ส่งอีเมลยืนยันใหม่แล้ว ตรวจกล่องจดหมายและสแปม|E-mel pengesahan baharu dihantar. Semak peti masuk dan spam.
+Sign in once with your existing password to securely link Google.|请用现有密码登录一次以安全关联 Google。|請用現有密碼登入一次以安全關聯 Google。|Accede con tu contraseña actual para vincular Google de forma segura.|เข้าสู่ระบบด้วยรหัสเดิมเพื่อเชื่อม Google อย่างปลอดภัย|Log masuk dengan kata laluan sedia ada untuk pautkan Google dengan selamat.
+Unable to register. Try signing in or resetting your password.|无法注册，请尝试登录或重置密码。|無法註冊，請嘗試登入或重置密碼。|No se pudo registrar. Accede o restablece tu contraseña.|ลงทะเบียนไม่ได้ ลองเข้าสู่ระบบหรือรีเซ็ตรหัสผ่าน|Pendaftaran gagal. Cuba log masuk atau tetapkan semula kata laluan.
+Verification failed. Please try again.|验证失败，请重试。|驗證失敗，請重試。|Error de verificación. Inténtalo de nuevo.|ยืนยันไม่สำเร็จ ลองอีกครั้ง|Pengesahan gagal. Cuba lagi.
+Signing in…|正在登录…|正在登入…|Iniciando sesión…|กำลังเข้าสู่ระบบ…|Sedang log masuk…
+Creating account…|正在创建账户…|正在建立賬戶…|Creando cuenta…|กำลังสร้างบัญชี…|Mencipta akaun…
+Sign in|登录|登入|Iniciar sesión|เข้าสู่ระบบ|Log masuk
+Create account|创建账户|建立賬戶|Crear cuenta|สร้างบัญชี|Cipta akaun`.split('\n').map(row=>row.split('|'));
+function messageFor(key,lang){
+ const col=['en','zh-CN','zh-TW','es','th','ms'].indexOf(lang);
+ if(key==='Verification unavailable.')key='Security verification unavailable. Please try again later.';
+ return localized.find(row=>row[0]===key)?.[col]||key;
+}
 const status=document.getElementById('formMessage');
 let originalStatus='', renderedStatus='';
 function syncAuthMessages(){
@@ -25,7 +45,7 @@ function syncAuthMessages(){
  const back=document.querySelector('.auth-back');if(back){const t=[...back.childNodes].find(n=>n.nodeType===3&&n.textContent.trim());if(t&&t.textContent!==' '+a[0])t.textContent=' '+a[0];}
  if(!status)return;
  if(status.textContent!==renderedStatus)originalStatus=status.textContent;
- let next=originalStatus;
+ let next=messageFor(originalStatus,lang);
  if(/unauthorized-domain|domain is not authorized/i.test(originalStatus))next=a[1];
  else if(originalStatus==='Opening secure Google sign-in…')next=a[2];
  renderedStatus=next;if(status.textContent!==next)status.textContent=next;
@@ -33,3 +53,15 @@ function syncAuthMessages(){
 new MutationObserver(syncAuthMessages).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 if(status)new MutationObserver(syncAuthMessages).observe(status,{childList:true,characterData:true,subtree:true});
 syncAuthMessages();
+
+for(const el of document.querySelectorAll('#humanStatus,#submitButton')){
+ let source=el.textContent,output;
+ function update(){
+  if(output!==el.textContent)source=el.textContent;
+  output=messageFor(source,document.documentElement.lang);
+  if(output!==el.textContent)el.textContent=output;
+ }
+ new MutationObserver(update).observe(el,{childList:true,characterData:true,subtree:true});
+ new MutationObserver(update).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+ update();
+}

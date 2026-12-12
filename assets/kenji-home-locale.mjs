@@ -12,6 +12,80 @@ const rows=[
 ['#feedback-title','Every Little Heart Matters.','每一份支持都很重要。','每一份支持都很重要。','Cada corazón cuenta.','ทุกหัวใจมีความหมาย','Setiap sokongan bermakna.']
 ];
 rows.push(...[["#customer-communication .section-intro","Generate customer replies, create professional content, write code, and improve your daily workflow and business productivity with AI.","使用AI生成客服回复、专业文案及代码，提高日常工作效率。","使用AI產生客服回覆、專業文案及程式碼，提高日常工作效率。","Genera respuestas, contenido profesional y código con IA para mejorar tu productividad.","สร้างคำตอบลูกค้า เนื้อหา และโค้ดด้วย AI เพื่อเพิ่มประสิทธิภาพการทำงาน","Jana balasan pelanggan, kandungan profesional dan kod dengan AI untuk meningkatkan produktiviti."],["#customer-communication .glass > p","Get 20 free AI Credits with a new eligible verified account. Explore AI first, then subscribe or purchase more Credits when you need them.","符合资格的新账户完成验证后可获20免费AI积分。按需订阅或购买积分。","符合資格的新帳戶完成驗證後可獲20免費AI積分。按需訂閱或購買積分。","Recibe 20 créditos de IA gratis con una cuenta nueva elegible y verificada. Suscríbete o compra créditos cuando los necesites.","รับ 20 เครดิต AI ฟรีเมื่อยืนยันบัญชีใหม่ที่มีสิทธิ์ สมัครสมาชิกหรือซื้อเครดิตเมื่อจำเป็น","Dapatkan 20 kredit AI percuma dengan akaun baharu yang layak dan disahkan. Langgan atau beli kredit apabila diperlukan."],["#customer-communication .btn:not(.secondary)","Explore AI Workspace","探索AI工作台","探索AI工作台","Explorar espacio de IA","สำรวจพื้นที่ทำงาน AI","Terokai ruang kerja AI"],["#customer-communication .btn.secondary","Explore Membership Plans","查看会员方案","查看會員方案","Ver planes de membresía","ดูแผนสมาชิก","Lihat pelan keahlian"],["#web-services .service-head > p","Need a professional website for your business? Explore design packages and secure checkout.","需要专业商业网站？查看设计套餐及安全结账。","需要專業商業網站？查看設計方案及安全結帳。","¿Necesitas un sitio web profesional? Explora paquetes de diseño y pago seguro.","ต้องการเว็บไซต์ธุรกิจมืออาชีพหรือไม่ ดูแพ็กเกจออกแบบและการชำระเงินที่ปลอดภัย","Perlukan laman web profesional? Terokai pakej reka bentuk dan pembayaran selamat."],["#web-services .btn","Explore website services & packages →","查看网站服务及套餐 →","查看網站服務及方案 →","Ver servicios y paquetes web →","ดูบริการและแพ็กเกจเว็บไซต์ →","Lihat perkhidmatan dan pakej laman web →"],["#kenji-like-panel > p:first-of-type","Each little heart you send gives me real strength to keep building.","你的每一份支持都是我继续开发的动力。","你的每一份支持都是我繼續開發的動力。","Cada corazón me da fuerza para seguir creando.","ทุกกำลังใจช่วยให้ฉันพัฒนาต่อไป","Setiap sokongan memberi saya semangat untuk terus membina."],["#kenji-like-panel > p:nth-of-type(2)","Global Likes","全球点赞","全球按讚","Me gusta globales","ยอดถูกใจทั่วโลก","Suka global"],[".support-actions button[aria-controls] span","Feedback","反馈","意見回饋","Comentarios","ข้อเสนอแนะ","Maklum balas"],[".support-actions a span","Contact","联系","聯絡","Contacto","ติดต่อ","Hubungi"]]);
+rows.push(...[
+ [
+  "#about .glass>p:first-of-type",
+  "KenJi Smart Tools helps people and businesses worldwide reduce their workload and save time. We provide the tools — you decide how to work.",
+  "KENJI Smart Tools 帮助各地用户和企业减轻工作量、节省时间。选择适合自己的工具和工作方式。",
+  "KENJI Smart Tools 幫助各地使用者和企業減輕工作量、節省時間。選擇適合自己的工具和工作方式。",
+  "KENJI Smart Tools ayuda a personas y empresas a ahorrar tiempo y trabajo. Tú eliges cómo usar las herramientas.",
+  "KENJI Smart Tools ช่วยผู้ใช้และธุรกิจทั่วโลกลดงานและประหยัดเวลา เลือกวิธีทำงานของคุณเอง",
+  "KENJI Smart Tools membantu pengguna dan perniagaan menjimatkan masa dan mengurangkan beban kerja. Anda memilih cara bekerja."
+ ],
+ [
+  "#privacy",
+  "Free browser tools process inputs on your device. AI messages are sent to an AI service to generate replies. Hosting and advertising providers may process technical information.",
+  "免费工具在你的设备上处理输入。AI 消息会发送给 AI 服务商生成回复。托管和广告服务商可能处理技术信息。",
+  "免費工具在你的裝置上處理輸入。AI 訊息會發送給 AI 服務商生成回覆。託管和廣告服務商可能處理技術資訊。",
+  "Las herramientas gratis procesan los datos en tu dispositivo. Los mensajes se envían al servicio de IA para generar respuestas. Los proveedores de alojamiento y anuncios pueden procesar datos técnicos.",
+  "เครื่องมือฟรีประมวลผลในอุปกรณ์ ข้อความ AI ส่งไปยังผู้ให้บริการเพื่อสร้างคำตอบ ผู้ให้บริการโฮสติ้งและโฆษณาอาจประมวลผลข้อมูลทางเทคนิค",
+  "Alat percuma memproses input pada peranti anda. Mesej AI dihantar kepada penyedia AI untuk menjana balasan. Penyedia hos dan iklan mungkin memproses maklumat teknikal."
+ ],
+ [
+  "#homeSignupCta",
+  "Create free account",
+  "创建免费账户",
+  "建立免費賬戶",
+  "Crear cuenta gratis",
+  "สร้างบัญชีฟรี",
+  "Cipta akaun percuma"
+ ],
+ [
+  "footer a[href=\"/privacy.html\"]",
+  "Privacy Policy",
+  "隐私政策",
+  "隱私政策",
+  "Política de privacidad",
+  "นโยบายความเป็นส่วนตัว",
+  "Dasar privasi"
+ ],
+ [
+  "footer a[href=\"/terms.html\"]",
+  "Terms of Service",
+  "服务条款",
+  "服務條款",
+  "Condiciones de servicio",
+  "ข้อกำหนดบริการ",
+  "Terma perkhidmatan"
+ ],
+ [
+  ".tv-free",
+  "12 FREE TOOLS",
+  "12 个免费工具",
+  "12 個免費工具",
+  "12 HERRAMIENTAS GRATIS",
+  "12 เครื่องมือฟรี",
+  "12 ALAT PERCUMA"
+ ],
+ [
+  ".tv-ai",
+  "AI WORKSPACE",
+  "AI 工作区",
+  "AI 工作區",
+  "ESPACIO DE IA",
+  "พื้นที่ AI",
+  "RUANG AI"
+ ],
+ [
+  ".tv-controls span",
+  "Muted · Demo",
+  "静音 · 演示",
+  "靜音 · 演示",
+  "Demo sin sonido",
+  "ตัวอย่างปิดเสียง",
+  "Demo senyap"
+ ]
+]);
 const langs=['en','zh-CN','zh-TW','es','th','ms'];
 const tools=[
 ['QR Code Generator','二维码生成器','QR Code 產生器','Generador de códigos QR','สร้าง QR Code','Penjana kod QR'],
@@ -53,6 +127,13 @@ function render(lang){document.documentElement.lang=lang;const i=Math.max(0,lang
  const node=[...el.childNodes].find(n=>n.nodeType===3 && /^\s*0[1-6]/.test(n.data));
  if(node){const number=node.data.trim().slice(0,2);node.data=' '+number+' / '+sections[Number(number)-1][i];}
 });
-for(const [selector,...values] of rows){const el=document.querySelector(selector);if(!el)continue;if(selector==='#home h1'){const node=[...el.childNodes].find(n=>n.nodeType===3&&n.textContent.trim());if(node)node.textContent=values[i];}else el.textContent=values[i];}document.querySelectorAll('.tool-directory .tool-launch small').forEach((el,n)=>{if(descriptions[n])el.textContent=descriptions[n][i]});
+for(const [selector,...values] of rows){const el=document.querySelector(selector);if(!el || (selector==="#homeSignupCta" && !el.hasAttribute("data-signup-entry")))continue;if(selector==='#home h1'){const node=[...el.childNodes].find(n=>n.nodeType===3&&n.textContent.trim());if(node)node.textContent=values[i];}else el.textContent=values[i];}document.querySelectorAll('.tool-directory .tool-launch small').forEach((el,n)=>{if(descriptions[n])el.textContent=descriptions[n][i]});
 document.querySelectorAll('.tool-directory .tool-launch strong').forEach((el,n)=>{if(tools[n])el.textContent=tools[n][i]});}
+const signup=document.querySelector('#homeSignupCta');
+if(signup)new MutationObserver(()=>{
+ const i=langs.indexOf(getLocale());
+ if(i<=0)return;
+ if(signup.textContent==='Create free account')signup.textContent=rows.find(row=>row[0]==='#homeSignupCta')[i+1];
+ else if(signup.textContent==='Verify your email')signup.textContent=['','验证邮箱','驗證信箱','Verifica tu correo','ยืนยันอีเมล','Sahkan e-mel'][i];
+}).observe(signup,{childList:true});
 render(getLocale());document.addEventListener('kenji:display-locale',e=>render(e.detail));

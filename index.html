@@ -406,7 +406,7 @@ body.kenji-home-3d .section{padding-block:44px}
       const consent=get("feedback-publish").checked;
       const message=get("feedback-message").value.trim();
       if(!message){status.textContent="Please enter feedback.";return;}
-      const payload={action:"public_submit",id:feedbackRequestId||crypto.randomUUID(),rating:Number(get("feedback-rating").value.split("/")[0]),topic:get("feedback-type").value,comment:message,contactConsent:consent,contact:consent?get("feedback-email").value.trim():"",device:matchMedia("(max-width: 760px)").matches?"mobile":"desktop"};
+      const payload={action:"public_submit",language:document.documentElement.lang,id:feedbackRequestId||crypto.randomUUID(),rating:Number(get("feedback-rating").value.split("/")[0]),topic:get("feedback-type").value,comment:message,contactConsent:consent,contact:consent?get("feedback-email").value.trim():"",device:matchMedia("(max-width: 760px)").matches?"mobile":"desktop"};
       feedbackRequestId=payload.id;button.disabled=true;status.textContent="Sending feedback…";
       const controls=[...form.querySelectorAll("input,select,textarea")],prior=controls.map(e=>e.disabled);controls.forEach(e=>e.disabled=true);
       try{
@@ -505,5 +505,5 @@ html body.smart-site-palette header[data-kenji-header] [data-header-row]>select[
 html body.smart-site-palette header[data-kenji-header] [data-header-row]{grid-template-columns:40px minmax(0,1fr) 72px!important}
 }
 </style>
-<script type="module" src="/assets/kenji-home-locale.mjs"></script></body>
+<script type="module" src="/assets/kenji-home-locale.mjs"></script><script type="module" src="/assets/console-locale.mjs"></script></body>
 </html>

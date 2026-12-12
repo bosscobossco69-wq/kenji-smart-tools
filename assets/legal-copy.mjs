@@ -64,7 +64,7 @@ th:`ข้อกำหนดการใช้บริการ|20 ตุลา
 
 export const privacy={
 'zh-CN':`2026 年 12 月 8 日
-账户与注册安全|免费浏览器工具要求已验证的账户。Firebase Authentication 处理账户标识、邮箱和验证凭据。可用 Google 或邮箱密码注册登录。邮箱注册使用 Cloudflare Turnstile 防范自动滥用，可能处理浏览器、设备、网络及验证信息。免费注册无需支付资料。请参阅 Cloudflare 和 Google 的隐私政策。
+账户与注册安全|12 个免费工具无需登录或验证账户。付费功能需要登录并具备相应权限。Firebase Authentication 处理账户标识、邮箱和验证凭据。可用 Google 或邮箱密码注册登录。邮箱注册使用 Cloudflare Turnstile 防范自动滥用，可能处理浏览器、设备、网络及验证信息。免费注册无需支付资料。请参阅 Cloudflare 和 Google 的隐私政策。
 浏览器工具|字数统计、大小写转换、JSON 格式化、密码生成、计算器和单位换算等工具在浏览器内完成主要计算，不会主动将输入的文本、密码、日期和数值发送到应用服务器。
 AI 客户回复|服务器把客户消息及所选选项交给 AI 服务商生成回复。请勿提交密码、银行卡资料、政府证件号码或其他敏感个人信息。服务商按其条款及隐私文件处理。我们不会用消息公开发帖。
 AI 工作区和附件|一般 AI 聊天会将提示、相关对话及选定图片或提取的文档文字交给 AI 服务商。文件可能先在浏览器处理。请勿提交机密资料。语音输入可能使用浏览器或设备的语音识别服务。
@@ -84,7 +84,7 @@ KENJI 客服|免费 AI 问题会发给外部服务商 Groq。请勿包含邮箱�
 政策变更|功能或服务商变更时可能更新政策，最新修订日期见页首。
 联系我们|隐私问题请联系`,
 'zh-TW':`2026 年 12 月 8 日
-賬戶與註冊安全|免費瀏覽器工具要求已驗證的賬戶。Firebase Authentication 處理賬戶標識、郵箱和驗證憑據。可用 Google 或郵箱密碼註冊登入。郵箱註冊使用 Cloudflare Turnstile 防範自動濫用，可能處理瀏覽器、裝置、網路及驗證資訊。免費註冊無需支付資料。請參閱 Cloudflare 和 Google 的隱私權政策。
+賬戶與註冊安全|12 個免費工具無需登入或驗證帳戶。付費功能須登入並具備相應權限。Firebase Authentication 處理賬戶標識、郵箱和驗證憑據。可用 Google 或郵箱密碼註冊登入。郵箱註冊使用 Cloudflare Turnstile 防範自動濫用，可能處理瀏覽器、裝置、網路及驗證資訊。免費註冊無需支付資料。請參閱 Cloudflare 和 Google 的隱私權政策。
 瀏覽器工具|字數統計、大小寫轉換、JSON 格式化、密碼生成、計算器和單位換算等工具在瀏覽器內完成主要計算，不會主動將輸入的文本、密碼、日期和數值傳送到應用伺服器。
 AI 客戶回覆|伺服器把客戶訊息及所選選項交給 AI 服務商生成回覆。請勿提交密碼、銀行卡資料、政府證件號碼或其他敏感個人資訊。服務商按其條款及隱私檔案處理。我們不會用訊息公開發帖。
 AI 工作區和附件|一般 AI 聊天會將提示、相關對話及選定圖片或提取的文件文字交給 AI 服務商。檔案可能先在瀏覽器處理。請勿提交機密資料。語音輸入可能使用瀏覽器或裝置的語音識別服務。
@@ -104,7 +104,7 @@ KENJI 客服|免費 AI 問題會發給外部服務商 Groq。請勿包含郵箱�
 政策變更|功能或服務商變更時可能更新政策，最新修訂日期見頁首。
 聯絡我們|隱私問題請聯絡`,
 es:`8 de diciembre de 2026
-Cuentas y seguridad del registro|Las herramientas gratuitas requieren una cuenta verificada. Firebase Authentication procesa identificadores, correos y credenciales. Puedes usar Google o correo y contraseña. Cloudflare Turnstile previene abusos automatizados en el registro por correo y puede procesar información de navegador, dispositivo, red y verificación. Consulta las políticas de Cloudflare y Google. El registro gratuito no requiere datos de pago.
+Cuentas y seguridad del registro|Las 12 herramientas gratuitas no requieren iniciar sesión ni verificar una cuenta. Las funciones de pago requieren iniciar sesión y tener los permisos correspondientes. Firebase Authentication procesa identificadores, correos y credenciales. Puedes usar Google o correo y contraseña. Cloudflare Turnstile previene abusos automatizados en el registro por correo y puede procesar información de navegador, dispositivo, red y verificación. Consulta las políticas de Cloudflare y Google. El registro gratuito no requiere datos de pago.
 Herramientas del navegador|El contador, el conversor de texto, el formateador JSON, el generador de contraseñas, las calculadoras y el conversor de unidades realizan sus cálculos principales en el navegador. No envían deliberadamente textos, contraseñas, fechas ni valores al servidor de la aplicación.
 Respuestas a clientes con IA|El servidor envía el mensaje y las opciones elegidas al proveedor de IA para generar la respuesta. No incluyas contraseñas, datos de tarjetas, documentos oficiales ni otros datos sensibles. El proveedor aplica sus condiciones y política de privacidad. No usamos el mensaje para publicar contenido.
 Espacio de IA y adjuntos|Cuando está disponible, el chat envía las instrucciones, el contexto pertinente y las imágenes seleccionadas o el texto extraído al proveedor de IA. El navegador puede procesar archivos antes del envío. Evita datos confidenciales. La voz puede usar el reconocimiento del navegador o dispositivo.
@@ -124,7 +124,7 @@ Menores|No pretendemos recopilar datos de menores. Si crees que un menor envió 
 Cambios|Podemos actualizar esta política al cambiar funciones o proveedores. La fecha de revisión figura arriba.
 Contacto|Para consultas de privacidad escribe a`,
 ms:`8 Disember 2026
-Akaun dan keselamatan pendaftaran|Alat percuma memerlukan akaun disahkan. Firebase Authentication memproses ID akaun, e-mel dan kelayakan akses. Gunakan Google atau e-mel dan kata laluan. Cloudflare Turnstile membantu mencegah penyalahgunaan automatik semasa pendaftaran e-mel dan boleh memproses data pelayar, peranti, rangkaian dan pengesahan. Lihat dasar Cloudflare dan Google. Pendaftaran percuma tidak memerlukan maklumat pembayaran.
+Akaun dan keselamatan pendaftaran|Semua 12 alat percuma boleh digunakan tanpa log masuk atau pengesahan akaun. Ciri berbayar memerlukan log masuk dan kebenaran berkaitan. Firebase Authentication memproses ID akaun, e-mel dan kelayakan akses. Gunakan Google atau e-mel dan kata laluan. Cloudflare Turnstile membantu mencegah penyalahgunaan automatik semasa pendaftaran e-mel dan boleh memproses data pelayar, peranti, rangkaian dan pengesahan. Lihat dasar Cloudflare dan Google. Pendaftaran percuma tidak memerlukan maklumat pembayaran.
 Alat pelayar|Pengira perkataan, penukar huruf, pemformat JSON, penjana kata laluan, kalkulator dan penukar unit menjalankan pengiraan utama dalam pelayar. Teks, kata laluan, tarikh dan nilai tidak dihantar dengan sengaja ke pelayan aplikasi.
 Penjana balasan pelanggan AI|Pelayan menghantar mesej dan pilihan kepada penyedia AI untuk menjana balasan. Jangan masukkan kata laluan, butiran kad, nombor pengenalan kerajaan atau data sensitif lain. Penyedia menggunakan terma dan dasar privasinya. Kami tidak menyiarkan mesej secara umum.
 Ruang kerja AI dan lampiran|Apabila tersedia, sembang menghantar arahan, konteks berkaitan dan imej pilihan atau teks dokumen yang diekstrak kepada penyedia AI. Fail boleh diproses dalam pelayar sebelum dihantar. Jangan hantar maklumat sulit. Input suara mungkin menggunakan pengecaman pertuturan pelayar atau peranti.
@@ -144,7 +144,7 @@ Privasi kanak-kanak|Kami tidak berniat mengumpulkan data kanak-kanak. Jika anda 
 Perubahan|Dasar mungkin dikemas kini apabila ciri atau penyedia berubah. Tarikh semakan tertera di atas.
 Hubungi kami|Untuk pertanyaan privasi hubungi`,
 th:`8 ธันวาคม ค.ศ. 2026
-บัญชีและความปลอดภัยในการลงทะเบียน|เครื่องมือฟรีต้องใช้บัญชีที่ยืนยันแล้ว Firebase Authentication ประมวลผลรหัสบัญชี อีเมลและข้อมูลยืนยันตัวตน ใช้ Google หรืออีเมลและรหัสผ่านได้ การสมัครด้วยอีเมลใช้ Cloudflare Turnstile เพื่อป้องกันการใช้ระบบอัตโนมัติในทางที่ผิด โดยอาจประมวลผลข้อมูลเบราว์เซอร์ อุปกรณ์ เครือข่ายและการยืนยัน ดูนโยบายของ Cloudflare และ Google การสมัครฟรีไม่ต้องให้ข้อมูลชำระเงิน
+บัญชีและความปลอดภัยในการลงทะเบียน|เครื่องมือฟรีทั้ง 12 รายการใช้ได้โดยไม่ต้องเข้าสู่ระบบหรือยืนยันบัญชี ฟีเจอร์แบบชำระเงินต้องเข้าสู่ระบบและมีสิทธิ์ที่เกี่ยวข้อง Firebase Authentication ประมวลผลรหัสบัญชี อีเมลและข้อมูลยืนยันตัวตน ใช้ Google หรืออีเมลและรหัสผ่านได้ การสมัครด้วยอีเมลใช้ Cloudflare Turnstile เพื่อป้องกันการใช้ระบบอัตโนมัติในทางที่ผิด โดยอาจประมวลผลข้อมูลเบราว์เซอร์ อุปกรณ์ เครือข่ายและการยืนยัน ดูนโยบายของ Cloudflare และ Google การสมัครฟรีไม่ต้องให้ข้อมูลชำระเงิน
 เครื่องมือในเบราว์เซอร์|เครื่องมือนับคำ แปลงตัวพิมพ์ จัดรูปแบบ JSON สร้างรหัสผ่าน คำนวณและแปลงหน่วยทำงานหลักในเบราว์เซอร์ โดยไม่ได้ตั้งใจส่งข้อความ รหัสผ่าน วันที่หรือค่าที่กรอกไปยังเซิร์ฟเวอร์แอป
 ตัวสร้างคำตอบลูกค้าด้วย AI|เซิร์ฟเวอร์ส่งข้อความลูกค้าและตัวเลือกไปยังผู้ให้บริการ AI เพื่อสร้างคำตอบ ห้ามส่งรหัสผ่าน ข้อมูลบัตร เลขประจำตัวที่รัฐออกให้ หรือข้อมูลอ่อนไหวอื่น ผู้ให้บริการใช้ข้อกำหนดและนโยบายของตน เราไม่นำข้อความไปเผยแพร่สาธารณะ
 พื้นที่ทำงาน AI และไฟล์แนบ|เมื่อมีบริการ ระบบแชตจะส่งคำสั่ง บริบทที่เกี่ยวข้อง รูปที่เลือกหรือข้อความที่ดึงจากเอกสารไปยังผู้ให้บริการ AI ไฟล์อาจผ่านการประมวลผลในเบราว์เซอร์ก่อนส่ง อย่าส่งข้อมูลลับ การป้อนเสียงอาจใช้บริการรู้จำเสียงของเบราว์เซอร์หรืออุปกรณ์

@@ -1,5 +1,7 @@
 import {getLocale} from './kenji-locale.mjs';
-const rows=`Illustrative estimate: 1 minute per completed AI task, not measured time savings.|按每个完成的 AI 任务节省 1 分钟估算，非实测。|按每個完成的 AI 工作節省 1 分鐘估算，非實測。|Estimación de un minuto por tarea de IA completada, sin medición real.|ประมาณหนึ่งนาทีต่องาน AI ที่เสร็จ ไม่ใช่เวลาที่วัดจริง|Anggaran seminit bagi setiap tugas AI selesai, bukan masa sebenar.
+const rows=`Activity data unavailable.|暂无活动数据。|暫無活動資料。|Datos de actividad no disponibles.|ไม่มีข้อมูลกิจกรรม|Data aktiviti tidak tersedia.
+KENJI AI Workspace · Account and security|KENJI AI 工作区 · 账户和安全|KENJI AI 工作區 · 帳戶與安全|KENJI AI · Cuenta y seguridad|KENJI AI · บัญชีและความปลอดภัย|KENJI AI · Akaun dan keselamatan
+Illustrative estimate: 1 minute per completed AI task, not measured time savings.|按每个完成的 AI 任务节省 1 分钟估算，非实测。|按每個完成的 AI 工作節省 1 分鐘估算，非實測。|Estimación de un minuto por tarea de IA completada, sin medición real.|ประมาณหนึ่งนาทีต่องาน AI ที่เสร็จ ไม่ใช่เวลาที่วัดจริง|Anggaran seminit bagi setiap tugas AI selesai, bukan masa sebenar.
 Optional product news and promotions. You can decline without affecting account access, paid Credits or essential receipts.|可选择接收产品消息和优惠。拒绝不影响账户、付费积分或必要收据。|可選擇接收產品消息和優惠。拒絕不影響帳戶、付費點數或必要收據。|Las noticias y ofertas son opcionales. Rechazarlas no afecta al acceso, los créditos de pago ni los recibos esenciales.|ข่าวและโปรโมชันเป็นทางเลือก การปฏิเสธไม่กระทบบัญชี เครดิตที่ซื้อหรือใบเสร็จสำคัญ|Berita dan promosi adalah pilihan. Penolakan tidak menjejaskan akaun, kredit berbayar atau resit penting.
 Account|账户|帳戶|Cuenta|บัญชี|Akaun
 Sign in|登录|登入|Iniciar sesión|เข้าสู่ระบบ|Log masuk
@@ -59,6 +61,8 @@ function render(){
  const lang=getLocale();
  const col=['en','zh-CN','zh-TW','es','th','ms'].indexOf(lang);
  document.title=labels.get('Account')[col]+' | KENJI Smart Tools';
+ const footer=document.querySelector('footer');
+ if(footer && !footer.children.length)footer.textContent=labels.get('KENJI AI Workspace · Account and security')[col];
  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
  for(let node;node=walker.nextNode();){
   if(node.parentElement.closest('script,style,#name,#email,textarea,code'))continue;

@@ -1,4 +1,5 @@
-import {getLocale} from './kenji-locale.mjs';
+import {localizeGuide} from "./tool-faq.mjs";
+import {getLocale,languages,setLocale} from './kenji-locale.mjs';
 import {getToolGuide} from './kenji-tool-guides.mjs';
 import {freeTools} from './kenji-free-tools.mjs';
 import {toolName} from './tool-names.mjs';
@@ -13,6 +14,14 @@ const guideLang=({'zh-CN':'zh-Hans','zh-TW':'zh-Hant'})[lang]||lang;
 const main=document.querySelector('main');
 const tool=freeTools.find(item=>item.id===id);
 const footer=document.querySelector('body>footer');
+if(window===window.top && footer){
+ const select=document.createElement('select');
+ for(const [value,label] of Object.entries(languages))select.add(new Option(label,value,false,value===lang));
+ select.setAttribute('aria-label',languages[lang]);
+ select.className='tool-language';
+ select.onchange=()=>{setLocale(select.value);location.reload()};
+ (document.querySelector('body>header')||main).append(select);
+}
 if(footer){
  const nav=document.createElement('nav');
  for(const [href,label] of [['/#all-tools','All tools'],['/privacy.html','Privacy'],['/terms.html','Terms']]){
@@ -49,14 +58,13 @@ if(lang!=='en' && main){
   for(const attr of ['placeholder','aria-label'])if(el.hasAttribute(attr))el.setAttribute(attr,t(el.getAttribute(attr)));
  }
  if(id==='unit-converter')for(const option of main.querySelectorAll('option'))option.textContent=option.value;
- // Keep the complete original reference available next to the localized instructions.
- if(window===window.top)for(const guide of main.querySelectorAll('.seo-guide')){
-  const original=document.createElement('details');
-  const label=document.createElement('summary');
-  label.textContent=({'zh-CN':'详细指南（英文）','zh-TW':'詳細指南（英文）',th:'คู่มือฉบับเต็มภาษาอังกฤษ',ms:'Panduan penuh bahasa Inggeris',es:'Guía completa en inglés'})[lang];
-  guide.before(original);
-  guide.lang='en';
-  original.append(label,guide);
+ for(const guide of main.querySelectorAll('.seo-guide')){
+  const links=[...guide.querySelectorAll('a[href]')].flatMap(a=>{
+   const url=new URL(a.href);
+   const other=freeTools.find(x=>x.href===url.pathname || url.pathname.startsWith('/'+x.id+'-'));
+   return other?[[url.href,toolName(other,lang)]]:[];
+  });
+  localizeGuide(guide,lang,id,getToolGuide(id,guideLang),links);
  }
  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
  for(let node;node=walker.nextNode();){

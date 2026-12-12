@@ -48,8 +48,118 @@ export async function linkExistingGoogle(user, pending) {
   return linkWithCredential(user, pending.credential);
 }
 
+const authTranslations={
+ "auth/invalid-email": [
+  "请输入有效邮箱。",
+  "請輸入有效郵箱。",
+  "Escribe un correo válido.",
+  "ป้อนอีเมลที่ถูกต้อง",
+  "Masukkan e-mel yang sah."
+ ],
+ "auth/missing-password": [
+  "请输入密码。",
+  "請輸入密碼。",
+  "Escribe tu contraseña.",
+  "กรอกรหัสผ่าน",
+  "Masukkan kata laluan."
+ ],
+ "auth/weak-password": [
+  "密码至少需要 6 个字符。",
+  "密碼至少需要 6 個字元。",
+  "Usa al menos 6 caracteres.",
+  "ใช้รหัสผ่านอย่างน้อย 6 ตัว",
+  "Gunakan sekurang-kurangnya 6 aksara."
+ ],
+ "auth/email-already-in-use": [
+  "此邮箱可能已注册。请尝试登录或重置密码。",
+  "此郵箱可能已註冊。請嘗試登入或重置密碼。",
+  "Es posible que ya tengas cuenta. Accede o restablece la contraseña.",
+  "อีเมลนี้อาจลงทะเบียนแล้ว ลองเข้าสู่ระบบหรือรีเซ็ตรหัสผ่าน",
+  "Akaun mungkin wujud. Log masuk atau tetapkan semula kata laluan."
+ ],
+ "auth/too-many-requests": [
+  "尝试次数过多，请稍后再试。",
+  "嘗試次數過多，請稍後再試。",
+  "Demasiados intentos. Espera y vuelve a intentarlo.",
+  "ลองหลายครั้งเกินไป โปรดรอแล้วลองใหม่",
+  "Terlalu banyak cubaan. Tunggu dan cuba lagi."
+ ],
+ "auth/network-request-failed": [
+  "网络错误，请检查连接后重试。",
+  "網路錯誤，請檢查連線後重試。",
+  "Error de red. Revisa la conexión e inténtalo de nuevo.",
+  "เครือข่ายผิดพลาด ตรวจการเชื่อมต่อแล้วลองใหม่",
+  "Ralat rangkaian. Semak sambungan dan cuba lagi."
+ ],
+ "auth/user-disabled": [
+  "账户已停用，请联系客服。",
+  "賬戶已停用，請聯絡客服。",
+  "Cuenta desactivada. Contacta con soporte.",
+  "บัญชีถูกปิด โปรดติดต่อฝ่ายช่วยเหลือ",
+  "Akaun dinyahaktifkan. Hubungi sokongan."
+ ],
+ "auth/invalid-credential": [
+  "邮箱或密码不正确。",
+  "郵箱或密碼不正確。",
+  "Correo o contraseña incorrectos.",
+  "อีเมลหรือรหัสผ่านไม่ถูกต้อง",
+  "E-mel atau kata laluan salah."
+ ],
+ "auth/operation-not-allowed": [
+  "此登录方式尚未启用，请联系客服。",
+  "此登入方式尚未啟用，請聯絡客服。",
+  "Este método no está habilitado. Contacta con soporte.",
+  "ยังไม่เปิดใช้วิธีนี้ โปรดติดต่อฝ่ายช่วยเหลือ",
+  "Kaedah ini belum diaktifkan. Hubungi sokongan."
+ ],
+ "auth/popup-closed-by-user": [
+  "已取消 Google 登录，请重试。",
+  "已取消 Google 登入，請重試。",
+  "Acceso con Google cancelado. Inténtalo de nuevo.",
+  "ยกเลิกการเข้าสู่ระบบ Google แล้ว ลองใหม่",
+  "Log masuk Google dibatalkan. Cuba lagi."
+ ],
+ "auth/popup-blocked": [
+  "请允许弹窗后重新使用 Google 登录。",
+  "請允許彈窗後重新使用 Google 登入。",
+  "Permite ventanas emergentes y vuelve a acceder con Google.",
+  "อนุญาตป๊อปอัปแล้วเข้าสู่ระบบ Google ใหม่",
+  "Benarkan tetingkap timbul dan cuba log masuk Google lagi."
+ ],
+ "auth/unauthorized-domain": [
+  "此域名未获 Firebase 登录授权。",
+  "此域名未獲 Firebase 登入授權。",
+  "Dominio no autorizado para Firebase.",
+  "โดเมนนี้ไม่ได้รับอนุญาตให้ใช้ Firebase",
+  "Domain tidak dibenarkan untuk Firebase."
+ ],
+ "auth/expired-action-code": [
+  "邮件链接已过期，请重新申请。",
+  "郵件連結已過期，請重新申請。",
+  "El enlace ha caducado. Solicita otro.",
+  "ลิงก์หมดอายุ โปรดขอใหม่",
+  "Pautan tamat tempoh. Minta yang baharu."
+ ],
+ "auth/invalid-action-code": [
+  "邮件链接无效或已使用。",
+  "郵件連結無效或已使用。",
+  "El enlace no es válido o ya se utilizó.",
+  "ลิงก์ไม่ถูกต้องหรือใช้แล้ว",
+  "Pautan tidak sah atau sudah digunakan."
+ ],
+ "auth/unknown": [
+  "请求未完成，请重试。",
+  "請求未完成，請重試。",
+  "No se completó la solicitud. Inténtalo de nuevo.",
+  "ไม่สามารถดำเนินการได้ โปรดลองอีกครั้ง",
+  "Permintaan gagal. Cuba lagi."
+ ]
+};
 export function friendlyAuthError(error) {
   const code = error?.code || "";
+  const column=['zh-CN','zh-TW','es','th','ms'].indexOf(globalThis.document?.documentElement?.lang);
+  const key=['auth/wrong-password','auth/user-not-found'].includes(code)?'auth/invalid-credential':code;
+  if(column>=0)return (authTranslations[key]||authTranslations['auth/unknown'])[column];
   const messages = {
     "auth/invalid-email": "Please enter a valid email address.",
     "auth/missing-password": "Please enter your password.",

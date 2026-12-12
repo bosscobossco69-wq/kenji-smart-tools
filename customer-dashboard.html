@@ -157,4 +157,4 @@ el("reload").addEventListener("click",refresh);el("orderFilter").addEventListene
 el("orderSearch").addEventListener("input",render);el("customerSearch").addEventListener("input",render);
 el("exportOrders").addEventListener("click",exportOrderCsv);
 await authReady;onAuthStateChanged(auth,u=>{user=u;el("who").textContent=u?.email||"Not signed in";refresh();});
-</script></body></html>
+</script><script type="module" src="/assets/console-locale.mjs"></script></body></html>

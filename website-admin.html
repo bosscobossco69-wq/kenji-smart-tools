@@ -201,4 +201,4 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&user?.ema
 await authReady;
 onAuthStateChanged(auth,u=>{user=u;el("signedin").textContent=u?.email||"Not signed in";el("emailtest").disabled=!u?.emailVerified;el("webhookcheck").disabled=!u?.emailVerified;refresh();loadMarketingEligibility();});
 </script><script defer src="/_vercel/insights/script.js"></script>
-<script type="module" src="/assets/kenji-public-traffic.mjs"></script></body></html>
+<script type="module" src="/assets/kenji-public-traffic.mjs"></script><script type="module" src="/assets/console-locale.mjs"></script></body></html>

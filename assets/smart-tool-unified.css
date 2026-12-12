@@ -42,3 +42,6 @@ html body.smart-tool-unified footer nav{display:flex;justify-content:center;flex
 html body.smart-tool-unified footer nav a{display:inline-flex;align-items:center;min-height:44px}
 html body.smart-tool-unified :is(.row>*,.form-row>*,.result,button,label,.tool-card){min-width:0;overflow-wrap:anywhere;white-space:normal}
 html body.smart-tool-unified :is(input,textarea,select,button){max-width:100%;box-sizing:border-box}
+.smart-tool-unified .seo-guide nav{display:flex;flex-wrap:wrap;gap:10px 20px}
+.smart-tool-unified .seo-guide nav a{display:inline-flex;align-items:center;min-height:44px}
+html body.smart-tool-unified select.tool-language{width:auto!important;max-width:55%!important;margin-inline-start:auto;min-height:44px;padding:6px 10px!important}
