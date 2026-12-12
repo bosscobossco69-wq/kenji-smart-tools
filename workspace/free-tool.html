@@ -5,7 +5,9 @@
 import {hasLiked,likeTool} from "/assets/kenji-tool-likes.mjs";
 import {freeTools} from "/assets/kenji-free-tools.mjs";
 const params=new URLSearchParams(location.search),tool=freeTools.find(t=>t.id===params.get("tool")),frame=document.getElementById("tool"),status=document.getElementById("status");
-const zh=params.get("lang")==="zh-CN";
+import {getLocale} from "/assets/kenji-locale.mjs";
+const locale=getLocale(),zh=locale==="zh-CN";
+document.documentElement.lang=locale;const back=new URL("/workspace/?mode=free",location.origin);back.searchParams.set("lang",locale);document.getElementById("back").href=back.pathname+back.search;
 if(zh){document.documentElement.lang="zh-CN";document.getElementById("back").setAttribute("aria-label","返回免费工具");document.getElementById("back").href="/workspace/?mode=free&lang=zh-CN";}
 const prompt=document.getElementById("likePrompt"),yes=document.getElementById("likeYes"),later=document.getElementById("likeLater"),note=document.getElementById("likeNote");let shown=false;
 document.getElementById("likeTitle").textContent=zh?"这个工具对你有帮助吗？":"Was this tool helpful?";
@@ -13,5 +15,5 @@ note.textContent=zh?"喜欢的话，给我们点个赞。":"Give us a like if yo
 yes.textContent=zh?"👍 点赞":"👍 Like";later.textContent=zh?"暂时不用":"Not now";
 later.onclick=()=>prompt.close();yes.onclick=async()=>{yes.disabled=true;try{if(await likeTool(tool.id))prompt.close();else note.textContent=zh?"点赞暂未成功，请重试。":"Could not save your like. Try again.";}finally{yes.disabled=false;}};
 window.addEventListener("message",event=>{if(!tool||event.origin!==location.origin||event.source!==frame.contentWindow||event.data?.type!=="kenji-tool-completed"||event.data.tool!==tool.id||shown||hasLiked(tool.id))return;shown=true;prompt.showModal();});
-if(tool){const names={qr:"二维码生成器",whatsapp:"WhatsApp 链接生成器",invoice:"发票生成器",image:"图片尺寸调整","word-counter":"字数统计","case-converter":"大小写转换","json-formatter":"JSON 格式化","password-generator":"密码生成器","percentage-calculator":"百分比计算器","tip-calculator":"小费计算器","age-calculator":"年龄计算器","unit-converter":"单位转换器"};const title=zh?names[tool.id]:tool.title;document.getElementById("title").textContent=title;document.title=title+" | KENJI Smart Tools";frame.title=title;const url=new URL(tool.href,location.origin);url.searchParams.set("workspace","1");frame.src=url.pathname+url.search+url.hash;frame.hidden=false;}else{status.textContent=zh?"请选择有效的免费工具。":"Please select a valid free tool.";status.hidden=false;}
+if(tool){const names={qr:"二维码生成器",whatsapp:"WhatsApp 链接生成器",invoice:"发票生成器",image:"图片尺寸调整","word-counter":"字数统计","case-converter":"大小写转换","json-formatter":"JSON 格式化","password-generator":"密码生成器","percentage-calculator":"百分比计算器","tip-calculator":"小费计算器","age-calculator":"年龄计算器","unit-converter":"单位转换器"};const title=zh?names[tool.id]:tool.title;document.getElementById("title").textContent=title;document.title=title+" | KENJI Smart Tools";frame.title=title;const url=new URL(tool.href,location.origin);url.searchParams.set("workspace","1");url.searchParams.set("lang",locale);frame.src=url.pathname+url.search+url.hash;frame.hidden=false;}else{status.textContent=zh?"请选择有效的免费工具。":"Please select a valid free tool.";status.hidden=false;}
 </script><script type="module" src="/assets/kenji-public-traffic.mjs"></script></body></html>
