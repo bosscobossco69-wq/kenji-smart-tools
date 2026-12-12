@@ -486,6 +486,18 @@ async function submitMessage(){
  const requestId=pendingRequest.id;
  finishCurrentReply?.();
  input.value="";resizeComposer();const sent=bubble("user",draft||("Sent "+images.length+(images.length===1?" image":" images")));
+ if(images.length){
+  const previews=document.createElement("div");
+  previews.className="sent-image-previews";
+  previews.style.cssText="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px";
+  images.forEach((url,index)=>{
+   const img=document.createElement("img");
+   img.src=url;img.alt="Image "+(index+1);
+   img.style.cssText="width:72px;height:72px;max-width:100%;object-fit:cover;border-radius:8px";
+   previews.append(img);
+  });
+  sent.append(previews);
+ }
  const placeholder=bubble("assistant","Writing your reply…");
  setSending(true);setStatus(document.documentElement.classList.contains("workspace-embed")?"Generating reply…":"Generating customer reply…");
  try{
@@ -494,7 +506,7 @@ async function submitMessage(){
   const data=await response.json();
   if(response.status===402){
    if(auth.currentUser?.uid!==userUid){placeholder.remove();sent.remove();return;}
-   placeholder.remove();
+   placeholder.remove();sent.remove();
    const zh=/^zh/i.test(document.documentElement.lang);
    const notice=bubble("assistant",zh?"AI Credits 不足\n升级 Pro 会员，继续使用 AI 工作台。":"Insufficient AI Credits\nUpgrade to Pro to continue using AI Workspace.");notice.classList.add("credit-shortage-message");
    const link=document.createElement("a");link.href="/workspace/billing.html#plan-pro-monthly";link.target="_top";link.className="credit-upgrade-action";link.textContent=zh?"升级 Pro · 首次付款立减 40%":"Upgrade to Pro · 40% OFF";link.title=zh?"符合优惠资格的首次付款适用":"For eligible first payments";const terms=document.createElement("small");terms.style.cssText="display:block;margin-top:6px";terms.textContent=zh?"仅限符合优惠资格的首次付款":"Eligible first payments only";notice.append(link,terms);log.scrollTop=log.scrollHeight;
